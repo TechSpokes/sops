@@ -1,0 +1,11 @@
+{
+  "keys": ["A", "B", "C"],
+  "deliveries": [
+    {"key":"C","attempt":1,"output":{"citations":["3"]}},
+    {"key":"B","attempt":1,"error":"temporary"},
+    {"key":"A","attempt":1,"output":{"citations":["1","2"]}},
+    {"key":"A","attempt":1,"output":{"citations":["1","2"]}},
+    {"key":"B","attempt":2,"output":{"citations":[]}}
+  ],
+  "expected": [{"citations":["1","2"]},{"citations":[]},{"citations":["3"]}]
+}

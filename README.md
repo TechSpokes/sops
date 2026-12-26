@@ -1,5 +1,7 @@
 # SOPs Language (Planning Phase)
 
+Start with the [research roadmap](docs/roadmap.md), [draft audit](docs/baseline.md) and [typed collections experiment](docs/collections.md). The language remains a planning draft. The checks characterize examples and proposed behavior.
+
 > You know how hard it is to make humans, businesses, machines, and AIs speak all the same language?  
 > SOPs brings that common language to the table — simple, clear, and ready to use, no matter who or what you are.
 
