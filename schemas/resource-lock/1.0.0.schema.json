@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/sops/resource-lock/1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["lockVersion", "entry", "resources"],
+  "properties": {
+    "lockVersion": { "const": "1.0.0" },
+    "entry": { "$ref": "#/$defs/alias" },
+    "resources": {
+      "type": "array", "minItems": 1,
+      "items": { "$ref": "#/$defs/resource" }
+    }
+  },
+  "$defs": {
+    "alias": { "type": "string", "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)+$" },
+    "uri": { "type": "string", "pattern": "^https://[^?#\\s]+$" },
+    "resource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["alias", "id", "retrieval", "version", "dialect", "integrity", "imports"],
+      "properties": {
+        "alias": { "$ref": "#/$defs/alias" },
+        "id": {
+          "anyOf": [
+            { "$ref": "#/$defs/uri" },
+            { "type": "string", "pattern": "^urn:uuid:[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$" }
+          ]
+        },
+        "retrieval": { "$ref": "#/$defs/uri" },
+        "version": { "type": "string", "minLength": 1 },
+        "dialect": { "const": "https://json-schema.org/draft/2020-12/schema" },
+        "integrity": { "type": "string", "pattern": "^sha256-[a-f0-9]{64}$" },
+        "imports": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/alias" } }
+      }
+    }
+  }
+}

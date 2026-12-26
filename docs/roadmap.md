@@ -11,7 +11,7 @@ Each issue owns a decision, a worked example, a counterexample and reproducible 
 | Issue | Depends on | Evidence |
 | --- | --- | --- |
 | [1. Audit the draft and preserve a reproducible migration baseline](https://github.com/TechSpokes/sops/issues/1) | None | [Migration audit](baseline.md) and draft checks |
-| [2. Define resource identity, schema resolution and locked imports](https://github.com/TechSpokes/sops/issues/2) | 1 | Locked offline schema bundle |
+| [2. Define resource identity, schema resolution and locked imports](https://github.com/TechSpokes/sops/issues/2) | 1 | [Locked offline schema bundle](resources.md) |
 | [3. Specify provided ports, required capabilities and composition](https://github.com/TechSpokes/sops/issues/3) | 2 | One port with fixture and remote bindings |
 | [4. Specify typed collections, repeated invocations and deterministic joins](https://github.com/TechSpokes/sops/issues/4) | 1, 3 | [Collection scenarios](collections.md) and joins |
 | [5. Validate data bindings and control-flow dependencies](https://github.com/TechSpokes/sops/issues/5) | 3, 4 | Diagnostics for incompatible or unavailable inputs |
