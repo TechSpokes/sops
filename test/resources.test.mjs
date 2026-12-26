@@ -11,6 +11,26 @@ const sources = new Map([
   ['https://mirror.example.org/line.json', read('line.json')]
 ])
 
+test('nested identity colliding with another document fails in either declaration order', () => {
+  const copy = structuredClone(lock)
+  const [root, line] = copy.resources
+  const files = new Map(sources)
+  const bytes = Buffer.from(JSON.stringify({ $defs: { other: { $id: line.id } } }))
+  files.set(root.retrieval, bytes)
+  root.integrity = 'sha256-' + createHash('sha256').update(bytes).digest('hex')
+  for (const resources of [copy.resources, copy.resources.toReversed()]) {
+    assert.throws(() => validator({ ...copy, resources }, files), { message: 'DUPLICATE_ID ' + line.id })
+  }
+})
+
+test('long acyclic import chains reach the local depth limit before loading bytes', () => {
+  const resources = Array.from({ length: 65 }, (_, i) => ({
+    ...lock.resources[0], alias: 'org.example.r' + i,
+    id: 'https://example.org/' + i, imports: i === 64 ? [] : ['org.example.r' + (i + 1)]
+  }))
+  assert.throws(() => validator({ ...lock, entry: resources[0].alias, resources }, sources), /IMPORT_DEPTH/)
+})
+
 for (const bundled of [false, true]) {
   const mode = bundled ? 'compound' : 'separate'
   test(mode + ': anonymous root, sibling fragment, nested ID and recursive child', () => {

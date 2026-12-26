@@ -21,7 +21,12 @@
       "required": ["alias", "id", "retrieval", "version", "dialect", "integrity", "imports"],
       "properties": {
         "alias": { "$ref": "#/$defs/alias" },
-        "id": { "$ref": "#/$defs/uri" },
+        "id": {
+          "anyOf": [
+            { "$ref": "#/$defs/uri" },
+            { "type": "string", "pattern": "^urn:uuid:[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$" }
+          ]
+        },
         "retrieval": { "$ref": "#/$defs/uri" },
         "version": { "type": "string", "minLength": 1 },
         "dialect": { "const": "https://json-schema.org/draft/2020-12/schema" },
