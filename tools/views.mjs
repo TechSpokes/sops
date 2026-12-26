@@ -8,7 +8,8 @@ function label(value) {
     c => ' U+' + c.codePointAt(0).toString(16).toUpperCase() + ' ')
 }
 
-export function views(graph) {
+export function views(graph, { controlDirection = 'LR' } = {}) {
+  if (!['LR','TB'].includes(controlDirection)) throw Error('INVALID_DIRECTION')
   const reads = []
   analyze(graph, read => reads.push(read))
   const names = Object.keys(graph.steps).sort()
@@ -39,7 +40,7 @@ export function views(graph) {
       return '  ' + a + ' -->|"' + text + '"| ' + b
     })
     const nodes = [...ids].sort().map(id => '  ' + id + '["' + labels.get(id) + '"]')
-    return ['flowchart LR', ...nodes, ...links.sort()].join('\n')
+    return ['flowchart ' + (kind === 'control' ? controlDirection : 'LR'), ...nodes, ...links.sort()].join('\n')
   }
   return Object.fromEntries(Object.keys(edges).map(kind => [kind, render(kind)]))
 }

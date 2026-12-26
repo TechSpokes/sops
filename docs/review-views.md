@@ -1,6 +1,8 @@
 # Repeated review
 
-Generated from the [review graph](../examples/graphs/review.json). These are possible paths, not a run trace.
+Possible paths in the definition. Individual execution traces are separate.
+
+The map is collapsed. Its label gives the possible item count and join policy.
 
 ## Control flow
 
@@ -36,3 +38,11 @@ flowchart LR
   s_assemble -->|"requires"| p_publisher
   s_review -->|"requires"| p_reviewer
 ```
+
+## Step definitions
+
+| Step | Owner | Source |
+| --- | --- | --- |
+| Assemble findings | Editor | [s_assemble](../examples/graphs/review.json#L15) |
+| Check requirements | Reviewer | [s_review](../examples/graphs/review.json#L4) |
+| Request review | Coordinator | [s_unresolved](../examples/graphs/review.json#L26) |
