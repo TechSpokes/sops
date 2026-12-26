@@ -1,0 +1,152 @@
+{
+  "plan": {
+    "catalogIntegrity": "sha256-34e3223e8e2579eaff94c7c4e311014a66d8d226daea160eb690d800e8acf436",
+    "lock": {
+      "entry": "org.example.payloads",
+      "lockVersion": "1.0.0",
+      "resources": [
+        {
+          "alias": "org.example.payloads",
+          "dialect": "https://json-schema.org/draft/2020-12/schema",
+          "id": "https://schemas.example.org/planPayloads/1",
+          "imports": [],
+          "integrity": "sha256-f3d1736546e55092a4695b9e954c26912dc86cd1b142b2b00a53dbdaebf30d4b",
+          "retrieval": "https://schemas.example.org/planPayloads/1",
+          "version": "1.0.0"
+        }
+      ]
+    },
+    "nodes": [
+      {
+        "error": "unresolved",
+        "id": "assemble",
+        "input": {
+          "object": {
+            "findings": {
+              "from": "/steps/review/output"
+            },
+            "title": {
+              "from": "/input/title"
+            }
+          }
+        },
+        "operation": {
+          "cancellation": "cooperative",
+          "contract": "https://contracts.example.org/publisher/1",
+          "effects": "read",
+          "errors": {
+            "unresolved": {
+              "$ref": "https://schemas.example.org/unresolved/1"
+            }
+          },
+          "idempotency": "natural",
+          "input": {
+            "$ref": "https://schemas.example.org/assembly/1"
+          },
+          "interaction": "requestReply",
+          "operation": "assembleReport",
+          "output": {
+            "$ref": "https://schemas.example.org/report/1"
+          },
+          "permissions": []
+        },
+        "slot": "publisher",
+        "success": "complete"
+      },
+      {
+        "id": "complete",
+        "return": {
+          "from": "/steps/assemble/output"
+        }
+      },
+      {
+        "error": "unresolved",
+        "id": "review",
+        "input": {
+          "from": "/input/requirements"
+        },
+        "map": {
+          "item": {
+            "$ref": "https://schemas.example.org/requirement/1"
+          },
+          "join": "requireAll",
+          "maxConcurrency": 4
+        },
+        "operation": {
+          "cancellation": "cooperative",
+          "contract": "https://contracts.example.org/reviewer/1",
+          "effects": "read",
+          "errors": {
+            "unresolved": {
+              "$ref": "https://schemas.example.org/unresolved/1"
+            }
+          },
+          "idempotency": "natural",
+          "input": {
+            "$ref": "https://schemas.example.org/requirement/1"
+          },
+          "interaction": "requestReply",
+          "operation": "reviewRequirement",
+          "output": {
+            "$ref": "https://schemas.example.org/finding/1"
+          },
+          "permissions": []
+        },
+        "slot": "reviewer",
+        "success": "assemble"
+      },
+      {
+        "fail": "unresolved",
+        "id": "unresolved",
+        "payload": {
+          "value": {
+            "reason": "reviewRequired"
+          }
+        }
+      }
+    ],
+    "provides": {
+      "cancellation": "cooperative",
+      "contract": "https://contracts.example.org/review/1",
+      "effects": "read",
+      "errors": {
+        "unresolved": {
+          "$ref": "https://schemas.example.org/unresolved/1"
+        }
+      },
+      "idempotency": "natural",
+      "input": {
+        "$ref": "https://schemas.example.org/checklist/1"
+      },
+      "interaction": "requestReply",
+      "operation": "reviewChecklist",
+      "output": {
+        "$ref": "https://schemas.example.org/report/1"
+      },
+      "permissions": [
+        "reviewRequirement",
+        "assembleReport"
+      ]
+    },
+    "schemaVersion": "1.0.0",
+    "start": "review",
+    "workflow": "https://example.org/workflows/repeated-review/1"
+  },
+  "revision": "sha256-23c55a17689476863d92d08329912a7073abedf784ead8a3b30ce76fccf1c7f8",
+  "sourceMap": {
+    "assemble": {
+      "actor": "editor",
+      "pointer": "/steps/assemble"
+    },
+    "complete": {
+      "pointer": "/steps/complete"
+    },
+    "review": {
+      "actor": "reviewer",
+      "pointer": "/steps/review"
+    },
+    "unresolved": {
+      "pointer": "/steps/unresolved"
+    }
+  }
+}
