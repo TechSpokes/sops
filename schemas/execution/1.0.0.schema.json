@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/sops/execution/1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "execution", "revision", "step", "itemPath", "effect", "attempt", "delivery"],
+  "properties": {
+    "schemaVersion": { "const": "1.0.0" },
+    "execution": { "$ref": "#/$defs/id" },
+    "revision": { "$ref": "#/$defs/id" },
+    "step": { "type": "string", "pattern": "^[a-z][A-Za-z0-9]*$" },
+    "itemPath": {
+      "type": "array",
+      "items": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+    },
+    "effect": { "$ref": "#/$defs/id" },
+    "attempt": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+    "delivery": { "$ref": "#/$defs/id" }
+  },
+  "$defs": {
+    "id": { "type": "string", "minLength": 1 }
+  }
+}
