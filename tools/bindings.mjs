@@ -100,7 +100,7 @@ function checkReads(node, check) {
   if (node.when) for (const child of [node.when, node.yes, node.no]) checkReads(child, check)
 }
 
-export function analyze(graph) {
+export function analyze(graph, onRead = () => {}) {
   const { start, steps } = graph ?? {}
   if (!steps || typeof steps !== 'object' || Array.isArray(steps)) problem('INVALID_STEPS', '/steps')
   const names = Object.keys(steps).sort()
@@ -140,10 +140,13 @@ export function analyze(graph) {
   }
   if (ready.length !== names.length) problem('CYCLE_UNSUPPORTED', '/steps')
   for (const name of names) {
-    function check([root, producer, field], path) {
-      if (root === 'input') return
-      if (root !== 'steps' || field !== 'output') problem('INVALID_READ', path)
-      if (!available.get(name).has(producer)) problem('OUTPUT_UNAVAILABLE', path)
+    function check(parts, path) {
+      const [root, producer, field] = parts
+      if (root !== 'input') {
+        if (root !== 'steps' || field !== 'output') problem('INVALID_READ', path)
+        if (!available.get(name).has(producer)) problem('OUTPUT_UNAVAILABLE', path)
+      }
+      onRead({ consumer: name, parts, path })
     }
     const path = '/steps/' + name
     const reads = Object.hasOwn(steps[name], 'reads') ? steps[name].reads : []
