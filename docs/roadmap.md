@@ -14,7 +14,7 @@ Each issue owns a decision, a worked example, a counterexample and reproducible 
 | [2. Define resource identity, schema resolution and locked imports](https://github.com/TechSpokes/sops/issues/2) | 1 | [Locked offline schema bundle](resources.md) |
 | [3. Specify provided ports, required capabilities and composition](https://github.com/TechSpokes/sops/issues/3) | 2 | [One port with fixture and remote bindings](ports.md) |
 | [4. Specify typed collections, repeated invocations and deterministic joins](https://github.com/TechSpokes/sops/issues/4) | 1, 3 | [Collection scenarios](collections.md) and joins |
-| [5. Validate data bindings and control-flow dependencies](https://github.com/TechSpokes/sops/issues/5) | 3, 4 | Diagnostics for incompatible or unavailable inputs |
+| [5. Validate data bindings and control-flow dependencies](https://github.com/TechSpokes/sops/issues/5) | 3, 4 | [Data bindings and path availability](bindings.md) |
 | [6. Specify durable transitions, effect delivery and recovery](https://github.com/TechSpokes/sops/issues/6) | 4 | Crash and restart traces |
 | [7. Map external contracts and workflows without silent semantic loss](https://github.com/TechSpokes/sops/issues/7) | 2, 3, 4 | Import fidelity matrix |
 | [8. Generate business, data and capability views from one graph](https://github.com/TechSpokes/sops/issues/8) | 5 | Generated diagrams from a single graph |
