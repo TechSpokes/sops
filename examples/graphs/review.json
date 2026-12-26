@@ -1,0 +1,33 @@
+{
+  "start": "review",
+  "steps": {
+    "review": {
+      "label": "Check requirements",
+      "actor": "Reviewer",
+      "map": { "join": "requireAll" },
+      "port": "reviewer",
+      "binding": { "from": "/input/requirements" },
+      "exits": [
+        { "target": "assemble", "produces": true, "label": "success" },
+        { "target": "unresolved", "produces": false, "label": "error" }
+      ]
+    },
+    "assemble": {
+      "label": "Assemble findings",
+      "actor": "Editor",
+      "port": "publisher",
+      "binding": { "object": {
+        "findings": { "from": "/steps/review/output" },
+        "title": { "from": "/input/title" }
+      } },
+      "terminal": true,
+      "exits": []
+    },
+    "unresolved": {
+      "label": "Request review",
+      "actor": "Coordinator",
+      "terminal": true,
+      "exits": []
+    }
+  }
+}
