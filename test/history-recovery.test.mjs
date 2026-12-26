@@ -1,13 +1,28 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { replayHistory } from '../tools/history.mjs'
+import { replayHistory, appendReceipt } from '../tools/history.mjs'
 import { validateCheckpoint } from '../tools/checkpoint.mjs'
 
 const example = JSON.parse(readFileSync(new URL('../examples/history.json', import.meta.url)))
 const fold = events => replayHistory({ ...example, events }, example)
 const prefix = n => structuredClone(example.events.slice(0, n))
 const event = (sequence, kind, props = {}) => ({sequence, kind, ...props})
+
+test('trusted head detects truncation and identical receipts never advance it', () => {
+  const first = { ...example, events:prefix(4) }
+  const { sequence, ...receipt } = example.events[4]
+  const next = appendReceipt(first, { ...example, headVersion:4 }, receipt)
+  assert.equal(next.changed, true)
+  assert.deepEqual(next.history.events, prefix(5))
+  assert.throws(() => replayHistory(first, { ...example, headVersion:5 }), /HEAD_MISMATCH/)
+  const again = appendReceipt(example, { ...example, headVersion:8 }, receipt)
+  assert.equal(again.changed, false)
+  assert.deepEqual(again.history, example)
+  for (const change of [{ payload:example.input }, { usage:{inputUnits:1,outputUnits:1} }]) {
+    assert.throws(() => appendReceipt(example, example, { ...receipt, ...change }), /CONFLICTING_RECEIPT/)
+  }
+})
 
 test('restart at every sequential commit projects valid S3 states without proposals', () => {
   const phases = [[],['claimed'],['uncertain'],['pending'],['claimed'],['completed'],

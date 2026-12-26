@@ -14,6 +14,8 @@ export function replayHistory(history, admission) {
   for (const key of ['execution','revision','deployment','input']) {
     if (history[key] !== admission[key]) throw Error('ADMISSION_MISMATCH ' + key)
   }
+  if (Object.hasOwn(admission, 'headVersion') && admission.headVersion !== history.events.length)
+    throw Error('HEAD_MISMATCH')
   const occurrences = new Map()
   const deliveries = new Set()
   const effects = new Set()
@@ -80,4 +82,22 @@ export function replayHistory(history, admission) {
     occurrences: entries.map(entry => entry.event),
     checkpoints: entries.map(entry => entry.checkpoint)
   }
+}
+
+// Called before an atomic, version-guarded append. Only committed outcomes
+// are deduplicated. New observations still have to pass the full fold.
+export function appendReceipt(history, admission, receipt) {
+  const state = replayHistory(history, admission)
+  if (!['succeeded','failed'].includes(receipt.kind) || Object.hasOwn(receipt, 'sequence'))
+    throw Error('INVALID_RECEIPT')
+  const previous = state.occurrences.find(e => e.delivery.delivery === receipt.delivery?.delivery)
+  if (previous && ['succeeded','failed'].includes(previous.kind)) {
+    const { sequence, ...original } = previous
+    if (!isDeepStrictEqual(original, receipt)) throw Error('CONFLICTING_RECEIPT')
+    return { history:structuredClone(history), changed:false }
+  }
+  const next = structuredClone(history)
+  next.events.push({ ...structuredClone(receipt), sequence:state.version + 1 })
+  replayHistory(next, { ...admission, headVersion:state.version + 1 })
+  return { history:next, changed:true }
 }

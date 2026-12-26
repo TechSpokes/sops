@@ -35,8 +35,9 @@ uncertainty even when the response was invalid. A late confirmation settles
 an uncertain claim without revoking cancellation. A new logical run is
 required to regenerate a settled result.
 
-Deduplicate an identical receipt by delivery and complete outcome before
-append. Reject conflicting receipts. A second settlement or redundant
+Use `appendReceipt` to deduplicate by delivery and complete outcome before
+an atomic compare-and-append. It returns a proposed history and a change flag.
+Reject conflicting receipts. A second settlement or redundant
 transition in the committed journal is invalid. No event follows a terminal
 commit. Independent disjoint effects may finish in either order. Assemble by
 source index, never arrival order.
@@ -53,7 +54,8 @@ checkpoint phase to determine whether that occurrence remains unresolved.
 The journal checks delivery semantics. The host separately authenticates
 commits, verifies fence evidence, checks graph reachability and recomputes
 terminal bindings against the pinned plan. Prefixes are valid by design.
-Compare the stored head version to detect truncation. Never use an untrusted
+Supply the independently stored `headVersion` alongside admission fields to
+reject truncated or extended streams. Never use an untrusted
 stream as a source of retry or publication authority.
 
 Pin exact bytes with SHA-256. Store payloads, evidence and optional provenance
