@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.example.org/planPayloads/1",
+  "$defs": {
+    "order": {
+      "$id": "https://schemas.example.org/order/1",
+      "type": "object"
+    },
+    "receipt": {
+      "$id": "https://schemas.example.org/receipt/1",
+      "type": "object"
+    },
+    "declined": {
+      "$id": "https://schemas.example.org/declined/1",
+      "type": "object"
+    },
+    "unavailable": {
+      "$id": "https://schemas.example.org/unavailable/1",
+      "type": "object"
+    },
+    "requirement": {
+      "$id": "https://schemas.example.org/requirement/1",
+      "type": "object"
+    },
+    "finding": {
+      "$id": "https://schemas.example.org/finding/1",
+      "type": "object"
+    },
+    "checklist": {
+      "$id": "https://schemas.example.org/checklist/1",
+      "type": "object",
+      "required": [
+        "title",
+        "requirements"
+      ],
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "requirements": {
+          "type": "array",
+          "items": {
+            "$ref": "https://schemas.example.org/requirement/1"
+          }
+        }
+      }
+    },
+    "report": {
+      "$id": "https://schemas.example.org/report/1",
+      "type": "object"
+    },
+    "unresolved": {
+      "$id": "https://schemas.example.org/unresolved/1",
+      "type": "object"
+    },
+    "assembly": {
+      "$id": "https://schemas.example.org/assembly/1",
+      "type": "object",
+      "required": [
+        "title",
+        "findings"
+      ],
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "$ref": "https://schemas.example.org/finding/1"
+          }
+        }
+      }
+    },
+    "ack": {
+      "$id": "https://schemas.example.org/ack/1",
+      "type": "object"
+    }
+  }
+}

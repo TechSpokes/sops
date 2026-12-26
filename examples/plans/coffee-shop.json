@@ -1,0 +1,322 @@
+{
+  "plan": {
+    "catalogIntegrity": "sha256-34e3223e8e2579eaff94c7c4e311014a66d8d226daea160eb690d800e8acf436",
+    "lock": {
+      "entry": "org.example.payloads",
+      "lockVersion": "1.0.0",
+      "resources": [
+        {
+          "alias": "org.example.payloads",
+          "dialect": "https://json-schema.org/draft/2020-12/schema",
+          "id": "https://schemas.example.org/planPayloads/1",
+          "imports": [],
+          "integrity": "sha256-f3d1736546e55092a4695b9e954c26912dc86cd1b142b2b00a53dbdaebf30d4b",
+          "retrieval": "https://schemas.example.org/planPayloads/1",
+          "version": "1.0.0"
+        }
+      ]
+    },
+    "nodes": [
+      {
+        "error": "serviceFailed",
+        "id": "brew",
+        "input": {
+          "from": "/input"
+        },
+        "operation": {
+          "cancellation": "cooperative",
+          "contract": "https://contracts.example.org/printer/1",
+          "effects": "write",
+          "errors": {
+            "unavailable": {
+              "$ref": "https://schemas.example.org/unavailable/1"
+            }
+          },
+          "idempotency": "keyed",
+          "input": {
+            "$ref": "https://schemas.example.org/order/1"
+          },
+          "interaction": "requestReply",
+          "operation": "printTicket",
+          "output": {
+            "$ref": "https://schemas.example.org/ack/1"
+          },
+          "permissions": []
+        },
+        "slot": "ticket",
+        "success": "deliver"
+      },
+      {
+        "id": "complete",
+        "return": {
+          "from": "/steps/recordOrder/output"
+        }
+      },
+      {
+        "error": "serviceFailed",
+        "id": "deliver",
+        "input": {
+          "from": "/input"
+        },
+        "operation": {
+          "cancellation": "cooperative",
+          "contract": "https://contracts.example.org/server/1",
+          "effects": "write",
+          "errors": {
+            "unavailable": {
+              "$ref": "https://schemas.example.org/unavailable/1"
+            }
+          },
+          "idempotency": "keyed",
+          "input": {
+            "$ref": "https://schemas.example.org/order/1"
+          },
+          "interaction": "requestReply",
+          "operation": "deliver",
+          "output": {
+            "$ref": "https://schemas.example.org/ack/1"
+          },
+          "permissions": []
+        },
+        "slot": "server",
+        "success": "complete"
+      },
+      {
+        "fail": "declined",
+        "id": "paymentFailed",
+        "payload": {
+          "value": {
+            "reason": "declined"
+          }
+        }
+      },
+      {
+        "error": "serviceFailed",
+        "id": "prepareBeverage",
+        "input": {
+          "from": "/input"
+        },
+        "operation": {
+          "cancellation": "cooperative",
+          "contract": "https://contracts.example.org/barista/1",
+          "effects": "write",
+          "errors": {
+            "unavailable": {
+              "$ref": "https://schemas.example.org/unavailable/1"
+            }
+          },
+          "idempotency": "keyed",
+          "input": {
+            "$ref": "https://schemas.example.org/order/1"
+          },
+          "interaction": "requestReply",
+          "operation": "prepare",
+          "output": {
+            "$ref": "https://schemas.example.org/ack/1"
+          },
+          "permissions": []
+        },
+        "slot": "barista",
+        "success": "brew"
+      },
+      {
+        "error": "serviceFailed",
+        "id": "printReceipt",
+        "input": {
+          "from": "/input"
+        },
+        "operation": {
+          "cancellation": "cooperative",
+          "contract": "https://contracts.example.org/printer/1",
+          "effects": "write",
+          "errors": {
+            "unavailable": {
+              "$ref": "https://schemas.example.org/unavailable/1"
+            }
+          },
+          "idempotency": "keyed",
+          "input": {
+            "$ref": "https://schemas.example.org/order/1"
+          },
+          "interaction": "requestReply",
+          "operation": "printReceipt",
+          "output": {
+            "$ref": "https://schemas.example.org/ack/1"
+          },
+          "permissions": []
+        },
+        "slot": "receipt",
+        "success": "registerTicket"
+      },
+      {
+        "error": "serviceFailed",
+        "id": "recordOrder",
+        "input": {
+          "from": "/input"
+        },
+        "operation": {
+          "cancellation": "cooperative",
+          "contract": "https://contracts.example.org/register/1",
+          "effects": "write",
+          "errors": {
+            "unavailable": {
+              "$ref": "https://schemas.example.org/unavailable/1"
+            }
+          },
+          "idempotency": "keyed",
+          "input": {
+            "$ref": "https://schemas.example.org/order/1"
+          },
+          "interaction": "requestReply",
+          "operation": "record",
+          "output": {
+            "$ref": "https://schemas.example.org/receipt/1"
+          },
+          "permissions": []
+        },
+        "slot": "register",
+        "success": "printReceipt"
+      },
+      {
+        "error": "serviceFailed",
+        "id": "registerTicket",
+        "input": {
+          "from": "/input"
+        },
+        "operation": {
+          "cancellation": "cooperative",
+          "contract": "https://contracts.example.org/printer/1",
+          "effects": "write",
+          "errors": {
+            "unavailable": {
+              "$ref": "https://schemas.example.org/unavailable/1"
+            }
+          },
+          "idempotency": "keyed",
+          "input": {
+            "$ref": "https://schemas.example.org/order/1"
+          },
+          "interaction": "requestReply",
+          "operation": "printTicket",
+          "output": {
+            "$ref": "https://schemas.example.org/ack/1"
+          },
+          "permissions": []
+        },
+        "slot": "ticket",
+        "success": "prepareBeverage"
+      },
+      {
+        "fail": "unavailable",
+        "id": "serviceFailed",
+        "payload": {
+          "value": {
+            "reason": "unavailable"
+          }
+        }
+      },
+      {
+        "error": "paymentFailed",
+        "id": "validatePayment",
+        "input": {
+          "from": "/input"
+        },
+        "operation": {
+          "cancellation": "cooperative",
+          "contract": "https://contracts.example.org/payment/1",
+          "effects": "write",
+          "errors": {
+            "declined": {
+              "$ref": "https://schemas.example.org/declined/1"
+            }
+          },
+          "idempotency": "keyed",
+          "input": {
+            "$ref": "https://schemas.example.org/order/1"
+          },
+          "interaction": "requestReply",
+          "operation": "validate",
+          "output": {
+            "$ref": "https://schemas.example.org/ack/1"
+          },
+          "permissions": []
+        },
+        "slot": "payment",
+        "success": "recordOrder"
+      }
+    ],
+    "provides": {
+      "cancellation": "cooperative",
+      "contract": "https://contracts.example.org/coffee/1",
+      "effects": "write",
+      "errors": {
+        "declined": {
+          "$ref": "https://schemas.example.org/declined/1"
+        },
+        "unavailable": {
+          "$ref": "https://schemas.example.org/unavailable/1"
+        }
+      },
+      "idempotency": "keyed",
+      "input": {
+        "$ref": "https://schemas.example.org/order/1"
+      },
+      "interaction": "requestReply",
+      "operation": "acceptOrder",
+      "output": {
+        "$ref": "https://schemas.example.org/receipt/1"
+      },
+      "permissions": [
+        "validatePayment",
+        "recordOrder",
+        "printReceipt",
+        "printTicket",
+        "prepareBeverage",
+        "deliverBeverage"
+      ]
+    },
+    "schemaVersion": "1.0.0",
+    "start": "validatePayment",
+    "workflow": "https://example.org/workflows/coffee-shop/1"
+  },
+  "revision": "sha256-ffecdbeaf38dfeaf2cd2052f2ab8d1dc92405aa3c8ab53f7a01d80f8d00cb1a5",
+  "sourceMap": {
+    "brew": {
+      "actor": "barista",
+      "pointer": "/steps/brew"
+    },
+    "complete": {
+      "pointer": "/steps/complete"
+    },
+    "deliver": {
+      "actor": "barista",
+      "pointer": "/steps/deliver"
+    },
+    "paymentFailed": {
+      "pointer": "/steps/paymentFailed"
+    },
+    "prepareBeverage": {
+      "actor": "cashier",
+      "pointer": "/steps/prepareBeverage"
+    },
+    "printReceipt": {
+      "actor": "register",
+      "pointer": "/steps/printReceipt"
+    },
+    "recordOrder": {
+      "actor": "cashier",
+      "pointer": "/steps/recordOrder"
+    },
+    "registerTicket": {
+      "actor": "register",
+      "pointer": "/steps/registerTicket"
+    },
+    "serviceFailed": {
+      "pointer": "/steps/serviceFailed"
+    },
+    "validatePayment": {
+      "actor": "cashier",
+      "pointer": "/steps/validatePayment"
+    }
+  }
+}
