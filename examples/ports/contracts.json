@@ -18,8 +18,8 @@
       "reviewOrder"
     ],
     "cancellation": "cooperative",
-    "effects": "read",
-    "idempotency": "natural"
+    "effects": "write",
+    "idempotency": "keyed"
   },
   {
     "contract": "https://contracts.example.org/classification/1",
@@ -40,8 +40,8 @@
       "classifyOrder"
     ],
     "cancellation": "cooperative",
-    "effects": "read",
-    "idempotency": "natural"
+    "effects": "write",
+    "idempotency": "keyed"
   },
   {
     "contract": "https://contracts.example.org/inference/1",
@@ -64,5 +64,27 @@
     "cancellation": "cooperative",
     "effects": "read",
     "idempotency": "natural"
+  },
+  {
+    "contract": "https://contracts.example.org/inference/1",
+    "operation": "record",
+    "input": {
+      "$ref": "https://schemas.example.org/prediction/1"
+    },
+    "output": {
+      "$ref": "https://schemas.example.org/receipt/1"
+    },
+    "errors": {
+      "unavailable": {
+        "$ref": "https://schemas.example.org/unavailable/1"
+      }
+    },
+    "interaction": "requestReply",
+    "permissions": [
+      "savePrediction"
+    ],
+    "cancellation": "cooperative",
+    "effects": "write",
+    "idempotency": "keyed"
   }
 ]

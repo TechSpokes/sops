@@ -1,22 +1,35 @@
 import Ajv from 'ajv/dist/2020.js'
 import { readFileSync } from 'node:fs'
 import { isDeepStrictEqual } from 'node:util'
+import { resolvePackage } from './offline-resources.mjs'
 
 const schema = JSON.parse(readFileSync(new URL('../schemas/composition/1.0.0.schema.json', import.meta.url)))
-const ajv = new Ajv().addSchema(schema)
+const ajv = new Ajv({ ownProperties: true }).addSchema(schema)
 const valid = ajv.getSchema(schema.$id)
 const port = ajv.getSchema(schema.$id + '#/$defs/port')
 const identity = ({ contract, operation }) => JSON.stringify([contract, operation])
 const normalized = p => ({ ...p, permissions: [...p.permissions].sort() })
 
 // Catalog authority comes from the caller, independently of adapter declarations.
-export function compose(catalog, application) {
+export function compose(catalog, application, resources) {
+  if (!resources) throw Error('MISSING_LOCK')
+  const { documents, identities } = resolvePackage(resources.lock, resources.sources)
+  const payloads = new Ajv({ strict: true, ownProperties: true }).addKeyword('$anchor')
+  for (const doc of documents.values()) payloads.addSchema(doc)
   const contracts = new Map()
+  const validators = new Map()
   for (const spec of catalog) {
     if (!port(spec)) throw Error('INVALID_PORT')
     const key = identity(spec)
     if (contracts.has(key)) throw Error('DUPLICATE_PORT ' + key)
-    contracts.set(key, normalized(spec))
+    for (const { $ref } of [spec.input, spec.output, ...Object.values(spec.errors)]) {
+      if (validators.has($ref)) continue
+      if (!identities.has($ref)) throw Error('UNLOCKED_PAYLOAD ' + $ref)
+      const validate = payloads.getSchema($ref)
+      if (!validate) throw Error('INVALID_PAYLOAD ' + $ref)
+      validators.set($ref, validate)
+    }
+    contracts.set(key, structuredClone(normalized(spec)))
   }
   if (!valid(application)) throw Error('INVALID_COMPOSITION ' + valid.errors[0].instancePath)
   const { entry, components, bindings } = application
@@ -27,9 +40,15 @@ export function compose(catalog, application) {
     if (active.has(name)) throw Error('CYCLE ' + name)
     if (done.has(name)) return
     const { provides, requires } = components[name]
-    const expected = contracts.get(identity(provides))
-    if (!expected) throw Error('UNKNOWN_PORT ' + name)
-    if (!isDeepStrictEqual(expected, normalized(provides))) throw Error('INCOMPATIBLE_PORT ' + name)
+    const seen = new Set()
+    for (const operation of provides) {
+      const key = identity(operation)
+      if (seen.has(key)) throw Error('DUPLICATE_PROVISION ' + name)
+      seen.add(key)
+      const expected = contracts.get(key)
+      if (!expected) throw Error('UNKNOWN_PORT ' + name)
+      if (!isDeepStrictEqual(expected, normalized(operation))) throw Error('INCOMPATIBLE_PORT ' + name)
+    }
     active.add(name)
     const slots = Object.hasOwn(bindings, name) ? bindings[name] : {}
     for (const slot of Object.keys(slots)) {
@@ -39,7 +58,7 @@ export function compose(catalog, application) {
       if (!Object.hasOwn(slots, slot)) throw Error('MISSING_SLOT ' + name + '.' + slot)
       const provider = slots[slot]
       visit(provider)
-      if (identity(components[provider].provides) !== identity(target)) {
+      if (!components[provider].provides.some(op => identity(op) === identity(target))) {
         throw Error('WRONG_PORT ' + name + '.' + slot)
       }
     }
@@ -50,5 +69,20 @@ export function compose(catalog, application) {
   for (const name of [...Object.keys(components), ...Object.keys(bindings)]) {
     if (!done.has(name)) throw Error('UNREACHABLE_COMPONENT ' + name)
   }
-  return structuredClone(application)
+  const snapshot = structuredClone(application)
+  function bind(component, slot) {
+    const owner = snapshot.components[component]
+    if (!Object.hasOwn(snapshot.components, component) || !Object.hasOwn(owner.requires, slot)) {
+      throw Error('UNKNOWN_SLOT')
+    }
+    const spec = contracts.get(identity(owner.requires[slot]))
+    return {
+      provider: snapshot.bindings[component][slot],
+      spec: structuredClone(spec),
+      acceptsInput: value => validators.get(spec.input.$ref)(value),
+      acceptsOutput: value => validators.get(spec.output.$ref)(value),
+      acceptsError: (name, value) => Object.hasOwn(spec.errors, name) && validators.get(spec.errors[name].$ref)(value)
+    }
+  }
+  return { application: structuredClone(snapshot), bind }
 }

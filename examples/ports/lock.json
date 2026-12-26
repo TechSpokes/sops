@@ -1,0 +1,15 @@
+{
+  "lockVersion": "1.0.0",
+  "entry": "org.example.payloads",
+  "resources": [
+    {
+      "alias": "org.example.payloads",
+      "id": "https://schemas.example.org/payloads/1",
+      "retrieval": "https://schemas.example.org/payloads/1",
+      "version": "1.0.0",
+      "dialect": "https://json-schema.org/draft/2020-12/schema",
+      "integrity": "sha256-e9ae38fbcdee4e4a89c7023bcab9d6ce3084e1fe527984149cf23a5e576beff6",
+      "imports": []
+    }
+  ]
+}

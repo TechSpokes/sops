@@ -93,30 +93,10 @@
           "pattern": "^[a-z][A-Za-z0-9]*$"
         },
         "input": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "$ref"
-          ],
-          "properties": {
-            "$ref": {
-              "type": "string",
-              "pattern": "^https://[a-z0-9.-]+/[A-Za-z0-9._/-]+$"
-            }
-          }
+          "$ref": "#/$defs/payload"
         },
         "output": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "$ref"
-          ],
-          "properties": {
-            "$ref": {
-              "type": "string",
-              "pattern": "^https://[a-z0-9.-]+/[A-Za-z0-9._/-]+$"
-            }
-          }
+          "$ref": "#/$defs/payload"
         },
         "errors": {
           "type": "object",
@@ -126,17 +106,7 @@
             "pattern": "^[a-z][A-Za-z0-9]*$"
           },
           "additionalProperties": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "$ref"
-            ],
-            "properties": {
-              "$ref": {
-                "type": "string",
-                "pattern": "^https://[a-z0-9.-]+/[A-Za-z0-9._/-]+$"
-              }
-            }
+            "$ref": "#/$defs/payload"
           }
         },
         "interaction": {
@@ -189,7 +159,11 @@
           ]
         },
         "provides": {
-          "$ref": "#/$defs/port"
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/port"
+          }
         },
         "requires": {
           "type": "object",
@@ -201,6 +175,19 @@
           "additionalProperties": {
             "$ref": "#/$defs/key"
           }
+        }
+      }
+    },
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "$ref"
+      ],
+      "properties": {
+        "$ref": {
+          "type": "string",
+          "pattern": "^(https://[a-z0-9.-]+/[A-Za-z0-9._/-]+|urn:uuid:[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})$"
         }
       }
     }

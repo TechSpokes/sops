@@ -17,13 +17,15 @@ The customer asks for an order report. The nested classification workflow return
 ## Rules under test
 
 - Identify each operation by the pair of its versioned contract URI and case-sensitive local name. Component and slot names are local. Identical operation names from different contracts must not collide.
-- A component provides one operation in this first profile. Named requirements select operations from the catalog. Bindings connect each component's slots to providers. Switching the model component from fixture to remote preserves the workflow declarations.
+- A component provides a nonempty list of operations. Each (contract, operation) pair must be unique within that component. Named requirements select individual operations. Two slots can target the same component. In the example, model selects predict and audit selects record. Changing the provider kind leaves the workflow declarations intact.
 - Compare input, output and typed error schema IDs plus interaction, permission set, cancellation, effects and idempotency. Exact equality is conservative. Inferring behavioral compatibility from identical payloads would admit a writer in a read-only slot.
-- Reject duplicate catalog keys, unbound or unknown slots, incorrect providers, dependency cycles and unreachable components. Operation data references are illustrative external IDs. This composition check compares identities only.
+- Reject duplicate catalog keys, unbound or unknown slots, incorrect providers, dependency cycles and unreachable components. Validate every provided operation, including those without callers.
 - Treat permissions as declared requirements. Authorization and evidence of actual adapter behavior belong to the host and adapter conformance tests. The local checker returns a detached copy of the validated application and grants no invocation authority.
 
-## Review questions
+## Locked payloads and behavioral evidence
 
-Should a versioned port group several operations? How should a host supply verified schemas from the [resource lock](resources.md) and report compatibility for different IDs? What evidence proves cancellation and idempotency for an actual implementation? Which guarantees can safely vary by deployment?
+The host supplies a trusted catalog, application and [resource lock](../examples/ports/lock.json) with authorized bytes. Resolve the lock once using the [offline profile](resources.md). Every declared input, output and error must identify a resource in that closure. The example uses seven nested IDs in [one document](../examples/ports/payloads.json). Reject drift before binding. Compare IDs exactly even when two schemas have the same shape. Bind from a detached snapshot so editing the original declarations cannot redirect a checked slot.
 
-Run `node --test test/ports.test.mjs` after installing the locked development dependencies. The fixtures cover request/reply declarations only. No live adapter, AI service or workflow interpreter is invoked.
+Run `node --test test/ports.test.mjs` after installing the locked dependencies. The [probe](../tools/probe.mjs) exercises a fixture and an offline JSON transport double. Invalid inputs, missing grants, missing required keys and prior cancellation prevent dispatch. The host checks returned values and typed errors against locked schemas. An instrumented read must not write. The example's keyed record operation must replay the same receipt without a second write. The enclosing workflows declare writes because they include that operation.
+
+The probe observes only effects routed through its hook. It cannot certify hidden I/O, enforce remote authorization or prove exactly-once delivery. A live adapter needs independent evidence under its real deployment policy. The request/reply profile excludes streams, production transports and automatic payload conversion. No endpoint, credential or live model is needed.
