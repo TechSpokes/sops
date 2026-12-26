@@ -1,0 +1,38 @@
+schemaVersion: "1.0.0"
+id: https://example.org/workflows/coffee-payment/1
+provides:
+  contract: https://contracts.example.org/coffee/1
+  operation: acceptOrder
+  input: { $ref: https://schemas.example.org/order/1 }
+  output: { $ref: https://schemas.example.org/receipt/1 }
+  errors:
+    declined: { $ref: https://schemas.example.org/declined/1 }
+    unavailable: { $ref: https://schemas.example.org/unavailable/1 }
+  interaction: requestReply
+  permissions: [validatePayment, recordOrder]
+  cancellation: cooperative
+  effects: write
+  idempotency: keyed
+requires:
+  payment: { contract: https://contracts.example.org/payment/1, operation: validate }
+  register: { contract: https://contracts.example.org/register/1, operation: record }
+start: validatePayment
+steps:
+  validatePayment:
+    call: payment
+    input: { from: /input }
+    success: recordOrder
+    error: paymentFailed
+  paymentFailed:
+    fail: declined
+    payload: { value: { reason: declined } }
+  recordOrder:
+    call: register
+    input: { from: /input }
+    success: complete
+    error: registerFailed
+  registerFailed:
+    fail: unavailable
+    payload: { value: { reason: unavailable } }
+  complete:
+    return: { from: /steps/recordOrder/output }

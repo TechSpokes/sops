@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/sops/workflow/1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "id", "provides", "requires", "start", "steps"],
+  "properties": {
+    "schemaVersion": { "const": "1.0.0" },
+    "id": { "type": "string", "pattern": "^https://[a-z0-9.-]+/[A-Za-z0-9._/-]+$" },
+    "provides": { "$ref": "https://example.org/sops/composition/1.0.0#/$defs/port" },
+    "requires": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/name" },
+      "additionalProperties": { "$ref": "https://example.org/sops/composition/1.0.0#/$defs/key" }
+    },
+    "start": { "$ref": "#/$defs/name" },
+    "steps": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "$ref": "#/$defs/name" },
+      "additionalProperties": {
+        "oneOf": [
+          { "$ref": "#/$defs/call" },
+          { "$ref": "#/$defs/return" },
+          { "$ref": "#/$defs/fail" }
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "name": { "type": "string", "pattern": "^[a-z][A-Za-z0-9]*$" },
+    "call": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["call", "input", "success", "error"],
+      "properties": {
+        "call": { "$ref": "#/$defs/name" },
+        "input": { "$ref": "https://example.org/sops/binding/1.0.0" },
+        "success": { "$ref": "#/$defs/name" },
+        "error": { "$ref": "#/$defs/name" }
+      }
+    },
+    "return": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["return"],
+      "properties": { "return": { "$ref": "https://example.org/sops/binding/1.0.0" } }
+    },
+    "fail": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fail", "payload"],
+      "properties": {
+        "fail": { "$ref": "#/$defs/name" },
+        "payload": { "$ref": "https://example.org/sops/binding/1.0.0" }
+      }
+    }
+  }
+}
