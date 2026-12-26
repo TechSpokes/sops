@@ -16,7 +16,7 @@ Each issue owns a decision, a worked example, a counterexample and reproducible 
 | [4. Specify typed collections, repeated invocations and deterministic joins](https://github.com/TechSpokes/sops/issues/4) | 1, 3 | [Collection scenarios](collections.md) and joins |
 | [5. Validate data bindings and control-flow dependencies](https://github.com/TechSpokes/sops/issues/5) | 3, 4 | [Data bindings and path availability](bindings.md) |
 | [6. Specify durable transitions, effect delivery and recovery](https://github.com/TechSpokes/sops/issues/6) | 4 | [Crash and restart traces](recovery.md) |
-| [7. Map external contracts and workflows without silent semantic loss](https://github.com/TechSpokes/sops/issues/7) | 2, 3, 4 | Import fidelity matrix |
+| [7. Map external contracts and workflows without silent semantic loss](https://github.com/TechSpokes/sops/issues/7) | 2, 3, 4 | [Import fidelity matrix](imports.md) |
 | [8. Generate business, data and capability views from one graph](https://github.com/TechSpokes/sops/issues/8) | 5 | Generated diagrams from a single graph |
 | [9. Prove portable execution with independent Rust and TypeScript runners](https://github.com/TechSpokes/sops/issues/9) | 5, 6 | Matching transition vectors |
 
