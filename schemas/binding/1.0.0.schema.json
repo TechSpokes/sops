@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/sops/binding/1.0.0",
+  "type": "object",
+  "minProperties": 1,
+  "maxProperties": 1,
+  "additionalProperties": false,
+  "properties": {
+    "value": true,
+    "from": { "type": "string", "pattern": "^(?:/(?:[^~/]|~[01])*)*$" },
+    "object": { "$ref": "#/$defs/fields" },
+    "array": { "type": "array", "items": { "$ref": "#" } },
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "body"],
+      "properties": {
+        "source": { "$ref": "#" },
+        "capture": { "$ref": "#/$defs/fields" },
+        "body": { "$ref": "#" }
+      }
+    },
+    "choose": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["when", "then", "else"],
+      "properties": {
+        "when": { "$ref": "#" },
+        "then": { "$ref": "#" },
+        "else": { "$ref": "#" }
+      }
+    }
+  },
+  "$defs": {
+    "fields": { "type": "object", "additionalProperties": { "$ref": "#" } }
+  }
+}
