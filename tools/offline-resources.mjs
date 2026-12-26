@@ -89,6 +89,10 @@ function indexSchemas(documents, identities) {
 }
 
 export function resolve(lock, sources) {
+  return resolvePackage(lock, sources).documents
+}
+
+export function resolvePackage(lock, sources) {
   if (!valid(lock)) fail('INVALID_LOCK', valid.errors[0].instancePath || '/')
   const entries = new Map()
   const identities = new Set()
@@ -133,7 +137,7 @@ export function resolve(lock, sources) {
   visit(lock.entry)
   for (const alias of entries.keys()) if (!documents.has(alias)) fail('UNUSED_RESOURCE', alias)
   indexSchemas(documents, identities)
-  return documents
+  return { documents, identities }
 }
 
 export function bundle(documents, entry) {

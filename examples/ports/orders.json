@@ -1,0 +1,135 @@
+{
+  "schemaVersion": "1.0.0",
+  "entry": "orders",
+  "components": {
+    "orders": {
+      "kind": "workflow",
+      "provides": [
+        {
+          "contract": "https://contracts.example.org/orders/1",
+          "operation": "review",
+          "input": {
+            "$ref": "https://schemas.example.org/order/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/report/1"
+          },
+          "errors": {
+            "unavailable": {
+              "$ref": "https://schemas.example.org/unavailable/1"
+            }
+          },
+          "interaction": "requestReply",
+          "permissions": [
+            "reviewOrder"
+          ],
+          "cancellation": "cooperative",
+          "effects": "write",
+          "idempotency": "keyed"
+        }
+      ],
+      "requires": {
+        "classifier": {
+          "contract": "https://contracts.example.org/classification/1",
+          "operation": "classify"
+        }
+      }
+    },
+    "classification": {
+      "kind": "workflow",
+      "provides": [
+        {
+          "contract": "https://contracts.example.org/classification/1",
+          "operation": "classify",
+          "input": {
+            "$ref": "https://schemas.example.org/order/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/category/1"
+          },
+          "errors": {
+            "unavailable": {
+              "$ref": "https://schemas.example.org/unavailable/1"
+            }
+          },
+          "interaction": "requestReply",
+          "permissions": [
+            "classifyOrder"
+          ],
+          "cancellation": "cooperative",
+          "effects": "write",
+          "idempotency": "keyed"
+        }
+      ],
+      "requires": {
+        "model": {
+          "contract": "https://contracts.example.org/inference/1",
+          "operation": "predict"
+        },
+        "audit": {
+          "contract": "https://contracts.example.org/inference/1",
+          "operation": "record"
+        }
+      }
+    },
+    "model": {
+      "kind": "fixture",
+      "provides": [
+        {
+          "contract": "https://contracts.example.org/inference/1",
+          "operation": "predict",
+          "input": {
+            "$ref": "https://schemas.example.org/text/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/prediction/1"
+          },
+          "errors": {
+            "unavailable": {
+              "$ref": "https://schemas.example.org/unavailable/1"
+            }
+          },
+          "interaction": "requestReply",
+          "permissions": [
+            "invokeModel"
+          ],
+          "cancellation": "cooperative",
+          "effects": "read",
+          "idempotency": "natural"
+        },
+        {
+          "contract": "https://contracts.example.org/inference/1",
+          "operation": "record",
+          "input": {
+            "$ref": "https://schemas.example.org/prediction/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/receipt/1"
+          },
+          "errors": {
+            "unavailable": {
+              "$ref": "https://schemas.example.org/unavailable/1"
+            }
+          },
+          "interaction": "requestReply",
+          "permissions": [
+            "savePrediction"
+          ],
+          "cancellation": "cooperative",
+          "effects": "write",
+          "idempotency": "keyed"
+        }
+      ],
+      "requires": {}
+    }
+  },
+  "bindings": {
+    "orders": {
+      "classifier": "classification"
+    },
+    "classification": {
+      "model": "model",
+      "audit": "model"
+    }
+  }
+}
