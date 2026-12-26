@@ -1,9 +1,11 @@
 import { createHash } from 'node:crypto'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync, readdirSync, lstatSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 
 const files = [
-  'LICENSE',
+  'LICENSE','conformance/replay.json','tools/recovery.mjs','tools/consume.mjs',
+  'docs/distribution.md','docs/profiles.md','docs/plans.md','docs/execution.md',
   ...['binding','checkpoint','composition','execution','plan','profiles','resource-lock','workflow']
     .map(name => 'schemas/' + name + '/1.0.0.schema.json'),
   ...['coffee-shop','repeated-review'].flatMap(name =>
@@ -30,6 +32,17 @@ export function buildDistribution(directory) {
 }
 
 export function verifyDistribution(directory, trustedDigest) {
+  const expected = new Set([...files,'manifest.json'])
+  function inspect(prefix) {
+    for (const entry of readdirSync(join(directory,prefix),{withFileTypes:true})) {
+      const path = prefix + entry.name
+      if (entry.isDirectory() && files.some(name => name.startsWith(path + '/'))) inspect(path + '/')
+      else if (!entry.isFile() || !expected.delete(path)) throw Error('UNEXPECTED_ENTRY ' + path)
+    }
+  }
+  if (!lstatSync(directory).isDirectory()) throw Error('INVALID_DIRECTORY')
+  inspect('')
+  if (expected.size) throw Error('MISSING_ENTRY ' + [...expected][0])
   const raw = readFileSync(join(directory,'manifest.json'))
   if (digest(raw) !== trustedDigest) throw Error('MANIFEST_DRIFT')
   const { format, sha256 } = JSON.parse(raw)
@@ -39,4 +52,11 @@ export function verifyDistribution(directory, trustedDigest) {
     if (digest(readFileSync(join(directory,name))) !== sha256[name]) throw Error('RESOURCE_DRIFT ' + name)
   }
   return files.length
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const [, , command, directory, pin] = process.argv
+  if (command === 'build') console.log(buildDistribution(directory))
+  else if (command === 'verify') console.log(verifyDistribution(directory,pin))
+  else throw Error('Expected build DIRECTORY or verify DIRECTORY DIGEST')
 }

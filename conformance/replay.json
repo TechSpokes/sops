@@ -1,0 +1,201 @@
+{
+  "version": "1.0.0",
+  "cases": [
+    {
+      "plan": "coffee-shop",
+      "input": {
+        "order": "A"
+      },
+      "observations": [
+        {
+          "step": "validatePayment",
+          "output": {}
+        },
+        {
+          "step": "recordOrder",
+          "output": {
+            "receipt": "R1"
+          }
+        },
+        {
+          "step": "printReceipt",
+          "output": {}
+        },
+        {
+          "step": "registerTicket",
+          "output": {}
+        },
+        {
+          "step": "prepareBeverage",
+          "output": {}
+        },
+        {
+          "step": "brew",
+          "output": {}
+        },
+        {
+          "step": "deliver",
+          "output": {}
+        }
+      ],
+      "expected": {
+        "calls": [
+          [
+            "validatePayment",
+            {
+              "order": "A"
+            }
+          ],
+          [
+            "recordOrder",
+            {
+              "order": "A"
+            }
+          ],
+          [
+            "printReceipt",
+            {
+              "order": "A"
+            }
+          ],
+          [
+            "registerTicket",
+            {
+              "order": "A"
+            }
+          ],
+          [
+            "prepareBeverage",
+            {
+              "order": "A"
+            }
+          ],
+          [
+            "brew",
+            {
+              "order": "A"
+            }
+          ],
+          [
+            "deliver",
+            {
+              "order": "A"
+            }
+          ]
+        ],
+        "output": {
+          "receipt": "R1"
+        }
+      }
+    },
+    {
+      "plan": "coffee-shop",
+      "input": {
+        "order": "A"
+      },
+      "observations": [
+        {
+          "step": "validatePayment",
+          "error": "declined"
+        }
+      ],
+      "expected": {
+        "calls": [
+          [
+            "validatePayment",
+            {
+              "order": "A"
+            }
+          ]
+        ],
+        "error": "declined",
+        "payload": {
+          "reason": "declined"
+        }
+      }
+    },
+    {
+      "plan": "repeated-review",
+      "input": {
+        "title": "Review",
+        "requirements": [
+          {
+            "id": "A"
+          },
+          {
+            "id": "B"
+          }
+        ]
+      },
+      "observations": [
+        {
+          "step": "review",
+          "index": 1,
+          "output": {
+            "finding": "B"
+          }
+        },
+        {
+          "step": "review",
+          "index": 0,
+          "output": {
+            "finding": "A"
+          }
+        },
+        {
+          "step": "assemble",
+          "output": {
+            "count": 2
+          }
+        }
+      ],
+      "expected": {
+        "calls": [
+          [
+            "review",
+            {
+              "id": "A"
+            }
+          ],
+          [
+            "review",
+            {
+              "id": "B"
+            }
+          ],
+          [
+            "assemble",
+            {
+              "title": "Review",
+              "findings": [
+                {
+                  "finding": "A"
+                },
+                {
+                  "finding": "B"
+                }
+              ]
+            }
+          ]
+        ],
+        "output": {
+          "count": 2
+        }
+      }
+    }
+  ],
+  "negative": {
+    "caseIndex": 2,
+    "observation": 1,
+    "replaceIndex": 1,
+    "expected": "DUPLICATE_ITEM"
+  },
+  "writeTrace": [
+    "claim",
+    "restart-claimed",
+    "restart-uncertain",
+    "blocked",
+    "fence",
+    "retry"
+  ]
+}
