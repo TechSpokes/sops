@@ -31,7 +31,10 @@ test('draft: the payment failure edge targets a step but has an undeclared name'
   const payment = steps.process_order
   assert.ok(Object.hasOwn(fields, '_on_error'))
   assert.ok(!Object.hasOwn(fields, '_on_failure'))
-  assert.ok(Object.hasOwn(steps, payment._operation._on_failure))
+  assert.equal(payment._operation._on_success, 'record_order')
+  assert.ok(Object.hasOwn(steps, 'record_order'))
+  assert.equal(payment._operation._on_failure, 'payment_failed')
+  assert.equal(steps[payment._operation._on_failure]._terminate._status, 'error')
   const accepts = compile(schema)
   assert.equal(accepts(payment), true)
   assert.equal(accepts({}), true)
@@ -67,7 +70,7 @@ test('map: preserve source order and nested lists across retries and redelivery'
 })
 
 test('map: matching counts do not guarantee matching membership', () => {
-  const [c, a, , b] = successes
+  const [a, b, c] = keys.map(key => successes.find(result => result.key === key))
   assert.throws(() => join(keys, [a, b, b]), /incomplete/)
   assert.throws(() => join(['A', 'A'], []), /duplicate key/)
   assert.throws(() => join(['A'], [c]), /unknown key/)
