@@ -1,0 +1,26 @@
+{
+  "lockVersion": "1.0.0",
+  "entry": "org.example.order",
+  "resources": [
+    {
+      "alias": "org.example.order",
+      "id": "https://schemas.example.org/orders/order.json",
+      "retrieval": "https://schemas.example.org/orders/order.json",
+      "version": "1.0.0",
+      "dialect": "https://json-schema.org/draft/2020-12/schema",
+      "integrity": "sha256-2b021ea44e34f3fa77d2e100c399e87964122ed20e83daba4705bb7dad03f339",
+      "imports": [
+        "org.example.line"
+      ]
+    },
+    {
+      "alias": "org.example.line",
+      "id": "https://schemas.example.org/orders/line.json",
+      "retrieval": "https://mirror.example.org/line.json",
+      "version": "1.0.0",
+      "dialect": "https://json-schema.org/draft/2020-12/schema",
+      "integrity": "sha256-00cc74a7d9ffe4a1a943846610bac673fae8f65a5c3ef419e09b0a80be804462",
+      "imports": []
+    }
+  ]
+}

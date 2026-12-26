@@ -1,0 +1,19 @@
+{
+  "$id": "https://schemas.example.org/orders/line.json",
+  "$defs": {
+    "line": {
+      "type": "object",
+      "properties": {
+        "code": { "$ref": "parts/code.json" },
+        "children": { "type": "array", "items": { "$ref": "#/$defs/line" } }
+      },
+      "required": ["code"],
+      "additionalProperties": false
+    },
+    "code": {
+      "$id": "parts/code.json",
+      "type": "string",
+      "pattern": "^[A-Z]{2}$"
+    }
+  }
+}
