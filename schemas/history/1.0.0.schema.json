@@ -33,58 +33,25 @@
       "items": {
         "oneOf": [
           {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "sequence",
-              "kind",
-              "delivery"
-            ],
-            "properties": {
-              "sequence": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 9007199254740991
-              },
-              "kind": {
-                "enum": [
-                  "claimed",
-                  "uncertain"
-                ]
-              },
-              "delivery": {
-                "$ref": "https://example.org/sops/execution/1.0.0"
-              }
-            }
+            "$ref": "#/$defs/claim"
           },
           {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "sequence",
-              "kind",
-              "delivery",
-              "payload"
-            ],
-            "properties": {
-              "sequence": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 9007199254740991
-              },
-              "kind": {
-                "enum": [
-                  "succeeded",
-                  "failed"
-                ]
-              },
-              "delivery": {
-                "$ref": "https://example.org/sops/execution/1.0.0"
-              },
-              "payload": {
-                "$ref": "#/$defs/digest"
-              }
-            }
+            "$ref": "#/$defs/uncertain"
+          },
+          {
+            "$ref": "#/$defs/fence"
+          },
+          {
+            "$ref": "#/$defs/success"
+          },
+          {
+            "$ref": "#/$defs/failure"
+          },
+          {
+            "$ref": "#/$defs/cancel"
+          },
+          {
+            "$ref": "#/$defs/terminal"
           }
         ]
       }
@@ -94,6 +61,224 @@
     "digest": {
       "type": "string",
       "pattern": "^sha256-[a-f0-9]{64}$"
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "delivery": {
+      "$ref": "https://example.org/sops/execution/1.0.0"
+    },
+    "usage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "inputUnits",
+        "outputUnits"
+      ],
+      "properties": {
+        "inputUnits": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "outputUnits": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      }
+    },
+    "claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sequence",
+        "kind",
+        "delivery"
+      ],
+      "properties": {
+        "sequence": {
+          "$ref": "#/$defs/sequence"
+        },
+        "kind": {
+          "const": "claimed"
+        },
+        "delivery": {
+          "$ref": "#/$defs/delivery"
+        }
+      }
+    },
+    "uncertain": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sequence",
+        "kind",
+        "delivery"
+      ],
+      "properties": {
+        "sequence": {
+          "$ref": "#/$defs/sequence"
+        },
+        "kind": {
+          "const": "uncertain"
+        },
+        "delivery": {
+          "$ref": "#/$defs/delivery"
+        },
+        "reason": {
+          "enum": [
+            "timeout",
+            "transport",
+            "interrupted",
+            "invalidOutput",
+            "transient"
+          ]
+        }
+      }
+    },
+    "fence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sequence",
+        "kind",
+        "delivery",
+        "evidence"
+      ],
+      "properties": {
+        "sequence": {
+          "$ref": "#/$defs/sequence"
+        },
+        "kind": {
+          "const": "fencedNotStarted"
+        },
+        "delivery": {
+          "$ref": "#/$defs/delivery"
+        },
+        "evidence": {
+          "$ref": "#/$defs/digest"
+        }
+      }
+    },
+    "success": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sequence",
+        "kind",
+        "delivery",
+        "payload"
+      ],
+      "properties": {
+        "sequence": {
+          "$ref": "#/$defs/sequence"
+        },
+        "kind": {
+          "const": "succeeded"
+        },
+        "delivery": {
+          "$ref": "#/$defs/delivery"
+        },
+        "payload": {
+          "$ref": "#/$defs/digest"
+        },
+        "usage": {
+          "$ref": "#/$defs/usage"
+        },
+        "provenance": {
+          "$ref": "#/$defs/digest"
+        }
+      }
+    },
+    "failure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sequence",
+        "kind",
+        "delivery",
+        "payload",
+        "classification",
+        "code"
+      ],
+      "properties": {
+        "sequence": {
+          "$ref": "#/$defs/sequence"
+        },
+        "kind": {
+          "const": "failed"
+        },
+        "delivery": {
+          "$ref": "#/$defs/delivery"
+        },
+        "payload": {
+          "$ref": "#/$defs/digest"
+        },
+        "usage": {
+          "$ref": "#/$defs/usage"
+        },
+        "provenance": {
+          "$ref": "#/$defs/digest"
+        },
+        "classification": {
+          "enum": [
+            "declared",
+            "refused",
+            "invalidOutput",
+            "transient",
+            "permanent"
+          ]
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "cancel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sequence",
+        "kind"
+      ],
+      "properties": {
+        "sequence": {
+          "$ref": "#/$defs/sequence"
+        },
+        "kind": {
+          "enum": [
+            "cancelRequested",
+            "cancelled"
+          ]
+        }
+      }
+    },
+    "terminal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sequence",
+        "kind",
+        "payload"
+      ],
+      "properties": {
+        "sequence": {
+          "$ref": "#/$defs/sequence"
+        },
+        "kind": {
+          "enum": [
+            "returned",
+            "terminated"
+          ]
+        },
+        "payload": {
+          "$ref": "#/$defs/digest"
+        }
+      }
     }
   }
 }

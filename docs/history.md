@@ -1,23 +1,69 @@
-# Execution history draft
+# Portable run history
 
-[S8](https://github.com/TechSpokes/sops/issues/31) begins with a
-[committed event stream](../schemas/history/1.0.0.schema.json) for one run.
-Trusted admission supplies the execution ID, S2 plan revision, deployment
-revision and input digest. Payloads live separately. Sequence numbers describe
-commit order within this stream, independent of clocks or other runs.
+[S8](https://github.com/TechSpokes/sops/issues/31) defines a
+[committed stream](../schemas/history/1.0.0.schema.json) per execution.
+The immutable header records admission. The host checks execution ID, S2
+plan revision, deployment revision and original input digest against an
+independent trusted record. The empty stream is version zero. Sequence numbers
+start at one and order commits within this run. They are neither delivery
+attempts nor a global clock.
 
-Every event carries the S3 delivery identity. The initial subset covers one
-attempt per step and ordered item path. Claims reserve distinct delivery and
-effect IDs. An uncertain claim may still receive a correlated confirmation.
-A committed success or typed failure references immutable result bytes.
-Deduplicate identical receipts before appending. A second settlement in the
-journal is invalid.
+## Decisions and observations
 
-[Replay](../tools/history.mjs) returns the latest observations in first-claim
-order with their item paths. It never schedules work. After restart reconcile
-unresolved claims before considering any retry. The fold alone cannot prove
-graph reachability, authenticate a journal, or authorize a new attempt.
-Retry fencing, cancellation, terminal run decisions and further outcome
-classes remain outside this initial subset.
+Each logical call is identified by step and outer-to-inner source indices
+within the pinned execution. Equal inputs still have different item paths.
+Reserve a unique stable effect ID and a fresh delivery ID for each attempt.
+Use the [S3 envelope](../schemas/execution/1.0.0.schema.json). A trusted
+host records claims atomically with pending work before external dispatch.
 
-Run `node --test test/history.test.mjs`.
+| Event | Rule |
+| --- | --- |
+| claimed | Start attempt one or advance by one after a verified fence |
+| uncertain | Lost response, interrupted claim or other unknown disposition. Never permits resend |
+| fencedNotStarted | Authenticated evidence that the worker was fenced and no effect occurred. Preserve the evidence digest |
+| succeeded | Final verified output reference for the current delivery |
+| failed | Confirmed negative outcome with a classification, code and diagnostic payload reference |
+| cancelRequested | Stop new work. Cancel pending retries and reconcile outstanding claims |
+| returned or terminated | Record final result or failure digest after all effects settle |
+| cancelled | Close only after cancellation and reconciliation |
+
+Only a declared failure with a matching contract code and validated payload
+may follow an authored business error edge. Refusal, invalid output, transient
+and permanent faults describe provider or host outcomes. A transient label
+alone never authorizes another delivery. If execution is unknown, record
+uncertainty even when the response was invalid. A late confirmation settles
+an uncertain claim without revoking cancellation. A new logical run is
+required to regenerate a settled result.
+
+Deduplicate an identical receipt by delivery and complete outcome before
+append. Reject conflicting receipts. A second settlement or redundant
+transition in the committed journal is invalid. No event follows a terminal
+commit. Independent disjoint effects may finish in either order. Assemble by
+source index, never arrival order.
+
+## Replay and trust
+
+[Replay](../tools/history.mjs) folds the complete prefix through the S3
+write reducer, validates every projected checkpoint and discards all delivery
+proposals. Each checkpoint has its own transition version. The history
+version counts all commits, including run cancellation and termination.
+The latest event per occurrence is retained in first-claim order. Use the
+checkpoint phase to determine whether that occurrence remains unresolved.
+
+The journal checks delivery semantics. The host separately authenticates
+commits, verifies fence evidence, checks graph reachability and recomputes
+terminal bindings against the pinned plan. Prefixes are valid by design.
+Compare the stored head version to detect truncation. Never use an untrusted
+stream as a source of retry or publication authority.
+
+Pin exact bytes with SHA-256. Store payloads, evidence and optional provenance
+separately under access and retention controls. Verify their hashes before
+use. Optional usage counts are nonnegative safe integers in the units defined
+by the pinned provider. Missing usage means unknown. Exclude credentials,
+raw inputs and diagnostic text from journal metadata. Digests do not provide
+confidentiality or authentication.
+
+The [sequential example](../examples/history.json) uses synthetic digest
+placeholders. Run `node --test test/history*.test.mjs` for every prefix,
+reversed nested completions, late receipts, cancellation, stale retries,
+correlation conflicts, typed faults and terminal invariants.

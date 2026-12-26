@@ -13,7 +13,7 @@ function fixture() {
     { sequence:2, kind:'claimed', delivery:delivery(1) },
     { sequence:3, kind:'succeeded', delivery:delivery(1), payload:pin(4) },
     { sequence:4, kind:'uncertain', delivery:delivery(0) },
-    { sequence:5, kind:'failed', delivery:delivery(0), payload:pin(5) }
+    { sequence:5, kind:'failed', classification:'declared', code:'unavailable', delivery:delivery(0), payload:pin(5) }
   ] }
 }
 

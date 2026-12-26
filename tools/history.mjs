@@ -1,3 +1,5 @@
+import { begin, transition } from './recovery.mjs'
+import { validateCheckpoint } from './checkpoint.mjs'
 import Ajv from 'ajv/dist/2020.js'
 import { readFileSync } from 'node:fs'
 import { isDeepStrictEqual } from 'node:util'
@@ -15,23 +17,67 @@ export function replayHistory(history, admission) {
   const occurrences = new Map()
   const deliveries = new Set()
   const effects = new Set()
+  let cancelled = false
+  let terminal = null
   for (const [index, event] of history.events.entries()) {
     if (event.sequence !== index + 1) throw Error('OUT_OF_ORDER')
-    const d = event.delivery
-    if (d.execution !== history.execution || d.revision !== history.revision) throw Error('WRONG_RUN')
-    const key = JSON.stringify([d.step, d.itemPath])
-    const prior = occurrences.get(key)
-    if (event.kind === 'claimed') {
-      if (prior || deliveries.has(d.delivery) || effects.has(d.effect)) throw Error('DUPLICATE_CLAIM')
-      if (d.attempt !== 1) throw Error('UNSUPPORTED_RETRY')
-      deliveries.add(d.delivery)
-      effects.add(d.effect)
-    } else {
-      if (!prior || !isDeepStrictEqual(prior.delivery, d)) throw Error('WRONG_DELIVERY')
-      if (prior.kind !== 'claimed' && prior.kind !== 'uncertain') throw Error('ALREADY_SETTLED')
-      if (event.kind === 'uncertain' && prior.kind !== 'claimed') throw Error('ALREADY_UNCERTAIN')
+    if (terminal) throw Error('AFTER_TERMINAL')
+    if (event.kind === 'cancelRequested') {
+      if (cancelled) throw Error('DUPLICATE_CANCEL')
+      cancelled = true
+      for (const entry of occurrences.values()) {
+        const { execution, effect } = entry.checkpoint.state
+        entry.checkpoint.state = transition(entry.checkpoint.state, { execution, effect, kind:'cancel' }).state
+        validateCheckpoint(entry.checkpoint)
+      }
+      continue
     }
-    occurrences.set(key, structuredClone(event))
+    if (!event.delivery) {
+      if (cancelled !== (event.kind === 'cancelled')) throw Error('CANCEL_MISMATCH')
+      for (const { checkpoint } of occurrences.values()) {
+        if (!['completed','cancelled'].includes(checkpoint.state.phase)) throw Error('UNRESOLVED')
+      }
+      terminal = structuredClone(event)
+      continue
+    }
+
+    const d = event.delivery
+    const { execution, revision, step, itemPath, effect, delivery, attempt } = d
+    if (execution !== history.execution || revision !== history.revision) throw Error('WRONG_RUN')
+    const key = JSON.stringify([step, itemPath])
+    const prior = occurrences.get(key)
+    const checkpoint = prior?.checkpoint ?? {
+      schemaVersion:'1.0.0', run:{ execution, revision },
+      instance:{ step, itemPath: [...itemPath] }, state:begin(execution, effect)
+    }
+    const current = checkpoint.state
+    let observation
+    if (event.kind === 'claimed') {
+      if (cancelled) throw Error('CANCELLED')
+      if (current.phase !== 'pending' || deliveries.has(delivery) ||
+          (!prior && effects.has(effect))) throw Error('DUPLICATE_CLAIM')
+      if (effect !== current.effect || attempt !== current.attempt + 1) throw Error('WRONG_ATTEMPT')
+      deliveries.add(delivery)
+      effects.add(effect)
+      observation = { kind:'claim', execution, effect, delivery }
+    } else {
+      if (!prior || !isDeepStrictEqual(prior.event.delivery, d)) throw Error('WRONG_DELIVERY')
+      if (current.phase === 'completed') throw Error('ALREADY_SETTLED')
+      const base = { execution, effect, attempt, delivery }
+      if (event.kind === 'uncertain') observation = { ...base, kind:'unknown' }
+      else if (event.kind === 'fencedNotStarted') observation = { ...base, kind:event.kind }
+      else observation = { ...base, kind:'confirmed', receipt:event.payload }
+    }
+    // Project the same S3 transitions, discarding every historical proposal.
+    checkpoint.state = transition(current, observation).state
+    if (checkpoint.state.version === current.version) throw Error('REDUNDANT_EVENT')
+    validateCheckpoint(checkpoint)
+    occurrences.set(key, { checkpoint, event:structuredClone(event) })
   }
-  return { version: history.events.length, occurrences: [...occurrences.values()] }
+  const entries = [...occurrences.values()]
+  return {
+    version: history.events.length, cancelRequested: cancelled, terminal,
+    occurrences: entries.map(entry => entry.event),
+    checkpoints: entries.map(entry => entry.checkpoint)
+  }
 }
