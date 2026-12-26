@@ -18,7 +18,7 @@ Each issue owns a decision, a worked example, a counterexample and reproducible 
 | [6. Specify durable transitions, effect delivery and recovery](https://github.com/TechSpokes/sops/issues/6) | 4 | [Crash and restart traces](recovery.md) |
 | [7. Map external contracts and workflows without silent semantic loss](https://github.com/TechSpokes/sops/issues/7) | 2, 3, 4 | [Import fidelity matrix](imports.md) |
 | [8. Generate business, data and capability views from one graph](https://github.com/TechSpokes/sops/issues/8) | 5 | [Projection](diagrams.md), [coffee shop](coffee-views.md), [review](review-views.md) |
-| [9. Prove portable execution with independent Rust and TypeScript runners](https://github.com/TechSpokes/sops/issues/9) | 5, 6 | Matching transition vectors |
+| [9. Prove portable execution with independent Rust and TypeScript runners](https://github.com/TechSpokes/sops/issues/9) | 5, 6 | [Branch vectors](../conformance/README.md) |
 
 ## Design boundaries
 
