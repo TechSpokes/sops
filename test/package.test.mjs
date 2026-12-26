@@ -32,7 +32,7 @@ test('order is irrelevant and every pinned resource contributes to deployment id
 })
 
 test('closed paths, roles, inventory and plan revision', () => {
-  for (const path of ['../item','a\\b','/file','a//file','a/%2e','A','aux.txt','a/con','d:/x']) {
+  for (const path of ['package.json','../item','a\\b','/file','a//file','a/%2e','A','aux.txt','a/con','d:/x']) {
     const { entries, run } = fixture()
     entries[0].path = path
     assert.throws(run, /INVALID_/)
