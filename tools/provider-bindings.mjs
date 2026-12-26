@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import Ajv from 'ajv/dist/2020.js'
 import { readFileSync } from 'node:fs'
 import { isDeepStrictEqual } from 'node:util'
@@ -16,7 +17,7 @@ export function resolveBindings({ plan }, document, authorize) {
     expected.set(slot, operation)
   }
   const resolved = new Map()
-  for (const binding of document.bindings) {
+  for (const binding of structuredClone(document.bindings)) {
     const { slot, operation } = binding
     if (resolved.has(slot)) throw Error('DUPLICATE_SLOT ' + slot)
     if (!isDeepStrictEqual(expected.get(slot), operation)) throw Error('OPERATION_MISMATCH ' + slot)
@@ -27,4 +28,29 @@ export function resolveBindings({ plan }, document, authorize) {
     if (authorize?.(structuredClone(binding)) !== true) throw Error('DENIED ' + binding.slot)
   }
   return resolved
+}
+
+function verified(bytes, pin) {
+  if (!(bytes instanceof Uint8Array)) throw Error('MISSING_ARTIFACT')
+  const copy = Uint8Array.from(bytes)
+  if ('sha256-' + createHash('sha256').update(copy).digest('hex') !== pin) throw Error('ARTIFACT_DRIFT')
+  return copy
+}
+
+// A trusted registry is independent of the application. No code is loaded.
+export function admitProviders(bundle, document, { registry, assets, authorize }) {
+  const choices = resolveBindings(bundle, document, binding => {
+    const { adapter, implementation, configuration, operation, resources = [] } = binding
+    const provider = registry.get(adapter)?.get(implementation)
+    if (!provider) throw Error('UNKNOWN_IMPLEMENTATION')
+    verified(provider.bytes, implementation)
+    const matches = provider.operations.filter(op =>
+      op.contract === operation.contract && op.operation === operation.operation)
+    if (matches.length !== 1 || !isDeepStrictEqual(matches[0], operation)) throw Error('PROVIDER_MISMATCH')
+    const config = verified(assets.get(configuration), configuration)
+    const inputs = new Map(resources.map(pin => [pin, verified(assets.get(pin), pin)]))
+    if (provider.accepts(config, inputs) !== true) throw Error('INVALID_CONFIGURATION')
+    return authorize?.(binding)
+  })
+  return choices
 }
