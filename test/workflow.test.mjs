@@ -19,5 +19,5 @@ for (const [pattern, replacement, reason] of [
   ['payload: { value: { reason: declined } }', 'payload: { from: /steps/validatePayment/output }', /OUTPUT_UNAVAILABLE/],
   ['call: payment', 'call: payment, extra', /INVALID_WORKFLOW/],
   ['schemaVersion: "1.0.0"', 'schemaVersion: "2.0.0"', /INVALID_WORKFLOW/],
-  ['start: validatePayment', 'start: complete\nstart: validatePayment', /unique/]
+  ['start: validatePayment', 'start: complete\nstart: validatePayment', /DUPLICATE_KEY/]
 ]) test('reject ' + replacement, () => assert.throws(() => readWorkflow(source.replace(pattern, replacement)), reason))

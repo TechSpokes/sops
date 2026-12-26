@@ -35,6 +35,17 @@
       "required": ["call", "input", "success", "error"],
       "properties": {
         "call": { "$ref": "#/$defs/name" },
+        "actor": { "$ref": "#/$defs/name" },
+        "map": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["item", "join", "maxConcurrency"],
+          "properties": {
+            "item": { "$ref": "https://example.org/sops/composition/1.0.0#/$defs/payload" },
+            "join": { "const": "requireAll" },
+            "maxConcurrency": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+          }
+        },
         "input": { "$ref": "https://example.org/sops/binding/1.0.0" },
         "success": { "$ref": "#/$defs/name" },
         "error": { "$ref": "#/$defs/name" }
