@@ -1,2 +1,3 @@
 examples/resources/*.json text eol=lf
 examples/ports/*.json text eol=lf
+examples/plans/*.json text eol=lf

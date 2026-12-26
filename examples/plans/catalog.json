@@ -1,0 +1,162 @@
+[
+  {
+    "contract": "https://contracts.example.org/payment/1",
+    "operation": "validate",
+    "input": {
+      "$ref": "https://schemas.example.org/order/1"
+    },
+    "output": {
+      "$ref": "https://schemas.example.org/ack/1"
+    },
+    "errors": {
+      "declined": {
+        "$ref": "https://schemas.example.org/declined/1"
+      }
+    },
+    "interaction": "requestReply",
+    "permissions": [],
+    "cancellation": "cooperative",
+    "effects": "write",
+    "idempotency": "keyed"
+  },
+  {
+    "contract": "https://contracts.example.org/register/1",
+    "operation": "record",
+    "input": {
+      "$ref": "https://schemas.example.org/order/1"
+    },
+    "output": {
+      "$ref": "https://schemas.example.org/receipt/1"
+    },
+    "errors": {
+      "unavailable": {
+        "$ref": "https://schemas.example.org/unavailable/1"
+      }
+    },
+    "interaction": "requestReply",
+    "permissions": [],
+    "cancellation": "cooperative",
+    "effects": "write",
+    "idempotency": "keyed"
+  },
+  {
+    "contract": "https://contracts.example.org/printer/1",
+    "operation": "printReceipt",
+    "input": {
+      "$ref": "https://schemas.example.org/order/1"
+    },
+    "output": {
+      "$ref": "https://schemas.example.org/ack/1"
+    },
+    "errors": {
+      "unavailable": {
+        "$ref": "https://schemas.example.org/unavailable/1"
+      }
+    },
+    "interaction": "requestReply",
+    "permissions": [],
+    "cancellation": "cooperative",
+    "effects": "write",
+    "idempotency": "keyed"
+  },
+  {
+    "contract": "https://contracts.example.org/printer/1",
+    "operation": "printTicket",
+    "input": {
+      "$ref": "https://schemas.example.org/order/1"
+    },
+    "output": {
+      "$ref": "https://schemas.example.org/ack/1"
+    },
+    "errors": {
+      "unavailable": {
+        "$ref": "https://schemas.example.org/unavailable/1"
+      }
+    },
+    "interaction": "requestReply",
+    "permissions": [],
+    "cancellation": "cooperative",
+    "effects": "write",
+    "idempotency": "keyed"
+  },
+  {
+    "contract": "https://contracts.example.org/barista/1",
+    "operation": "prepare",
+    "input": {
+      "$ref": "https://schemas.example.org/order/1"
+    },
+    "output": {
+      "$ref": "https://schemas.example.org/ack/1"
+    },
+    "errors": {
+      "unavailable": {
+        "$ref": "https://schemas.example.org/unavailable/1"
+      }
+    },
+    "interaction": "requestReply",
+    "permissions": [],
+    "cancellation": "cooperative",
+    "effects": "write",
+    "idempotency": "keyed"
+  },
+  {
+    "contract": "https://contracts.example.org/server/1",
+    "operation": "deliver",
+    "input": {
+      "$ref": "https://schemas.example.org/order/1"
+    },
+    "output": {
+      "$ref": "https://schemas.example.org/ack/1"
+    },
+    "errors": {
+      "unavailable": {
+        "$ref": "https://schemas.example.org/unavailable/1"
+      }
+    },
+    "interaction": "requestReply",
+    "permissions": [],
+    "cancellation": "cooperative",
+    "effects": "write",
+    "idempotency": "keyed"
+  },
+  {
+    "contract": "https://contracts.example.org/reviewer/1",
+    "operation": "reviewRequirement",
+    "input": {
+      "$ref": "https://schemas.example.org/requirement/1"
+    },
+    "output": {
+      "$ref": "https://schemas.example.org/finding/1"
+    },
+    "errors": {
+      "unresolved": {
+        "$ref": "https://schemas.example.org/unresolved/1"
+      }
+    },
+    "interaction": "requestReply",
+    "permissions": [],
+    "cancellation": "cooperative",
+    "effects": "read",
+    "idempotency": "natural"
+  },
+  {
+    "contract": "https://contracts.example.org/publisher/1",
+    "operation": "assembleReport",
+    "input": {
+      "$ref": "https://schemas.example.org/assembly/1"
+    },
+    "output": {
+      "$ref": "https://schemas.example.org/report/1"
+    },
+    "errors": {
+      "unresolved": {
+        "$ref": "https://schemas.example.org/unresolved/1"
+      }
+    },
+    "interaction": "requestReply",
+    "permissions": [],
+    "cancellation": "cooperative",
+    "effects": "read",
+    "idempotency": "natural"
+  }
+]
