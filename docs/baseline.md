@@ -40,4 +40,4 @@ flowchart LR
 
 ## Verification scope
 
-Run `npm ci --ignore-scripts` once with Node.js 22 or newer and npm. Then `npm test` runs offline. The draft tests characterize historical weaknesses using an isolated schema and a permissive validator. They intentionally detect the old behavior. Keep the original snapshot as a fixture when migrating the live files. The collection tests check a proposed join rule independently of the draft. Neither suite is a complete SOPs validator.
+Run `npm ci --ignore-scripts` once with Node.js 24 and npm. Then `npm test` runs offline. The full suite uses built-in SQLite for subprocess recovery tests. The draft tests characterize historical weaknesses using an isolated schema and a permissive validator. They intentionally detect the old behavior. Keep the original snapshot as a fixture when migrating the live files. The collection tests check a proposed join rule independently of the draft. Neither suite is a complete SOPs validator.

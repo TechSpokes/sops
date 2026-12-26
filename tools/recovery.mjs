@@ -10,9 +10,16 @@ export function transition(current, event) {
   const state = structuredClone(current)
   const effects = []
   const advance = phase => {
+    if (!Number.isSafeInteger(state.version + 1)) throw Error('VERSION_LIMIT')
     state.phase = phase
     state.version++
     return { state, effects }
+  }
+  if (event.kind === 'cancel') {
+    if (state.cancelRequested || state.phase === 'completed') return { state, effects }
+    state.cancelRequested = true
+    // A committed claim may already have reached the remote service.
+    return advance(state.phase === 'pending' ? 'cancelled' : 'uncertain')
   }
   if (event.kind === 'claim') {
     if (state.phase !== 'pending') throw Error('NOT_PENDING')
@@ -30,6 +37,7 @@ export function transition(current, event) {
     throw Error('STALE_OBSERVATION')
   }
   if (event.kind === 'unknown' && state.phase === 'claimed') return advance('uncertain')
+  if (event.kind === 'unknown' && state.phase === 'uncertain') return { state, effects }
   if (event.kind === 'confirmed' && ['claimed','uncertain'].includes(state.phase)) {
     if (typeof event.receipt !== 'string' || !event.receipt) throw Error('INVALID_RECEIPT')
     state.receipt = event.receipt
@@ -39,18 +47,20 @@ export function transition(current, event) {
     return { state, effects }
   }
   // The host must fence the existing claimant before attesting non-execution.
-  if (event.kind === 'fencedNotStarted' && state.phase === 'uncertain') return advance('pending')
+  if (event.kind === 'fencedNotStarted' && state.phase === 'uncertain') {
+    return advance(state.cancelRequested ? 'cancelled' : 'pending')
+  }
   throw Error('INVALID_TRANSITION')
 }
 
 // Single-process substitute for a storage port with an atomic version comparison.
-export function memoryStore(snapshot) {
+export function memoryStore(snapshot, reduce = transition) {
   let current = structuredClone(snapshot)
   return {
     read: () => structuredClone(current),
     commit(version, event) {
       if (current.version !== version) throw Error('VERSION_CONFLICT')
-      const next = transition(current, event)
+      const next = reduce(current, event)
       current = next.state
       return next.effects
     }
