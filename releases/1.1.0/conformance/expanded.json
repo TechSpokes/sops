@@ -1,0 +1,99 @@
+{
+  "format": "1.1.0",
+  "packages": {
+    "coffee-shop": {
+      "deployment": "sha256-632d39dce3cbcc2ad775b3a4b17a1b55e89140e842cfc7b0b943b85911d02cf0",
+      "profiles": ["core"],
+      "slots": ["barista","payment","receipt","register","server","ticket"]
+    },
+    "repeated-review": {
+      "deployment": "sha256-899a58a67b07f3c2ee83eefb9c7505af36d54f0cf2c5ad85ac5c7f2041b6a70d",
+      "profiles": ["collections","core"],
+      "slots": ["publisher","reviewer"]
+    },
+    "advanced": {
+      "deployment": "sha256-a6039ec587dc1f6bb443df71daefde4f9899f01c78abeb8ef6fe155c3166fb5e",
+      "profiles": ["collections","core","durability","human","messaging"],
+      "slots": ["reviewer"]
+    },
+    "alternate": {
+      "plan": "advanced",
+      "providerVersion": "2",
+      "deployment": "sha256-208fb3155f2f4008a080d445c667a18292b9de58efcf9b0a5a8aff9ffda713d3",
+      "profiles": ["collections","core","durability","human","messaging"],
+      "slots": ["reviewer"]
+    }
+  },
+  "diagnostics": [
+    {"replace":"/state/done","with":"/input/done","code":"OUT_OF_SCOPE","pointer":"/steps/refine/loop/done/from","line":54,"col":21},
+    {"replace":"/steps/refine/output","with":"/steps/sign/output","code":"OUTPUT_UNAVAILABLE","pointer":"/steps/checks/parallel/left/input/from","line":61,"col":46},
+    {"replace":"maxConcurrency: 2","with":"maxConcurrency: 0","code":"INVALID_WORKFLOW","pointer":"/steps/review/map/maxConcurrency","line":27,"col":23}
+  ],
+  "rejections": {
+    "deployment.otherPin": "UNTRUSTED_DEPLOYMENT",
+    "deployment.changedConfig": "RESOURCE_DRIFT config.json",
+    "deployment.extraFile": "UNDECLARED_RESOURCE",
+    "deployment.missingPayload": "RESOURCE_DRIFT payload.json",
+    "engine.workflowVersion": "EXTENSION_MISMATCH org.sops.workflow",
+    "engine.noHuman": "PROFILE_MISMATCH human",
+    "engine.noDurability": "PROFILE_MISMATCH durability",
+    "engine.noMessaging": "PROFILE_MISMATCH messaging",
+    "engine.noCollections": "PROFILE_MISMATCH collections",
+    "engine.noGuarantees": "UNSUPPORTED_GUARANTEE reviewChecklist",
+    "bindings.missing": "MISSING_SLOT",
+    "bindings.duplicate": "DUPLICATE_SLOT reviewer",
+    "bindings.wrongOperation": "OPERATION_MISMATCH reviewer",
+    "provider.otherVersion": "UNKNOWN_IMPLEMENTATION",
+    "provider.wrongBytes": "ARTIFACT_DRIFT",
+    "provider.noOperations": "PROVIDER_MISMATCH",
+    "provider.changedGuarantee": "PROVIDER_MISMATCH",
+    "provider.ambiguous": "PROVIDER_MISMATCH",
+    "provider.badConfig": "INVALID_CONFIGURATION",
+    "provider.denied": "DENIED reviewer",
+    "recovery.unfencedRetry": "DUPLICATE_CLAIM",
+    "recovery.staleReceipt": "WRONG_DELIVERY",
+    "recovery.conflict": "CONFLICTING_RECEIPT",
+    "recovery.truncated": "HEAD_MISMATCH",
+    "recovery.outOfOrder": "OUT_OF_ORDER",
+    "replay.otherDeployment": "ADMISSION_MISMATCH deployment",
+    "replay.otherInput": "ADMISSION_MISMATCH input",
+    "replay.changedPayload": "PAYLOAD_DRIFT",
+    "replay.wrongOccurrence": "UNEXPECTED_OCCURRENCE",
+    "replay.wrongTerminal": "WRONG_TERMINAL"
+  },
+  "recovery": {
+    "admission": {
+      "execution": "run",
+      "revision": "sha256-1111111111111111111111111111111111111111111111111111111111111111",
+      "deployment": "sha256-2222222222222222222222222222222222222222222222222222222222222222",
+      "input": "sha256-3333333333333333333333333333333333333333333333333333333333333333"
+    },
+    "phases": [[],["claimed"],["uncertain"],["pending"],["claimed"],["completed"],
+      ["completed","claimed"],["completed","completed"],["completed","completed"]]
+  },
+  "execution": "example",
+  "inputs": {
+    "empty": "sha256-49b9279472f69e59787fd1ed5d813935ceff237f9c0e3309e1249e13a2d2cbf4",
+    "mixed": "sha256-23b9a91ecd8793d9eaa8a1309c04e450cf145da3fbac2dee27c19d6d4cd6cde7",
+    "expired": "sha256-c10047b2621eaa7a5940cab7e459f6595d66ae5e76e28ee27f4b9bd4aa452cbb",
+    "cancelled": "sha256-c10047b2621eaa7a5940cab7e459f6595d66ae5e76e28ee27f4b9bd4aa452cbb",
+    "stopped": "sha256-c10047b2621eaa7a5940cab7e459f6595d66ae5e76e28ee27f4b9bd4aa452cbb"
+  },
+  "prefixes": {
+    "empty": ["returned","returned"],
+    "mixed": [
+      [["review/0","review/1"],[]], [["review/1"],["review/0"]], [[],["review/0","review/1"]],
+      [[],["review/0"]], [["response"],[]], [[],["response"]], [["refine/0"],[]],
+      [[],["refine/0"]], [["refine/1"],[]], [[],["refine/1"]], [["checks/0","checks/1"],[]],
+      [["checks/1"],["checks/0"]], [[],["checks/0","checks/1"]], [[],["checks/0"]],
+      [["sign"],[]], [[],["sign"]], "returned", "returned"
+    ],
+    "expired": [[["response"],[]], [[],["response"]], "terminated", "terminated"],
+    "cancelled": [[["response"],[]], [[],["response"]], "cancelling", "cancelling", "cancelled"],
+    "stopped": [
+      [["response"],[]], [[],["response"]], [["checks/0","checks/1"],[]],
+      [["checks/1"],["checks/0"]], [[],["checks/0","checks/1"]], [[],["checks/0","checks/1"]],
+      [["checks/0"],["checks/1"]], "terminated", "terminated"
+    ]
+  }
+}

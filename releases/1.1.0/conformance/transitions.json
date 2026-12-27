@@ -1,0 +1,138 @@
+{
+  "version": "1.0.0",
+  "cases": [
+    {
+      "id": "claim",
+      "plan": {"kind":"write"},
+      "prior": {"execution":"run","effect":"send","version":0,"attempt":0,"phase":"pending","deliveries":[]},
+      "event": {"execution":"run","effect":"send","kind":"claim","delivery":"a"},
+      "expected": {"state":{"execution":"run","effect":"send","version":1,"attempt":1,"phase":"claimed","deliveries":["a"]},"effects":[{"execution":"run","effect":"send","attempt":1,"delivery":"a"}],"errors":[]}
+    },
+    {
+      "id": "restart-claimed",
+      "plan": {"kind":"write"},
+      "prior": {"execution":"run","effect":"send","version":1,"attempt":1,"phase":"claimed","deliveries":["a"]},
+      "event": {"execution":"run","effect":"send","attempt":1,"delivery":"a","kind":"unknown"},
+      "expected": {"state":{"execution":"run","effect":"send","version":2,"attempt":1,"phase":"uncertain","deliveries":["a"]},"effects":[],"errors":[]}
+    },
+    {
+      "id": "restart-uncertain",
+      "plan": {"kind":"write"},
+      "prior": {"execution":"run","effect":"send","version":2,"attempt":1,"phase":"uncertain","deliveries":["a"]},
+      "event": {"execution":"run","effect":"send","attempt":1,"delivery":"a","kind":"unknown"},
+      "expected": {"state":{"execution":"run","effect":"send","version":2,"attempt":1,"phase":"uncertain","deliveries":["a"]},"effects":[],"errors":[]}
+    },
+    {
+      "id": "blocked",
+      "plan": {"kind":"write"},
+      "prior": {"execution":"run","effect":"send","version":2,"attempt":1,"phase":"uncertain","deliveries":["a"]},
+      "event": {"execution":"run","effect":"send","kind":"claim","delivery":"b"},
+      "expected": {"state":{"execution":"run","effect":"send","version":2,"attempt":1,"phase":"uncertain","deliveries":["a"]},"effects":[],"errors":["NOT_PENDING"]}
+    },
+    {
+      "id": "fence",
+      "plan": {"kind":"write"},
+      "prior": {"execution":"run","effect":"send","version":2,"attempt":1,"phase":"uncertain","deliveries":["a"]},
+      "event": {"execution":"run","effect":"send","attempt":1,"delivery":"a","kind":"fencedNotStarted"},
+      "expected": {"state":{"execution":"run","effect":"send","version":3,"attempt":1,"phase":"pending","deliveries":["a"]},"effects":[],"errors":[]}
+    },
+    {
+      "id": "retry",
+      "plan": {"kind":"write"},
+      "prior": {"execution":"run","effect":"send","version":3,"attempt":1,"phase":"pending","deliveries":["a"]},
+      "event": {"execution":"run","effect":"send","kind":"claim","delivery":"b"},
+      "expected": {"state":{"execution":"run","effect":"send","version":4,"attempt":2,"phase":"claimed","deliveries":["a","b"]},"effects":[{"execution":"run","effect":"send","attempt":2,"delivery":"b"}],"errors":[]}
+    },
+    {
+      "id": "cancel",
+      "plan": {"kind":"write"},
+      "prior": {"execution":"run","effect":"send","version":2,"attempt":1,"phase":"uncertain","deliveries":["a"]},
+      "event": {"execution":"run","effect":"send","kind":"cancel"},
+      "expected": {"state":{"execution":"run","effect":"send","version":3,"attempt":1,"phase":"uncertain","deliveries":["a"],"cancelRequested":true},"effects":[],"errors":[]}
+    },
+    {
+      "id": "cancel-fenced",
+      "plan": {"kind":"write"},
+      "prior": {"execution":"run","effect":"send","version":3,"attempt":1,"phase":"uncertain","deliveries":["a"],"cancelRequested":true},
+      "event": {"execution":"run","effect":"send","attempt":1,"delivery":"a","kind":"fencedNotStarted"},
+      "expected": {"state":{"execution":"run","effect":"send","version":4,"attempt":1,"phase":"cancelled","deliveries":["a"],"cancelRequested":true},"effects":[],"errors":[]}
+    },
+    {
+      "id": "late-receipt",
+      "plan": {"kind":"write"},
+      "prior": {"execution":"run","effect":"send","version":3,"attempt":1,"phase":"uncertain","deliveries":["a"],"cancelRequested":true},
+      "event": {"execution":"run","effect":"send","attempt":1,"delivery":"a","kind":"confirmed","receipt":"ok"},
+      "expected": {"state":{"execution":"run","effect":"send","version":4,"attempt":1,"phase":"completed","deliveries":["a"],"cancelRequested":true,"receipt":"ok"},"effects":[],"errors":[]}
+    },
+    {
+      "id": "last-first",
+      "plan": {"kind":"join"},
+      "prior": {"slots":[null,null]},
+      "event": {"index":1,"value":"B"},
+      "expected": {"state":{"slots":[null,"B"]},"effects":[],"errors":[]}
+    },
+    {
+      "id": "ordered",
+      "plan": {"kind":"join"},
+      "prior": {"slots":[null,"B"]},
+      "event": {"index":0,"value":"A"},
+      "expected": {"state":{"slots":["A","B"]},"effects":[{"joined":["A","B"]}],"errors":[]}
+    },
+    {
+      "id": "conflict",
+      "plan": {"kind":"join"},
+      "prior": {"slots":["A","B"]},
+      "event": {"index":1,"value":"C"},
+      "expected": {"state":{"slots":["A","B"]},"effects":[],"errors":["CONFLICT"]}
+    },
+    {
+      "id": "numeric",
+      "plan": {"kind":"integer","threshold":"10"},
+      "prior": {},
+      "event": {"value":"9"},
+      "expected": {"state":{"reached":false},"effects":[],"errors":[]}
+    },
+    {
+      "id": "max",
+      "plan": {"kind":"integer","threshold":"9007199254740991"},
+      "prior": {},
+      "event": {"value":"9007199254740991"},
+      "expected": {"state":{"reached":true},"effects":[],"errors":[]}
+    },
+    {
+      "id": "overflow",
+      "plan": {"kind":"integer","threshold":"0"},
+      "prior": {},
+      "event": {"value":"9007199254740992"},
+      "expected": {"state":{},"effects":[],"errors":["INVALID_VALUE"]}
+    },
+    {
+      "id": "missing",
+      "plan": {"kind":"integer","threshold":"0"},
+      "prior": {},
+      "event": {},
+      "expected": {"state":{},"effects":[],"errors":["MISSING_VALUE"]}
+    },
+    {
+      "id": "null",
+      "plan": {"kind":"integer","threshold":"0"},
+      "prior": {},
+      "event": {"value":null},
+      "expected": {"state":{},"effects":[],"errors":["INVALID_VALUE"]}
+    },
+    {
+      "id": "leap",
+      "plan": {"kind":"time","threshold":"2000-02-29T23:59:59.999Z"},
+      "prior": {},
+      "event": {"value":"2000-03-01T00:00:00.000Z"},
+      "expected": {"state":{"reached":true},"effects":[],"errors":[]}
+    },
+    {
+      "id": "invalid-day",
+      "plan": {"kind":"time","threshold":"2000-01-01T00:00:00.000Z"},
+      "prior": {},
+      "event": {"value":"1900-02-29T00:00:00.000Z"},
+      "expected": {"state":{},"effects":[],"errors":["INVALID_VALUE"]}
+    }
+  ]
+}

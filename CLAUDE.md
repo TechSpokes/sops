@@ -38,6 +38,7 @@ need no credentials, private registry or running service.
 | `examples/` | Workflows, compiled plans, histories and locks |
 | `tools/` | Reference reader, compiler, replay, views and distribution builders |
 | `conformance/` | Portable vectors, the Rust and TypeScript runners, distribution pins |
+| `releases/` | Frozen sources of the published distributions |
 | `test/` | `node:test` suites |
 
 `tools/workflow.mjs` reads and validates a source document. `tools/plan.mjs`
@@ -47,14 +48,12 @@ compiles it. `tools/advanced.mjs` replays 1.1 plans.
 
 - **Released versions are frozen.** Do not change the behavior of 1.0 or 1.1
   workflows, plans or histories. New grammar gets a new version and a new
-  schema file.
-- **Distribution members are pinned by digest.** The lists are `files` in
-  `tools/distribution.mjs` and `source` in `tools/distribution-1.1.mjs`.
-  They include several pages in `docs/`, most schemas, many files in
-  `tools/` and `package-lock.json`. Changing one byte of a member fails
-  `test/expanded.test.mjs`. Check the lists before editing. Never update
-  `conformance/expanded.lock.json` to make that test pass. A changed file
-  set needs a new distribution version.
+  schema file. Published schemas, examples and vectors stay byte for byte.
+- **`releases/` is an immutable snapshot.** The distribution builders read it,
+  so pages and tools in the live tree can evolve. Never edit a file there and
+  never update `conformance/expanded.lock.json` to make a test pass. If
+  `test/expanded.test.mjs` fails, a live tool now treats a 1.0 or 1.1
+  package differently. Fix the tool.
 - **The three `docs/*-views.md` pages are generated.** Edit
   `tools/example-graphs.mjs` or `tools/views.mjs`, then run
   `node tools/render-review.mjs` without `--check`.

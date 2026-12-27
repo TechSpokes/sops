@@ -26,7 +26,8 @@ The reviewed source tree carries the detached pin in
 trusted channel. Never take the pin or the verifier from the candidate.
 Version any future change to a released file set separately.
 
-The builder copies the fixed sources as UTF-8 with LF endings. It includes
+The builder copies the fixed sources from the frozen `releases/1.1.0` snapshot
+as UTF-8 with LF endings. It includes
 the pinned CommonJS runtime subset and licenses from the npm lock. A separate
 digest checks the selected dependency paths and bytes. Generated package
 members and history payload strings preserve their exact bytes. No machine

@@ -1,0 +1,87 @@
+{
+  "version": "1.0.0",
+  "cases": [
+    {
+      "id": "approved",
+      "plan": {
+        "yes": "publish",
+        "no": "revise"
+      },
+      "prior": {
+        "step": "decide"
+      },
+      "event": {
+        "approved": true
+      },
+      "expected": {
+        "state": {
+          "step": "publish"
+        },
+        "effects": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "declined",
+      "plan": {
+        "yes": "publish",
+        "no": "revise"
+      },
+      "prior": {
+        "step": "decide"
+      },
+      "event": {
+        "approved": false
+      },
+      "expected": {
+        "state": {
+          "step": "revise"
+        },
+        "effects": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "invalid",
+      "plan": {
+        "yes": "publish",
+        "no": "revise"
+      },
+      "prior": {
+        "step": "decide"
+      },
+      "event": {
+        "approved": null
+      },
+      "expected": {
+        "state": {
+          "step": "decide"
+        },
+        "effects": [],
+        "errors": [
+          "EXPECTED_BOOLEAN"
+        ]
+      }
+    }
+  ],
+  "negative": {
+    "id": "wrong-target",
+    "plan": {
+      "yes": "publish",
+      "no": "revise"
+    },
+    "prior": {
+      "step": "decide"
+    },
+    "event": {
+      "approved": true
+    },
+    "expected": {
+      "state": {
+        "step": "revise"
+      },
+      "effects": [],
+      "errors": []
+    }
+  }
+}

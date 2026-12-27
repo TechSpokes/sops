@@ -1,0 +1,121 @@
+{
+  "schemaVersion": "1.0.0",
+  "execution": "run",
+  "revision": "sha256-1111111111111111111111111111111111111111111111111111111111111111",
+  "deployment": "sha256-2222222222222222222222222222222222222222222222222222222222222222",
+  "input": "sha256-3333333333333333333333333333333333333333333333333333333333333333",
+  "events": [
+    {
+      "sequence": 1,
+      "kind": "claimed",
+      "delivery": {
+        "schemaVersion": "1.0.0",
+        "execution": "run",
+        "revision": "sha256-1111111111111111111111111111111111111111111111111111111111111111",
+        "step": "first",
+        "itemPath": [],
+        "effect": "effect-1",
+        "attempt": 1,
+        "delivery": "initial"
+      }
+    },
+    {
+      "sequence": 2,
+      "kind": "uncertain",
+      "reason": "timeout",
+      "delivery": {
+        "schemaVersion": "1.0.0",
+        "execution": "run",
+        "revision": "sha256-1111111111111111111111111111111111111111111111111111111111111111",
+        "step": "first",
+        "itemPath": [],
+        "effect": "effect-1",
+        "attempt": 1,
+        "delivery": "initial"
+      }
+    },
+    {
+      "sequence": 3,
+      "kind": "fencedNotStarted",
+      "delivery": {
+        "schemaVersion": "1.0.0",
+        "execution": "run",
+        "revision": "sha256-1111111111111111111111111111111111111111111111111111111111111111",
+        "step": "first",
+        "itemPath": [],
+        "effect": "effect-1",
+        "attempt": 1,
+        "delivery": "initial"
+      },
+      "evidence": "sha256-4444444444444444444444444444444444444444444444444444444444444444"
+    },
+    {
+      "sequence": 4,
+      "kind": "claimed",
+      "delivery": {
+        "schemaVersion": "1.0.0",
+        "execution": "run",
+        "revision": "sha256-1111111111111111111111111111111111111111111111111111111111111111",
+        "step": "first",
+        "itemPath": [],
+        "effect": "effect-1",
+        "attempt": 2,
+        "delivery": "second"
+      }
+    },
+    {
+      "sequence": 5,
+      "kind": "succeeded",
+      "delivery": {
+        "schemaVersion": "1.0.0",
+        "execution": "run",
+        "revision": "sha256-1111111111111111111111111111111111111111111111111111111111111111",
+        "step": "first",
+        "itemPath": [],
+        "effect": "effect-1",
+        "attempt": 2,
+        "delivery": "second"
+      },
+      "payload": "sha256-5555555555555555555555555555555555555555555555555555555555555555",
+      "provenance": "sha256-6666666666666666666666666666666666666666666666666666666666666666",
+      "usage": {
+        "inputUnits": 5,
+        "outputUnits": 1
+      }
+    },
+    {
+      "sequence": 6,
+      "kind": "claimed",
+      "delivery": {
+        "schemaVersion": "1.0.0",
+        "execution": "run",
+        "revision": "sha256-1111111111111111111111111111111111111111111111111111111111111111",
+        "step": "next",
+        "itemPath": [],
+        "effect": "effect-2",
+        "attempt": 1,
+        "delivery": "third"
+      }
+    },
+    {
+      "sequence": 7,
+      "kind": "succeeded",
+      "delivery": {
+        "schemaVersion": "1.0.0",
+        "execution": "run",
+        "revision": "sha256-1111111111111111111111111111111111111111111111111111111111111111",
+        "step": "next",
+        "itemPath": [],
+        "effect": "effect-2",
+        "attempt": 1,
+        "delivery": "third"
+      },
+      "payload": "sha256-7777777777777777777777777777777777777777777777777777777777777777"
+    },
+    {
+      "sequence": 8,
+      "kind": "returned",
+      "payload": "sha256-7777777777777777777777777777777777777777777777777777777777777777"
+    }
+  ]
+}

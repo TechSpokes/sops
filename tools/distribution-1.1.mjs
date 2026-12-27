@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { lstatSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { legacyFiles } from './distribution.mjs'
+import { legacyFiles, released } from './distribution.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const format = '1.1.0'
@@ -62,7 +62,9 @@ export async function buildExpanded(directory) {
   const files = runtime()
   const { packageExample } = await import('./package-example.mjs')
   for (const name of source)
-    files.set(name, readFileSync(join(root,name),'utf8').replaceAll('\r\n','\n'))
+    files.set(name, readFileSync(new URL(name,released),'utf8').replaceAll('\r\n','\n'))
+  // Packages and histories are rebuilt with the live tools. The pinned digest
+  // therefore also proves that these tools still handle 1.0 and 1.1 unchanged.
   for (const name of ['coffee-shop','repeated-review','advanced','alternate']) {
     const { manifest, files:members, engine, deployment } = name === 'alternate'
       ? packageExample('advanced','2') : packageExample(name)

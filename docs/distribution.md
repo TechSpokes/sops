@@ -3,6 +3,8 @@
 Use Node 24. From a reviewed, clean checkout record the commit and build
 twice into fresh directories. Compare the printed SHA-256 manifest digests.
 Test with the locked development dependencies before release.
+The builder reads the frozen sources in `releases/1.1.0`, which include
+all members of this version.
 
 ```sh
 node tools/distribution.mjs build ../bundle
