@@ -13,6 +13,7 @@ const files = [
   'examples/plans/catalog.json','examples/plans/dependencies.json','examples/plans/payloads.json',
   'examples/profiles/matrix.json','conformance/branch.json','conformance/transitions.json'
 ].sort()
+export const legacyFiles = Object.freeze(files)
 const digest = data => createHash('sha256').update(data).digest('hex')
 
 // Input allowlist is fixed. Never treat manifest entries as filesystem paths.
