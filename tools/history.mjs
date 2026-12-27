@@ -19,10 +19,13 @@ export function replayHistory(history, admission, plan) {
     throw Error('HEAD_MISMATCH')
   if (plan && digest(plan) !== history.revision) throw Error('WRONG_PLAN')
   const joins = new Map()
-  if (plan?.schemaVersion === '1.1.0') {
+  // A failed member stops its join at a position. Members before it still
+  // finish. In 1.1 the first recorded failure stops every position.
+  const positional = !['1.0.0','1.1.0'].includes(plan?.schemaVersion)
+  if (plan && plan.schemaVersion !== '1.0.0') {
     for (const node of plan.nodes) {
       if (node.map || node.parallel)
-        joins.set(node.id, { policy:node.map?.join ?? node.join, stopped:false, pending:new Set() })
+        joins.set(node.id, { policy:node.map?.join ?? node.join, stoppedAt:Infinity, pending:new Set() })
     }
   }
   function cancel(checkpoint) {
@@ -73,7 +76,7 @@ export function replayHistory(history, admission, plan) {
     let observation
     if (event.kind === 'claimed') {
       if (cancelled) throw Error('CANCELLED')
-      if (join?.stopped) throw Error('JOIN_STOPPED')
+      if (join && itemPath[0] >= join.stoppedAt) throw Error('JOIN_STOPPED')
       if (current.phase !== 'pending' || deliveries.has(delivery) ||
           (!prior && effects.has(effect))) throw Error('DUPLICATE_CLAIM')
       if (effect !== current.effect || attempt !== current.attempt + 1) throw Error('WRONG_ATTEMPT')
@@ -97,13 +100,16 @@ export function replayHistory(history, admission, plan) {
     if (join && !cancelled) {
       if (event.kind === 'claimed') join.pending.delete(checkpoint)
       if (event.kind === 'fencedNotStarted') {
-        if (join.stopped) cancel(checkpoint)
+        if (itemPath[0] >= join.stoppedAt) cancel(checkpoint)
         else join.pending.add(checkpoint)
       }
       if (event.kind === 'failed' && (join.policy === 'requireAll' || event.classification !== 'declared')) {
-        join.stopped = true
-        for (const pending of join.pending) cancel(pending)
-        join.pending.clear()
+        join.stoppedAt = positional ? Math.min(join.stoppedAt, itemPath[0]) : 0
+        for (const pending of join.pending) {
+          if (pending.instance.itemPath[0] < join.stoppedAt) continue
+          cancel(pending)
+          join.pending.delete(pending)
+        }
       }
     }
     occurrences.set(key, { checkpoint, event:structuredClone(event) })

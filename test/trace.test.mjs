@@ -4,11 +4,14 @@ import { readFileSync } from 'node:fs'
 import { coffee, fixture, replay, traceVectors } from '../tools/advanced-example.mjs'
 import { replayHistory } from '../tools/history.mjs'
 import { renderTrace, trace } from '../tools/trace.mjs'
+import { advancedReplay } from '../tools/advanced.mjs'
+import { planExample } from '../tools/plan-example.mjs'
 
 const read = path => JSON.parse(readFileSync(new URL('../conformance/' + path, import.meta.url)))
 const vectors = read('traces.json')
 const released = read('advanced.json')
-const { fold } = coffee(0)
+const { fold:shop } = coffee(0)
+const folds = { readOrder:advancedReplay(vectors.recorded.readOrder.plan,planExample().sources) }
 const open = ({ history, payloads }) => {
   const { events, ...admission } = history
   return [history, admission, new Map(Object.entries(payloads).map(([k,v]) => [k,Buffer.from(v)]))]
@@ -32,7 +35,8 @@ test('values stay out of a trace unless requested', () => {
 })
 
 test('recorded transitions change neither the result nor any prefix', () => {
-  for (const run of Object.values(vectors.recorded)) {
+  for (const [name, run] of Object.entries(vectors.recorded)) {
+    const fold = folds[name] ?? shop
     const [history, admission, payloads] = open(run)
     assert.deepEqual(fold(history, admission, payloads), run.expected)
     const plain = { ...history, events:history.events.filter(e => e.kind !== 'transition')
@@ -49,7 +53,7 @@ function edit(run, change) {
   const [history, ...rest] = open(structuredClone(run))
   change(history.events)
   history.events.forEach((e,i) => { e.sequence = i + 1 })
-  return () => fold(history, ...rest)
+  return () => shop(history, ...rest)
 }
 
 test('reject altered, missing and misplaced transitions', () => {
@@ -71,11 +75,22 @@ test('reject altered, missing and misplaced transitions', () => {
 test('transitions need history 1.1.0 and stop at cancellation', () => {
   const [history, admission] = open(vectors.recorded.declined)
   assert.throws(() => replayHistory({ ...history, schemaVersion:'1.0.0' }, admission), /INVALID_HISTORY/)
-  const f = fixture({ title:'batch', requirements:[], confirm:true }, undefined, undefined, true)
+  const f = fixture({ title:'batch', requirements:[], confirm:true }, undefined, undefined, { record:true })
   f.claim()
   f.append({ kind:'cancelRequested' })
   assert.equal(f.read().status, 'cancelling')
   const { sequence, ...late } = f.history.events[0]
   assert.equal(late.kind, 'transition')
   assert.throws(() => f.append(late), /CANCELLED/)
+})
+
+test('cancellation can overtake a computed ending with and without recording', () => {
+  for (const record of [false, true]) {
+    const f = coffee(1, record)
+    assert.equal(f.read().status, 'terminated')
+    f.append({ kind:'cancelRequested' })
+    assert.equal(f.read().status, 'cancelling')
+    f.append({ kind:'cancelled' })
+    assert.equal(f.read().status, 'cancelled')
+  }
 })

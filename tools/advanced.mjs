@@ -3,17 +3,18 @@ import Ajv from 'ajv/dist/2020.js'
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
-import { readBinding } from './bindings.mjs'
+import { escape, readBinding } from './bindings.mjs'
 import { flattenOne, reduceOrdered } from './aggregate.mjs'
 import { resolve } from './offline-resources.mjs'
 import { replayHistory } from './history.mjs'
 import { digest } from './plan.mjs'
+import { perLock } from './canonical.mjs'
 
 const hash = bytes => 'sha256-' + createHash('sha256').update(bytes).digest('hex')
 const signalValid = new Ajv({ ownProperties:true }).compile(
   JSON.parse(readFileSync(new URL('../schemas/signal/1.0.0.schema.json', import.meta.url))))
 const nonempty = s => typeof s === 'string' && s.length > 0
-const evaluationErrors = new Set(['MISSING_VALUE','EXPECTED_BOOLEAN','EXPECTED_ARRAY','EXPECTED_LIST',
+const evaluationErrors = new Set(['MISSING_VALUE','EXPECTED_BOOLEAN','EXPECTED_STRING','EXPECTED_ARRAY','EXPECTED_LIST',
   'EXPECTED_LISTS','INVALID_STATE','INVALID_CORRELATION','INVALID_BINDING_RESULT'])
 function boolean(value) {
   if (typeof value !== 'boolean') throw Error('EXPECTED_BOOLEAN')
@@ -53,17 +54,24 @@ function signalEdge(request, signal) {
 export const recordedTransition = ({ step, itemPath, edge, reads }) =>
   ({ step, itemPath, edge, reads:digest(reads.map(r => [r.pointer,r.digest])) })
 
-// Every 1.0.0 form is also a 1.1.0 form with the same meaning.
-export function advancedReplay({ plan, revision }, sources) {
-  if (!['1.0.0','1.1.0'].includes(plan.schemaVersion) || digest(plan) !== revision) throw Error('WRONG_PLAN')
-  plan = structuredClone(plan)
+const prepare = perLock(documents => {
   const schemas = new Ajv({ ownProperties:true }).addKeyword('$anchor')
-  for (const resource of resolve(plan.lock, sources).values()) schemas.addSchema(resource)
+  for (const resource of documents.values()) schemas.addSchema(resource)
+  return schemas
+})
+
+// Every form keeps the meaning it had in the version that introduced it.
+// Only the choice between several join failures differs, see `positional`.
+export function advancedReplay({ plan, revision }, sources) {
+  if (!['1.0.0','1.1.0','1.2.0'].includes(plan.schemaVersion) || digest(plan) !== revision) throw Error('WRONG_PLAN')
+  plan = structuredClone(plan)
+  const schemas = prepare(plan.lock,resolve(plan.lock,sources))
   function checked(ref, value, code = 'INVALID_PAYLOAD') {
     if (!ref || !schemas.validate(ref.$ref, value)) throw Error(code)
     return value
   }
   const nodes = new Map(plan.nodes.map(n => [n.id,n]))
+  const positional = !['1.0.0','1.1.0'].includes(plan.schemaVersion)
 
   // `observe` receives each edge the workflow takes, in order. The second
   // argument tells a recorder that it may still append this transition.
@@ -77,9 +85,11 @@ export function advancedReplay({ plan, revision }, sources) {
     }
     const input = checked(plan.provides.input, load(history.input))
     const steps = Object.create(null)
+    let entry
     let reads = []
+    let position = []
     const onRead = (pointer, value) => reads.push({ pointer, value })
-    const bind = b => readBinding(b, { input, steps }, undefined, onRead)
+    const bind = b => readBinding(b, { input, steps, ...(entry && { entry }) }, undefined, onRead)
     let cursor = 0
     const peek = () => history.events[cursor]
     // Recording may start and stop anywhere, but it has no gaps.
@@ -110,12 +120,15 @@ export function advancedReplay({ plan, revision }, sources) {
         const { itemPath, operation } = member
         if (operation) checked(operation.input, member.input, 'INVALID_BINDING_RESULT')
         const effect = digest([history.execution, revision, node.id, itemPath])
-        rows.set(effect, { request:{ ...member, effect, step:node.id }, ordinal:rows.size, phase:'pending' })
+        rows.set(effect, { request:{ ...member, effect, step:node.id }, ordinal:rows.size, phase:'pending',
+          slot:{ kind:'notStarted' } })
       }
       const ordered = [...rows.values()]
       let next = 0
       let active = 0
-      let remaining = rows.size
+      // A failure stops the join at a position. Members before it still
+      // finish, so the lowest failure is found in every completion order.
+      let stoppedAt = Infinity
       let failure
       let cancelling = false
       for (;;) {
@@ -128,14 +141,14 @@ export function advancedReplay({ plan, revision }, sources) {
         // S8 checks delivery identity. Still verify the bytes and contracts
         // of late confirmations, without authorizing another workflow step.
         if (cancelling && (!event || !active)) return cancelled()
-        if (!remaining || (failure && !active)) break
+        if (!active && (next >= ordered.length || next >= stoppedAt)) break
         if (event?.kind === 'transition') throw Error('TRANSITION_MISMATCH')
         if (!event) {
           const ready = []
           const outstanding = []
           for (const row of rows.values()) {
             if (row.phase === 'pending') {
-              if (!failure && ready.length + active < limit) ready.push(row.request)
+              if (row.ordinal < stoppedAt && ready.length + active < limit) ready.push(row.request)
             } else if (row.phase !== 'done') outstanding.push(row.request)
           }
           return { status:'pending', ready, outstanding }
@@ -146,7 +159,7 @@ export function advancedReplay({ plan, revision }, sources) {
           throw Error('UNEXPECTED_OCCURRENCE')
         cursor++
         if (event.kind === 'claimed') {
-          if (failure || active >= limit || row.phase !== 'pending' ||
+          if (row.ordinal >= stoppedAt || active >= limit || row.phase !== 'pending' ||
               ordered[next] !== row) throw Error('INVALID_CLAIM')
           do { next++ } while (next < ordered.length && ordered[next].phase !== 'pending')
           row.phase = 'claimed'
@@ -163,17 +176,23 @@ export function advancedReplay({ plan, revision }, sources) {
         const value = load(event.payload)
         const { operation } = row.request
         if (event.kind === 'failed') {
-          if (event.classification !== 'declared') {
-            if (!failure?.fault) failure = { fault:event.classification, code:event.code }
-          } else {
-            if (!operation || !Object.hasOwn(operation.errors, event.code)) throw Error('UNKNOWN_ERROR')
-            checked(operation.errors[event.code], value)
-            if (!collect) failure ??= { edge:'error' }
-            row.value = { kind:'error', code:event.code, value }
+          const { code, classification } = event
+          const fault = classification !== 'declared'
+          if (fault) row.slot = { kind:'fault', classification, code }
+          else {
+            if (!operation || !Object.hasOwn(operation.errors, code)) throw Error('UNKNOWN_ERROR')
+            checked(operation.errors[code], value)
+            row.slot = { kind:'error', code, value }
+          }
+          if (fault || !collect) {
+            // In 1.1 the first recorded fault wins, then the first recorded error.
+            const wins = positional ? row.ordinal < stoppedAt : fault ? !failure?.classification : !failure
+            if (wins) failure = fault ? { edge:'fault', classification, code } : { edge:'error', code, value }
+            stoppedAt = positional ? Math.min(stoppedAt,row.ordinal) : 0
           }
         } else if (operation) {
           checked(operation.output, value)
-          row.value = collect ? { kind:'success', value } : value
+          row.slot = { kind:'success', value }
         } else {
           const edge = signalEdge(row.request, value)
           const identity = JSON.stringify([node.wait?.source ?? null,value.id])
@@ -181,21 +200,27 @@ export function advancedReplay({ plan, revision }, sources) {
           seen.add(identity)
           const output = edge === 'received' ? checked(node.wait.reply,value.value) :
             edge === 'approved' ? value : undefined
-          return cancelling ? cancelled() : { edge, output }
+          return cancelling ? cancelled() : { edge, output, value:edge === 'rejected' ? value : output }
         }
         row.phase = 'done'
         active--
-        remaining--
       }
-      if (failure) return failure
-      const values = Array.from(rows.values(), r => r.value)
-      const output = node.parallel ? Object.fromEntries(members.map((m,i) => [m.branch,values[i]])) :
+      const arrange = values => node.parallel ? Object.fromEntries(members.map((m,i) => [m.branch,values[i]])) :
         node.map ? values : values[0]
-      return { edge:'success', output }
+      const slots = ordered.map(row => row.slot)
+      if (failure) return node.map || node.parallel ? { ...failure, value:arrange(slots) } : failure
+      const output = arrange(collect ? slots : slots.map(slot => slot.value))
+      return { edge:'success', output, value:output }
     }
 
     function evaluate(node) {
       if (node.decide) return { edge:boolean(bind(node.decide)) ? 'then' : 'else' }
+      if (node.select) {
+        const key = bind(node.select)
+        if (node.type === 'boolean') return { edge:boolean(key) ? 'then' : 'else', target:node.cases[key] }
+        if (typeof key !== 'string') throw Error('EXPECTED_STRING')
+        return Object.hasOwn(node.cases,key) ? { edge:'cases/' + escape(key), target:node.cases[key] } : { edge:'else' }
+      }
       if (node.wait) {
         const correlation = bind(node.wait.correlation)
         if (!nonempty(correlation)) throw Error('INVALID_CORRELATION')
@@ -215,9 +240,10 @@ export function advancedReplay({ plan, revision }, sources) {
       const value = bind(node.input)
       if (node.aggregate) {
         const a = node.aggregate
-        return { edge:'success', output:a === 'flattenOne' ? flattenOne(value) :
+        const output = a === 'flattenOne' ? flattenOne(value) :
           reduceOrdered(value, bind(a.seed), (state,item,index) => readBinding(a.combine,{state,item,index}),
-            value => schemas.validate(a.state.$ref,value)) }
+            value => schemas.validate(a.state.$ref,value))
+        return { edge:'success', output, value:output }
       }
       const call = (input,itemPath) => ({ input, itemPath, slot:node.slot, operation:node.operation })
       if (node.map) {
@@ -227,13 +253,15 @@ export function advancedReplay({ plan, revision }, sources) {
       if (node.loop) {
         let state = checked(node.operation.input,value,'INVALID_BINDING_RESULT')
         for (let index=0; ; index++) {
-          const itemPath = [index]
+          const itemPath = position = [index]
           if (boolean(readBinding(node.loop.done,{state,index},undefined,onRead)))
-            return { edge:'success', output:state, itemPath }
-          if (index === node.loop.maxIterations) return { edge:'exhausted', output:state, itemPath }
+            return { edge:'success', output:state, value:state, itemPath }
+          if (index === node.loop.maxIterations) return { edge:'exhausted', output:state, value:state, itemPath }
           leave(node.id,itemPath,'repeat')
           const result = batch(node,[call(state,itemPath)])
-          if (result.edge !== 'success') return { ...result, itemPath }
+          if (result.status) return result
+          if (result.edge !== 'success') return { ...result, itemPath, value:{ state, iterations:index,
+            ...(result.edge === 'error' && { error:result.value }) } }
           state = result.output
         }
       }
@@ -255,6 +283,7 @@ export function advancedReplay({ plan, revision }, sources) {
       const node = nodes.get(id)
       if (!node) throw Error('UNKNOWN_TARGET')
       let result
+      position = []
       try {
         if (node.return) return finish(id,[],'returned',checked(plan.provides.output, bind(node.return),'INVALID_BINDING_RESULT'))
         if (node.fail) return finish(id,[],'terminated',{ code:node.fail,
@@ -264,14 +293,18 @@ export function advancedReplay({ plan, revision }, sources) {
         // A bad downstream binding cannot erase an already verified receipt.
         const code = error.code ?? error.message
         if (!evaluationErrors.has(code)) throw error
-        return finish(id,[],'terminated',{ fault:'evaluation', step:id, code })
+        return finish(id,position,'terminated',{ fault:'evaluation', step:id, code })
       }
       if (result.status) return structuredClone(result)
-      const { itemPath = [] } = result
-      if (result.fault) return finish(id,itemPath,'terminated',{ fault:result.fault, code:result.code })
-      if (result.output !== undefined) steps[id] = { output:result.output }
-      leave(id,itemPath,result.edge)
-      id = node[result.edge]
+      const { itemPath = [], edge, target = node[edge], output, ...data } = result
+      if (edge === 'fault' && !target)
+        return finish(id,itemPath,'terminated',{ fault:data.classification, code:data.code })
+      const outcome = { edge, ...data }
+      if (outcome.value === undefined) delete outcome.value
+      steps[id] = { outcome, ...(output !== undefined && { output }) }
+      entry = { step:id, ...outcome }
+      leave(id,itemPath,edge)
+      id = target
     }
     throw Error('MISSING_EDGE')
   }

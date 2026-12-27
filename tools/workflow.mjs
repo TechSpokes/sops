@@ -1,16 +1,19 @@
 import Ajv from 'ajv/dist/2020.js'
 import { readFileSync } from 'node:fs'
 import { isAlias, isMap, isScalar, isSeq, LineCounter, parseDocument } from 'yaml'
-import { analyze, bindingTree, checkReads } from './bindings.mjs'
+import { analyze, bindingTree, checkReads, escape } from './bindings.mjs'
 
-const schema = name => JSON.parse(readFileSync(new URL('../schemas/' + name + '/1.0.0.schema.json', import.meta.url)))
+const schema = (name, version = '1.0.0') =>
+  JSON.parse(readFileSync(new URL('../schemas/' + name + '/' + version + '.schema.json', import.meta.url)))
 const ajv = new Ajv({ ownProperties: true })
 ajv.addSchema(schema('composition')).addSchema(schema('binding'))
-const original = ajv.compile(schema('workflow'))
-const advanced = ajv.compile(JSON.parse(readFileSync(new URL('../schemas/workflow/1.1.0.schema.json', import.meta.url))))
+const formats = new Map(['1.0.0','1.1.0','1.2.0'].map(version => [version, ajv.compile(schema('workflow', version))]))
 
 // Catalog matching and payload validation require a separate locked composition.
-export function readWorkflow(source, file = '<input>') {
+export const readWorkflow = (source, file) => openWorkflow(source, file).doc
+
+// `fail` reports a problem at a pointer with its line in the source.
+export function openWorkflow(source, file = '<input>') {
   const lineCounter = new LineCounter()
   const tree = parseDocument(source, { lineCounter, uniqueKeys: true, logLevel: 'silent' })
   function fail(code, pointer, offset) {
@@ -45,21 +48,22 @@ export function readWorkflow(source, file = '<input>') {
   }
   inspect(tree.contents, 0)
   const doc = tree.toJS()
-  const valid = doc?.schemaVersion === '1.1.0' ? advanced : original
+  const valid = formats.get(doc?.schemaVersion) ?? formats.get('1.0.0')
   if (!valid(doc)) {
     const error = valid.errors.reduce((a,b) => a.instancePath.length >= b.instancePath.length ? a : b)
     fail('INVALID_WORKFLOW', error.instancePath)
   }
   try {
-    analyze(workflowGraph(doc))
+    const graph = workflowGraph(doc)
+    analyze(graph)
+    return { doc, graph, fail }
   } catch (error) {
     if (!error.location) throw error
     fail(error.code, error.location)
   }
-  return doc
 }
 
-// One graph supplies static availability, labels and source paths for both versions.
+// One graph supplies static availability, labels and source paths for every version.
 export function workflowGraph(doc) {
   const steps = Object.create(null)
   for (const [name, step] of Object.entries(doc.steps)) {
@@ -69,9 +73,12 @@ export function workflowGraph(doc) {
     const exits = []
     const ports = []
     function edge(label, produces = false) {
-      const target = step[label]
-      if (!Object.hasOwn(doc.steps, target)) reject('UNKNOWN_TARGET', label)
-      exits.push({ label, target, produces })
+      exit(label, label, step[label], produces)
+    }
+    // An edge is named by its pointer inside the step.
+    function exit(name, label, target, produces) {
+      if (!Object.hasOwn(doc.steps, target)) reject('UNKNOWN_TARGET', name)
+      exits.push({ edge: name, label, target, produces })
     }
     function call(body, prefix = '') {
       if (!Object.hasOwn(doc.requires, body.call)) reject('UNKNOWN_SLOT', prefix + 'call')
@@ -99,11 +106,18 @@ export function workflowGraph(doc) {
       }
       edge('success', true)
       edge('error')
+      if (step.fault) edge('fault')
     } else if (step.decide) {
       label = 'decide'
       bindings.decide = step.decide
       edge('then')
       edge('else')
+    } else if (step.route) {
+      label = 'route'
+      bindings.route = step.route
+      for (const key of Object.keys(step.cases).sort())
+        exit('cases/' + escape(key), 'case ' + key, step.cases[key], false)
+      if (step.else) edge('else')
     } else if (step.wait) {
       label = 'wait'
       bindings['wait/correlation'] = step.wait.correlation
@@ -131,5 +145,5 @@ export function workflowGraph(doc) {
     }
     steps[name] = { label, actor:step.actor ?? 'workflow', map:step.map, ports, bindings, exits, terminal: !exits.length }
   }
-  return { start:doc.start, steps }
+  return { start:doc.start, steps, outcomes:!['1.0.0','1.1.0'].includes(doc.schemaVersion) }
 }

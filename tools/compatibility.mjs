@@ -9,7 +9,10 @@ const typeOf = value => value === null ? 'null' : Array.isArray(value) ? 'array'
   Number.isInteger(value) ? 'integer' : typeof value
 const fits = (a,b) => a === b || (a === 'integer' && b === 'number')
 const overlaps = (a,b) => fits(a,b) || fits(b,a)
-const types = schema => [schema?.type].flat().filter(Boolean)
+const types = schema => schema?.type ? [schema.type].flat() :
+  schema && Object.hasOwn(schema,'const') ? [typeOf(schema.const)] :
+  Array.isArray(schema?.enum) ? [...new Set(schema.enum.map(typeOf))] : []
+const containers = new Set(['object','array'])
 const own = (map, key) => map && Object.hasOwn(map, key) ? map[key] : undefined
 const simple = new Set(['$id','$schema','title','description','type'])
 
@@ -23,8 +26,19 @@ export function checker(resources) {
     for (const doc of pkg.documents.values()) ajv.addSchema(doc)
   }
 
-  return function check(binding, source, target, location = '/binding') {
+  function check(binding, source, target, location = '/binding') {
     const diagnostics = []
+    let depth = 0
+    // Run a nested comparison and take its diagnostics out of the main list.
+    function inside(run) {
+      const outer = diagnostics.splice(0)
+      if (++depth > 64) report(runtime, location, 'CHECK_SCHEMA')
+      else run()
+      depth--
+      const found = diagnostics.splice(0)
+      diagnostics.push(...outer)
+      return found
+    }
     function report(status, at, code) {
       if (status !== proven) diagnostics.push({ status, location: at, code })
     }
@@ -46,6 +60,7 @@ export function checker(resources) {
       if (a?.$ref && a.$ref === b?.$ref && identities?.has(a.$ref) && ajv.getSchema(a.$ref) &&
           Object.keys(a).length === 1 && Object.keys(b).length === 1) return
       a = expand(a, at)
+      if (a?.anyOf) return some(a.anyOf, option => compare(option, b, at))
       b = expand(b, at)
       if (b === true) return
       const from = types(a), to = types(b)
@@ -54,13 +69,54 @@ export function checker(resources) {
       } else if (a?.type === 'array' && b?.type === 'array' && a.items && b.items &&
           !a.prefixItems && Object.keys(b).every(k => simple.has(k) || k === 'items')) {
         // Empty arrays still overlap even when their possible item types do not.
-        const left = types(a.items), right = types(b.items)
-        if (!(left.length && right.length && left.every(x => right.some(y => fits(x,y))) &&
-            Object.keys(b.items).every(k => simple.has(k)))) report(runtime, at, 'CHECK_ITEMS')
+        if (inside(() => compare(a.items, b.items, at)).length) report(runtime, at, 'CHECK_ITEMS')
+      } else if (a?.type === 'object' && a.properties && b?.type === 'object' &&
+          Object.keys(b).every(k => simple.has(k) || ['properties','required'].includes(k))) {
+        const closed = a.additionalProperties === false
+        for (const key of b.required ?? []) {
+          if (own(a.properties, key) === undefined) report(closed ? incompatible : runtime, at, 'MISSING_PROPERTY')
+          else if (!a.required?.includes(key)) report(runtime, at, 'OPTIONAL_PROPERTY')
+        }
+        for (const [key, wanted] of Object.entries(b.properties ?? {})) {
+          const given = own(a.properties, key)
+          if (given !== undefined) {
+            const optional = !a.required?.includes(key)
+            for (const { status, code } of inside(() => compare(given, wanted, at)))
+              report(optional ? runtime : status, at, code)
+          } else if (!closed) report(runtime, at, 'CHECK_PROPERTY')
+        }
       } else if (Object.keys(b).some(k => !simple.has(k)) ||
           (to.length && (!from.length || !from.every(x => to.some(y => fits(x,y)))))) {
         report(runtime, at, 'CHECK_SCHEMA')
       }
+    }
+    // Only one alternative occurs in a run. It is an error if none can fit.
+    function some(options, run) {
+      const found = options.map(option => inside(() => run(option)))
+      const impossible = list => list.some(d => d.status === incompatible)
+      const all = found.every(impossible)
+      for (const list of found) for (const d of list) {
+        const status = all ? d.status : runtime
+        if (!diagnostics.some(e => e.location === d.location && e.code === d.code)) diagnostics.push({ ...d, status })
+      }
+    }
+    // The schema at one key, with whether it can be absent or can never exist.
+    function descend(shape, part, at) {
+      shape = expand(shape, at)
+      if (shape?.anyOf) {
+        const options = shape.anyOf.map(option => descend(option, part, at))
+        const present = options.filter(option => !option.never)
+        return present.length ? { schema: union(present.map(option => option.schema)),
+          optional: present.length < options.length || present.some(option => option.optional),
+          unknown: present.some(option => option.unknown) } : { never: true }
+      }
+      const next = own(shape?.properties, part)
+      if (shape?.type === 'object' && next !== undefined)
+        return { schema: next, optional: !shape.required?.includes(part) }
+      const known = types(shape)
+      if (known.length && (shape.additionalProperties === false ? shape.type === 'object' && !shape.patternProperties :
+        !known.some(type => containers.has(type)))) return { never: true }
+      return { schema: {}, unknown: true }
     }
     function infer(node, env, expected = true) {
       const { at, kind } = node
@@ -68,23 +124,19 @@ export function checker(resources) {
         infer(node.when, env, { type: 'boolean' })
         const yes = infer(node.yes, env, expected)
         const no = infer(node.no, env, expected)
-        return { anyOf: [yes, no] }
+        return union([yes, no])
       }
       let shape
-      if (kind === 'value') shape = { type: typeOf(node.value) }
+      if (kind === 'value') shape = scalar(node.value) ? { type: typeOf(node.value), const: node.value } : { type: typeOf(node.value) }
       if (kind === 'from') {
         shape = env
         for (const part of node.parts) {
-          shape = expand(shape, at)
-          const next = own(shape?.properties, part)
-          if (shape?.type === 'object' && next !== undefined) {
-            if (!shape.required?.includes(part)) report(runtime, at, 'OPTIONAL_PATH')
-            shape = next
-          } else {
-            report(runtime, at, 'CHECK_PATH')
-            shape = {}
-            break
-          }
+          const next = descend(shape, part, at)
+          if (next.never) report(incompatible, at, 'MISSING_PATH')
+          else if (next.unknown) report(runtime, at, 'CHECK_PATH')
+          else if (next.optional) report(runtime, at, 'OPTIONAL_PATH')
+          shape = next.schema ?? {}
+          if (next.never || next.unknown) break
         }
       }
       if (kind === 'project') {
@@ -107,8 +159,25 @@ export function checker(resources) {
       diagnostics.length ? runtime : proven
     return { status, diagnostics, output }
   }
+
+  // Every string a schema admits, or undefined if the set is not closed.
+  check.members = function members(schema) {
+    if (schema?.$ref && Object.keys(schema).length === 1 && identities?.has(schema.$ref))
+      schema = ajv.getSchema(schema.$ref)?.schema
+    const options = schema?.anyOf?.map(members)
+    if (options) return options.every(Boolean) ? [...new Set(options.flat())] : undefined
+    const list = schema && Object.hasOwn(schema,'const') ? [schema.const] : schema?.enum
+    return Array.isArray(list) && list.every(value => typeof value === 'string') ? list : undefined
+  }
+  return check
 }
 
-function record(properties) {
+const scalar = value => value === null || typeof value !== 'object'
+export const union = schemas => {
+  const unique = [...new Map(schemas.map(schema => [JSON.stringify(schema), schema])).values()]
+  return unique.length > 1 ? { anyOf: unique } : unique[0] ?? {}
+}
+
+export function record(properties) {
   return { type: 'object', properties, required: Object.keys(properties), additionalProperties: false }
 }

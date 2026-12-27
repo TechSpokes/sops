@@ -1,0 +1,137 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { compilePlan } from '../tools/plan.mjs'
+import { planExample } from '../tools/plan-example.mjs'
+import { advancedReplay } from '../tools/advanced.mjs'
+import { replayHistory } from '../tools/history.mjs'
+import { checkProfiles } from '../tools/profiles.mjs'
+import { views } from '../tools/views.mjs'
+import { readWorkflow, workflowGraph } from '../tools/workflow.mjs'
+import { fixture, source as advanced } from '../tools/advanced-example.mjs'
+import { deps, document, documents, host, source, vectors } from '../tools/support-example.mjs'
+
+const read = path => JSON.parse(readFileSync(new URL('../' + path, import.meta.url)))
+const { plans, runs, rejections } = read('conformance/outcomes.json')
+
+test('the example, its lock and the vectors match regenerated values', () => {
+  assert.deepEqual(vectors(), read('conformance/outcomes.json'))
+  assert.deepEqual(compilePlan(source, deps()), read('examples/support/plan.json'))
+})
+
+test('every run replays at every prefix', () => {
+  const folds = Object.fromEntries(Object.entries(plans).map(([name, plan]) => [name, advancedReplay(plan, deps().sources)]))
+  for (const [name, { plan, history, payloads, expected }] of Object.entries(runs)) {
+    const { events, ...admission } = history
+    const bytes = new Map(Object.entries(payloads).map(([k, v]) => [k, Buffer.from(v)]))
+    for (let i = 0; i <= events.length; i++) {
+      const state = folds[plan]({ ...history, events: events.slice(0, i) }, admission, bytes)
+      if (events[i]?.kind === 'claimed') assert.equal(state.ready[0].effect, events[i].delivery.effect, name)
+      if (i === events.length) assert.deepEqual(state, expected, name)
+    }
+  }
+})
+
+test('invalid documents are rejected with a code', () => {
+  for (const [name, { document, error }] of Object.entries(rejections))
+    assert.throws(() => compilePlan(JSON.stringify(document), deps()), { code: error }, name)
+})
+
+test('completion order changes neither the edge nor the result of a join', () => {
+  const end = name => runs[name].expected.value
+  assert.deepEqual(end('join-same-end-before-third'), end('join-same-end-after-third'))
+  const [before, after] = ['join-error-before-third', 'join-error-after-third'].map(name => end(name).detail)
+  assert.equal(before.code, after.code)
+  // The report of the third member is honest about what had started.
+  assert.deepEqual(before.value.slice(0, 2), after.value.slice(0, 2))
+  assert.equal(before.value[2].kind, 'notStarted')
+  assert.equal(after.value[2].kind, 'fault')
+})
+
+test('a stopped join lets fenced members before the failure finish and cancels the rest', () => {
+  const plan = plans.requireAll
+  const f = host(plan)
+  const [a, b] = [f.claim(), f.claim()]
+  for (const delivery of [a, b]) {
+    f.append({ kind: 'uncertain', delivery })
+    f.append({ kind: 'fencedNotStarted', delivery, evidence: 'sha256-' + '1'.repeat(64) })
+  }
+  const first = f.claim(f.read().ready[0], 2)
+  const second = f.claim(f.read().ready[0], 2)
+  const third = { ...second, attempt: 3 }
+  f.append({ kind: 'uncertain', delivery: first })
+  f.append({ kind: 'fencedNotStarted', delivery: first, evidence: 'sha256-' + '1'.repeat(64) })
+  f.settle(second, { reason: 'x' }, { classification: 'declared', code: 'missing' })
+  assert.deepEqual(f.read().ready.map(r => r.itemPath), [[0]])
+  assert.throws(() => f.append({ kind: 'claimed', delivery: { ...third, delivery: 'late' } }), /JOIN_STOPPED/)
+  f.settle(f.claim(undefined, 3), { ok: true })
+  assert.equal(f.read().value.detail.code, 'missing')
+  assert.deepEqual(replayHistory(f.history, f.admission, plan.plan).checkpoints.map(c => c.state.phase), ['completed', 'completed'])
+})
+
+// The reported problems, on the released contract with the version raised.
+const base = readWorkflow(advanced)
+const build = (steps, schemaVersion = '1.2.0') =>
+  compilePlan(JSON.stringify({ ...base, schemaVersion, steps, start: Object.keys(steps)[0] }), planExample())
+const call = (input, success, error) => ({ call: 'reviewer', input: { from: input }, success, error })
+const ok = { return: { value: { result: 'ok' } } }
+const declared = { code: 'unresolved', classification: 'declared' }
+const input = { title: 't', requirements: [], done: false }
+
+test('an error route, a failed loop and a shared handler can report what happened', () => {
+  const handled = build({ pay: call('/input', 'ok', 'handle'), handle: { return: { from: '/steps/pay/outcome' } }, ok })
+  let f = fixture(input, handled)
+  f.settle(f.claim(), { reason: 'expired' }, declared)
+  assert.deepEqual(f.read().value, { edge: 'error', code: 'unresolved', value: { reason: 'expired' } })
+
+  const loop = build({ go: { ...call('/input', 'ok', 'after'), loop: { done: { from: '/state/done' }, maxIterations: 5 },
+    exhausted: 'after' }, after: { return: { from: '/steps/go/outcome/value' } }, ok })
+  f = fixture(input, loop)
+  f.settle(f.claim(), { n: 1, done: false })
+  f.settle(f.claim(), { n: 2, done: false })
+  f.settle(f.claim(), {}, declared)
+  assert.deepEqual(f.read().value, { state: { n: 2, done: false }, iterations: 2, error: {} })
+
+  const shared = build({ a: call('/input', 'b', 'h'), b: call('/steps/a/output', 'ok', 'h'),
+    h: { return: { object: { step: { from: '/entry/step' }, first: { from: '/steps/a/outcome/edge' } } } }, ok })
+  f = fixture(input, shared)
+  f.settle(f.claim(), {})
+  f.settle(f.claim(), {}, declared)
+  assert.deepEqual(f.read().value, { step: 'b', first: 'success' })
+})
+
+test('a provider fault on the coffee payment never becomes "declined"', () => {
+  const doc = readWorkflow(readFileSync(new URL('../examples/workflows/coffee-shop.yaml', import.meta.url), 'utf8'))
+  doc.schemaVersion = '1.2.0'
+  for (const fault of [undefined, 'serviceFailed']) {
+    if (fault) doc.steps.validatePayment.fault = fault
+    const f = fixture({ order: 'A' }, compilePlan(JSON.stringify(doc), planExample()))
+    f.settle(f.claim(), {}, { classification: 'permanent', code: 'DOWN' })
+    const { value } = f.read()
+    assert.deepEqual(value, fault ? { code: 'unavailable', value: { reason: 'unavailable' } } : { fault: 'permanent', code: 'DOWN' })
+  }
+})
+
+test('earlier versions reject the new forms and need their own extension', () => {
+  const old = steps => () => build(steps, '1.1.0')
+  assert.throws(old({ a: call('/input', 'b', 'b'), b: { return: { from: '/steps/a/outcome' } } }), { code: 'INVALID_READ' })
+  assert.throws(old({ a: call('/input', 'b', 'b'), b: { return: { from: '/entry' } } }), { code: 'INVALID_READ' })
+  assert.throws(old({ a: { ...call('/input', 'ok', 'ok'), fault: 'ok' }, ok }), { code: 'INVALID_WORKFLOW' })
+  assert.throws(old({ a: { route: { from: '/input' }, cases: { x: 'ok' }, else: 'ok' }, ok }), { code: 'INVALID_WORKFLOW' })
+
+  const guarantee = effects => ({ interaction: 'requestReply', effects, cancellation: 'cooperative', idempotency: 'keyed' })
+  const engine = version => ({ schemaVersion: '1.0.0', profiles: { core: '1.0.0' }, extensions: { 'org.sops.workflow': version },
+    guarantees: ['read', 'write'].map(guarantee) })
+  const required = { schemaVersion: '1.0.0', profiles: {}, extensions: {}, revision: plans.support.revision }
+  assert.throws(() => checkProfiles(plans.support, engine('1.1.0'), required), /EXTENSION_MISMATCH/)
+  assert.deepEqual(checkProfiles(plans.support, engine('1.2.0'), required), ['core'])
+})
+
+test('views show every case and the sources of an entry record', () => {
+  const { control, lineage } = views(workflowGraph(readWorkflow(source)))
+  assert.match(control, /s_choose -->\|"case refund"\| s_refund/)
+  assert.match(control, /s_refund -->\|"fault"\| s_unresolved/)
+  assert.match(lineage, /s_refund -->\|"outcome.code"\| s_refused/)
+  assert.match(lineage, /s_answer -->\|"entry.step"\| s_unresolved/)
+  assert.ok(views(workflowGraph(document(documents.routeInput))).control.includes('"case "'))
+})

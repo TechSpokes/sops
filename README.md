@@ -63,11 +63,12 @@ outcomes without invoking the providers again.
 | [Coffee shop](examples/workflows/coffee-shop.yaml) | Calls, payment failure and explicit returns | [1.0.0 plan](examples/plans/coffee-shop.json) |
 | [Repeated review](examples/workflows/repeated-review.yaml) | Typed items, concurrency and ordered assembly | [1.0.0 plan](examples/plans/repeated-review.json) |
 | [Advanced workflow](examples/workflows/advanced.yaml) | Decisions, waits, approvals, loops, parallel calls and aggregation | [1.1.0 plan](examples/plans/advanced.json) and [diagrams](docs/advanced-views.md) |
+| [Support request](examples/support/workflow.yaml) | Routes, error codes, provider faults and a shared handler | [1.2.0 plan](examples/support/plan.json) and [diagrams](docs/support-views.md) |
 
 ## Design rules
 
-1. **A decision selects an edge by exact key.** `decide` reads one existing
-   boolean and never computes.
+1. **A decision selects an edge by exact key.** `decide` reads an existing
+   boolean and `route` a string. Neither computes.
 2. **Analysis is a separate step.** Call an operation that returns a boolean,
    then decide on it.
 3. **Non-deterministic work lives in operations.** Each answer is recorded

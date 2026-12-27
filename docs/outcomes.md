@@ -1,0 +1,147 @@
+# Workflow and plan 1.2.0
+
+Version 1.2.0 lets a step read what happened before it, route by a key and
+react to a provider fault. It adds to the [1.1 grammar](advanced.md) and
+changes one join rule. Follow the [support example](../examples/support/workflow.yaml)
+through its [compiled plan](../examples/support/plan.json) and
+[diagrams](support-views.md).
+
+Existing documents stay on their version. To opt in, set `schemaVersion` to
+1.2.0, recompile and pin the new revisions. The engine must advertise the
+extension `org.sops.workflow` at exactly 1.2.0 for this plan version. An
+engine that runs several versions presents the manifest that fits the plan.
+Load the [workflow](../schemas/workflow/1.2.0.schema.json) and
+[plan](../schemas/plan/1.2.0.schema.json) schemas next to the earlier ones.
+
+## Read an outcome
+
+After step `x` completes, `/steps/x/outcome` holds the edge it took and the
+data of that edge.
+
+| Edge | Other fields |
+| --- | --- |
+| `success`, `exhausted`, `received` | `value` is the output |
+| `approved`, `rejected` | `value` is the recorded decision |
+| `error` | `code` is the declared error and `value` its payload |
+| `fault` | `code` and `classification` |
+| `then`, `else`, `cases/<key>`, `timeout` | None |
+
+`/steps/x/outcome` can be read when `x` has completed on every path to the
+reader, whichever edge it left by. `/steps/x/output` keeps its meaning and
+its stricter rule. When the paths leave `x` by different edges, the type of
+`code` and `value` is a union. A field that is absent for the edge taken is
+a `MISSING_VALUE` fault. Tell the edges apart first.
+
+```yaml
+refused:
+  route: { from: /steps/refund/outcome/code }
+  cases:
+    declined: explain
+    unavailable: unresolved
+```
+
+### Progress of a failed loop or join
+
+A step that made several calls also reports what it did before it failed.
+Use this to undo or report completed work.
+
+| Step | `value` on `error` | `value` on `fault` |
+| --- | --- | --- |
+| Loop | `state`, `iterations` and `error`, the payload | `state` and `iterations` |
+| Map or parallel | All members in order, or by name | The same |
+
+`state` is the last accepted state and `iterations` counts confirmed calls.
+Members use the `collect` form, `{kind: success, value}` and
+`{kind: error, code, value}`. Two more kinds are `{kind: fault,
+classification, code}` and `{kind: notStarted}`. The `code` and
+`classification` of the outcome belong to the member that decided the edge.
+
+### Entry record
+
+`/entry` is the outcome of the previous step with its name in `step`. A
+handler that several steps share can report where it came from.
+
+```yaml
+unresolved:
+  fail: unresolved
+  payload: { object: { step: { from: /entry/step }, edge: { from: /entry/edge } } }
+```
+
+The start step has no entry record. `/entry` always describes the edge just
+taken, so after another decision it describes that decision. A handler that
+routes on `/entry/step` cannot read a step that some paths skip, even in a
+branch for that step. Give the error edge its own handler in that case.
+
+## Route by key
+
+`route` selects the next step by an exact string.
+
+```yaml
+choose:
+  route: { from: /steps/classify/output/label }
+  cases:
+    refund: refund
+    question: answer
+    complaint: answer
+```
+
+- `cases` has 1 to 64 keys. Keys and targets are written in the document.
+- Keys match by code unit, without trimming, case folding or Unicode
+  normalization.
+- A string without a case takes `else`. A missing value or a value of
+  another type is a fault of the workflow and takes no edge.
+- `else` can be left out only when the compiler knows every possible value
+  and each has a case. Otherwise it reports `INCOMPLETE_ROUTE`. It knows the
+  values of a string `enum` or `const`, declared error codes, edge names
+  and the names of preceding steps.
+- A case outside a known set is an error, `UNKNOWN_CASE`.
+
+In a trace and in `outcome`, the edge is the pointer inside the step, such
+as `cases/refund`. JSON Pointer escapes apply, so key `a/b` gives
+`cases/a~1b`. In the plan `decide` and `route` become one node kind with
+`select`, `type` and `cases`. A `decide` has the cases `true` and `false`.
+
+## Route a provider fault
+
+A call step can name a `fault` edge, also with `map` or `loop`, and so can a
+`parallel` step. It is taken when a delivery settles as `failed` and is
+classified `refused`, `invalidOutput`, `transient` or `permanent`. Without
+the edge the run is terminated, as in 1.1.
+
+- A fault never takes the `error` edge. A payment provider that is down is
+  never reported as `declined`.
+- An uncertain delivery takes no edge. It must be reconciled first.
+- A fault says the call failed. It does not prove that nothing happened. To
+  undo work, use an ordinary call on the `error` or `fault` route.
+- Errors in the workflow itself, such as a missing value, still end the run.
+
+## Several failures in one join
+
+The failure at the lowest position decides the edge, the code and the
+classification. The position is the item index of a map or the place of the
+branch name in sorted order. Arrival order has no influence.
+
+A failure stops the join at its position. Members after it do not start.
+Members before it still finish. If one of them was fenced as not started, it
+runs again. This keeps the result the same when a retry is involved. In 1.1
+the first recorded failure decides and stops every retry.
+
+Timing still decides how many members after the failing position had already
+started. Their work is real, so `value` reports it. Two runs with the same
+answers take the same edge, but this list can differ between them.
+
+## Output or declared error
+
+Provisional recommendation, to be confirmed by the maintainers. Model a
+result as an output when the operation did its job and the caller is
+expected to handle it, such as "over the limit". Model it as a declared
+error when the operation could not do what it was asked, such as a declined
+payment. Declared errors stop a `requireAll` join. Outputs do not.
+
+## Checks
+
+[outcomes.json](../conformance/outcomes.json) holds small plans, runs with
+their expected result and trace, and documents that must be rejected with a
+code. Regenerate the lock, plan and vectors with
+`node tools/support-example.mjs`. [Generated workflows](generated.md) cover
+combinations of these forms.

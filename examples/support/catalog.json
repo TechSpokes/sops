@@ -1,0 +1,108 @@
+[
+  {
+    "contract": "https://contracts.example.org/support/triage/1",
+    "operation": "classify",
+    "input": {
+      "$ref": "https://schemas.example.org/support/message/1"
+    },
+    "output": {
+      "$ref": "https://schemas.example.org/support/label/1"
+    },
+    "errors": {
+      "unreadable": {
+        "$ref": "https://schemas.example.org/support/reason/1"
+      }
+    },
+    "interaction": "requestReply",
+    "permissions": [],
+    "cancellation": "cooperative",
+    "effects": "read",
+    "idempotency": "keyed"
+  },
+  {
+    "contract": "https://contracts.example.org/support/payments/1",
+    "operation": "refund",
+    "input": {
+      "$ref": "https://schemas.example.org/support/refund/1"
+    },
+    "output": {
+      "$ref": "https://schemas.example.org/support/receipt/1"
+    },
+    "errors": {
+      "declined": {
+        "$ref": "https://schemas.example.org/support/reason/1"
+      },
+      "unavailable": {
+        "$ref": "https://schemas.example.org/support/reason/1"
+      }
+    },
+    "interaction": "requestReply",
+    "permissions": [],
+    "cancellation": "cooperative",
+    "effects": "write",
+    "idempotency": "keyed"
+  },
+  {
+    "contract": "https://contracts.example.org/support/desk/1",
+    "operation": "reply",
+    "input": {
+      "$ref": "https://schemas.example.org/support/reply/1"
+    },
+    "output": {
+      "$ref": "https://schemas.example.org/support/ticket/1"
+    },
+    "errors": {
+      "unavailable": {
+        "$ref": "https://schemas.example.org/support/reason/1"
+      }
+    },
+    "interaction": "requestReply",
+    "permissions": [],
+    "cancellation": "cooperative",
+    "effects": "write",
+    "idempotency": "keyed"
+  },
+  {
+    "contract": "https://contracts.example.org/support/desk/1",
+    "operation": "inspect",
+    "input": {
+      "$ref": "https://schemas.example.org/support/item/1"
+    },
+    "output": {
+      "$ref": "https://schemas.example.org/support/finding/1"
+    },
+    "errors": {
+      "damaged": {
+        "$ref": "https://schemas.example.org/support/reason/1"
+      },
+      "missing": {
+        "$ref": "https://schemas.example.org/support/reason/1"
+      }
+    },
+    "interaction": "requestReply",
+    "permissions": [],
+    "cancellation": "cooperative",
+    "effects": "read",
+    "idempotency": "keyed"
+  },
+  {
+    "contract": "https://contracts.example.org/support/desk/1",
+    "operation": "advance",
+    "input": {
+      "$ref": "https://schemas.example.org/support/progress/1"
+    },
+    "output": {
+      "$ref": "https://schemas.example.org/support/progress/1"
+    },
+    "errors": {
+      "blocked": {
+        "$ref": "https://schemas.example.org/support/reason/1"
+      }
+    },
+    "interaction": "requestReply",
+    "permissions": [],
+    "cancellation": "cooperative",
+    "effects": "write",
+    "idempotency": "keyed"
+  }
+]

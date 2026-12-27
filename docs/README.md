@@ -13,9 +13,10 @@ with the results available on each incoming edge.
 | What can a workflow provide and call? | [Workflow 1.0](workflow.md) | [Schema](../schemas/workflow/1.0.0.schema.json) |
 | How do I read input, transform values and reference earlier outputs? | [Bindings and availability](bindings.md) | [Binding schema](../schemas/binding/1.0.0.schema.json) |
 | How do I branch, wait for a signal, request approval or collect partial results? | [Workflow 1.1](advanced.md) | [Schema](../schemas/workflow/1.1.0.schema.json) and [source](../examples/workflows/advanced.yaml) |
+| How do I read an error, route by a key or react to a provider fault? | [Workflow 1.2](outcomes.md) | [Schema](../schemas/workflow/1.2.0.schema.json) and [source](../examples/support/workflow.yaml) |
 | Where does a diagram node come from? | [Diagram generation](diagrams.md) | [Advanced views and source links](advanced-views.md) |
 
-Use `schemaVersion` as a string. Both workflow versions use explicit
+Use `schemaVersion` as a string. All workflow versions use explicit
 `provides`, `requires`, `start` and `steps`. An actor label describes
 ownership. The host decides whether a caller can perform an operation.
 The outer graph is acyclic. Use a mapped call for array items or a bounded
@@ -32,14 +33,14 @@ The outer graph is acyclic. Use a mapped call for array items or a bounded
    its [provider bindings](provider-bindings.md). Changing an implementation
    can change the deployment while leaving the plan revision intact.
 4. **Admit the workflow.** Check the engine's [profiles](profiles.md)
-   and extension versions. A 1.1.0 plan requires the `org.sops.workflow`
-   extension at 1.1.0. Profiles, package, bindings, signals and history
-   still use 1.0.0. Verify grants and provider compatibility before dispatch.
+   and extension versions. A 1.1.0 or 1.2.0 plan requires the `org.sops.workflow`
+   extension at the same version. Profiles, package, bindings and signals
+   still use 1.0.0. History uses 1.0.0, or 1.1.0 to record transitions. Verify grants and provider compatibility before dispatch.
 5. **Execute and recover.** Use the [checkpoint protocol](execution.md)
    and [execution history](history.md). Commit a claim before dispatch.
    Preserve occurrence identity across retries. Use a [trace](trace.md) to
-   see which path a run took and which values decided it. Resume with the pinned plan
-   and deployment. The host supplies authenticated signals and receipts.
+   see which path a run took and which values decided it. Resume with the
+   pinned plan and deployment. The host supplies authenticated signals and receipts.
 
 Choose a runtime and storage adapter appropriate for your deployment.
 The [tested compatibility matrix](expanded.md#tested-compatibility-matrix)

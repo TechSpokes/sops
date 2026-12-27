@@ -10,3 +10,14 @@ export function ordered(value) {
 }
 
 export const digest = value => 'sha256-' + createHash('sha256').update(JSON.stringify(ordered(value))).digest('hex')
+
+// Keep the last result for a resource lock. A lock pins every byte it names,
+// so its digest identifies the result. The caller still verifies the bytes.
+export function perLock(make) {
+  let last
+  return (lock, input) => {
+    const key = digest(lock)
+    if (last?.key !== key) last = { key, value: make(input) }
+    return last.value
+  }
+}

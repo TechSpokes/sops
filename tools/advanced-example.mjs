@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { compilePlan, digest } from './plan.mjs'
 import { planExample } from './plan-example.mjs'
 import { advancedReplay, checkSignal } from './advanced.mjs'
+import { readWorkflow } from './workflow.mjs'
 import { appendReceipt } from './history.mjs'
 import { pendingTransitions, renderTrace, trace } from './trace.mjs'
 
@@ -13,14 +14,15 @@ export const bundle = compilePlan(source,deps)
 export const replay = advancedReplay(bundle,deps.sources)
 // Preparing a fold compiles every locked schema, so prepare each bundle once.
 const folds = new WeakMap([[bundle,replay]])
-function prepare(compiled) {
-  if (!folds.has(compiled)) folds.set(compiled,advancedReplay(compiled,deps.sources))
+function prepare(compiled, sources) {
+  if (!folds.has(compiled)) folds.set(compiled,advancedReplay(compiled,sources))
   return folds.get(compiled)
 }
 
 // Synthetic host. These IDs and payload bytes are local to the example.
-export function fixture(input, compiled = bundle, deployment = digest('example deployment'), record = false) {
-  const fold = prepare(compiled)
+export function fixture(input, compiled = bundle, deployment = digest('example deployment'),
+  { record = false, sources = deps.sources } = {}) {
+  const fold = prepare(compiled,sources)
   const payloads = new Map()
   function store(value) {
     const bytes = Buffer.from(JSON.stringify(value))
@@ -33,8 +35,10 @@ export function fixture(input, compiled = bundle, deployment = digest('example d
   const history = { schemaVersion:record ? '1.1.0' : '1.0.0', ...admission, events:[] }
   const read = () => fold(history,admission,payloads)
   // One commit holds the transitions since the last event and the next event.
+  // Cancellation is committed alone, because it may overtake a computed edge.
   function append(event) {
-    const batch = [...(record ? pendingTransitions(fold,history,admission,payloads) : []), event]
+    const records = record && event.kind !== 'cancelRequested'
+    const batch = [...(records ? pendingTransitions(fold,history,admission,payloads) : []), event]
     const proposed = { ...history, events:[...history.events,
       ...batch.map((e,i) => ({ ...e, sequence:history.events.length + 1 + i }))] }
     fold(proposed,admission,payloads)
@@ -70,7 +74,7 @@ export function fixture(input, compiled = bundle, deployment = digest('example d
 // Complete runs of the 1.0 coffee shop. The key is the number of steps that succeed.
 export function coffee(successes, record = false) {
   const source = readFileSync(new URL('../examples/workflows/coffee-shop.yaml',import.meta.url),'utf8')
-  const f = fixture({ order:'A' },compilePlan(source,deps),undefined,record)
+  const f = fixture({ order:'A' },compilePlan(source,deps),undefined,{ record })
   for (let i = 0; f.read().status === 'pending'; i++) {
     const [request] = f.read().ready
     const output = request.step === 'recordOrder' ? { receipt:'R1' } : {}
@@ -141,6 +145,24 @@ export function traceVectors() {
     { id:'altered-step', index:2, set:{ step:'recordOrder' }, error:'TRANSITION_MISMATCH' },
     { id:'missing-between-two', index:5, remove:true, error:'TRANSITION_MISMATCH' }
   ]
+  // Integer keys come first in canonical order. `choose` reads one branch.
+  const doc = readWorkflow(source)
+  const { steps } = doc
+  const from = pointer => ({ from:pointer })
+  steps.review.input = { project:{ source:from('/input/requirements'),
+    capture:{ b:from('/input/title'), a:from('/input/confirm') }, body:from('/item') } }
+  steps.checks = { parallel:{
+    right:{ call:'reviewer', input:from('/input') },
+    left:{ call:'reviewer', input:{ object:{ b:from('/input/title'), 10:from('/input/confirm'), 9:from('/input'),
+      a:{ choose:{ when:from('/input/confirm'), then:from('/input/title'), else:from('/input') } } } } }
+  }, join:'collect', maxConcurrency:1, success:'complete', error:'unresolved' }
+  steps.route.then = 'checks'
+  for (const id of ['response','refine','sign']) delete steps[id]
+  const ordering = compilePlan(JSON.stringify(doc),deps)
+  const f = fixture({ title:'batch', requirements:[], confirm:true },ordering,undefined,{ record:true })
+  while (f.read().status === 'pending') f.settle(f.claim(),{})
+  const run = f.finish()
+  recorded.readOrder = { plan:ordering, ...run, trace:entry(f.fold,run) }
   return { advanced, recorded, rejections }
 }
 

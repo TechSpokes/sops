@@ -1,0 +1,63 @@
+// Check every binding of a compiled plan against what its step expects.
+import { escape } from './bindings.mjs'
+import { perLock } from './canonical.mjs'
+import { checker, record, union } from './compatibility.mjs'
+import { stepTypes } from './step-types.mjs'
+
+const list = items => ({ type: 'array', items })
+const prepare = perLock(checker)
+const boolean = { type: 'boolean' }
+const string = { type: 'string' }
+
+// The caller has verified the locked bytes. Findings name the authored field. `incompatible` can never succeed,
+// `runtime` depends on the data.
+export function checkBindings(plan, graph, { lock, sources }) {
+  const check = prepare(lock, { lock, sources })
+  const scopes = stepTypes(plan, graph)
+  const findings = []
+  for (const node of plan.nodes) {
+    const base = '/steps/' + node.id + '/'
+    const { bindings } = graph.steps[node.id]
+    const scope = scopes.get(node.id)
+    const report = (status, location, code) => findings.push({ status, location, code })
+    function examine(field, target, binding = bindings[field], env = scope) {
+      const { diagnostics, output } = check(binding, env, target, base + field)
+      findings.push(...diagnostics)
+      return output
+    }
+    const { operation, loop, aggregate } = node
+    if (node.parallel) {
+      for (const [name, member] of Object.entries(node.parallel))
+        examine('parallel/' + name + '/input', member.operation.input)
+    } else if (aggregate) {
+      const items = examine('input', aggregate === 'flattenOne' ? list({ type: 'array' }) : { type: 'array' })
+      if (aggregate !== 'flattenOne') {
+        examine('aggregate/seed', aggregate.state)
+        const item = items.items ?? {}
+        examine('aggregate/combine', aggregate.state, aggregate.combine,
+          record({ state: aggregate.state, item, index: { type: 'integer' } }))
+      }
+    } else if (operation) {
+      examine('input', node.map ? list(operation.input) : operation.input)
+      if (loop) {
+        const state = union([operation.input, operation.output])
+        examine('loop/done', boolean, loop.done, record({ state, index: { type: 'integer' } }))
+        // Each result becomes the next input unless the loop has ended.
+        const { status } = check({ from: '/state' }, record({ state: operation.output }), operation.input)
+        if (loop.maxIterations > 1 && status !== 'proven') report('runtime', base + 'loop', 'CHECK_STATE')
+      }
+    } else if (node.wait) examine('wait/correlation', string)
+    else if (node.approval) examine('approval/subject', true)
+    else if (node.return) examine('return', plan.provides.output)
+    else if (node.fail) examine('payload', plan.provides.errors[node.fail])
+    else if (Object.hasOwn(bindings, 'route')) {
+      const known = check.members(examine('route', string))
+      const cases = Object.keys(node.cases)
+      if (known) for (const key of cases)
+        if (!known.includes(key)) report('incompatible', base + 'cases/' + escape(key), 'UNKNOWN_CASE')
+      if (!node.else && !known?.every(key => cases.includes(key)))
+        report('incompatible', base + 'route', 'INCOMPLETE_ROUTE')
+    } else examine('decide', boolean)
+  }
+  return findings
+}

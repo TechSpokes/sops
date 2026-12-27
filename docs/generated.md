@@ -1,7 +1,7 @@
 # Generated workflows
 
 Hand-written vectors cover known cases. The [generator](../tools/generate-workflows.mjs)
-looks for unknown ones. It builds random 1.1 workflows from a seed and runs
+looks for unknown ones. It builds random 1.1 and 1.2 workflows from a seed and runs
 each accepted one under several completion orders. The [test](../test/generated.test.mjs)
 is part of `npm test` and checks three properties.
 
@@ -11,20 +11,27 @@ is part of `npm test` and checks three properties.
 
 Property 3 does not hold for every 1.1 workflow. When several members of a
 map or parallel step fail, the order of their receipts can decide the result.
-The test records the known cases as an expected failure.
-[Issue 46](https://github.com/TechSpokes/sops/issues/46) describes the fix
-for the next grammar version. The behavior of 1.1 stays as it is.
+The test records the known cases as an expected failure. The behavior of 1.1
+stays as it is.
+
+Property 3 holds for 1.2. The order can still decide which members after a
+failed one had started, so the answers themselves can differ. Two orders
+that issued the same calls always end the same way. The final result can
+only differ if the workflow returns the [progress of a failed
+join](outcomes.md#progress-of-a-failed-loop-or-join).
 
 ## Run more cases
 
 ```sh
 node tools/generate-workflows.mjs --count 900 --orders 6 --seed 2
+node tools/generate-workflows.mjs --count 900 --orders 6 --seed 2 --grammar 1.2.0
 ```
 
 The command prints how many workflows were accepted and how many depend on
 order. Order 0 settles the oldest open call first and order 1 the newest.
 Further orders are random. Every case has its own seed, so
-`generate('q2.17')` rebuilds case 17 of seed 2 without the others.
+`generate('q2.17')` rebuilds case 17 of seed 2 without the others. Seeds of
+1.2 cases start with `r`, as in `generate('r2.17', '1.2.0')`.
 
 ## Compare another implementation
 
@@ -47,6 +54,7 @@ for each case in the same order.
 | `revision` | The plan revision |
 | `terminals` | The distinct final results as JSON text of `[status, value]`, sorted |
 | `issued` | The distinct sets of issued calls, sorted |
+| `consistent` | True when every two orders with the same issued calls ended the same way |
 
 Both implementations must accept the same cases and compute the same
 revisions. Compare a final result only when `terminals` has one entry.

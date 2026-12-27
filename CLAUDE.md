@@ -54,7 +54,7 @@ compiles it. `tools/advanced.mjs` replays 1.1 plans.
   never update `conformance/expanded.lock.json` to make a test pass. If
   `test/expanded.test.mjs` fails, a live tool now treats a 1.0 or 1.1
   package differently. Fix the tool.
-- **The three `docs/*-views.md` pages are generated.** Edit
+- **The `docs/*-views.md` pages are generated.** Edit
   `tools/example-graphs.mjs` or `tools/views.mjs`, then run
   `node tools/render-review.mjs` without `--check`.
 - **Tools stay offline.** No network access, clock or random source in the

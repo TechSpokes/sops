@@ -9,7 +9,7 @@ const [intro, ...sections] = page.split(/^## /m)
 const [header, ...extra] = blocks(intro)
 const rules = sections.filter(section => /^\d/.test(section))
 const title = section => section.slice(0, section.indexOf('\n'))
-const example = number => header + blocks(rules[number - 1])[0]
+const examples = number => blocks(rules[number - 1]).map(block => header + block)
 
 test('the page has one header and examples for each of the five rules', () => {
   assert.deepEqual(extra, [])
@@ -38,9 +38,10 @@ for (const [form, rule, before, after, code] of [
   ['an edge back to an earlier step', 4, 'success: done\n    error: unavailable', 'success: done\n    error: stock', 'CYCLE_UNSUPPORTED'],
   ['a target read from input', 1, 'then: courier', 'then: { from: /input/next }', 'INVALID_WORKFLOW'],
   ['a table of targets', 1, 'then: courier', 'then: { a: courier, b: post }', 'INVALID_WORKFLOW'],
+  ['a route target read from input', 1, 'north: courier', 'north: { from: /input/next }', 'INVALID_WORKFLOW'],
   ['an output missing on one path', 4, '/input/customer', '/steps/reserve/output', 'OUTPUT_UNAVAILABLE']
 ]) test('reject ' + form, () => {
-  const source = example(rule)
+  const source = examples(rule).find(text => text.includes(before))
   const changed = source.replace(before, after)
   assert.notEqual(changed, source)
   assert.throws(() => readWorkflow(changed), { code })

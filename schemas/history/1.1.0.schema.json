@@ -85,7 +85,6 @@
         },
         "itemPath": {
           "type": "array",
-          "maxItems": 1,
           "items": {
             "type": "integer",
             "minimum": 0,
@@ -93,20 +92,8 @@
           }
         },
         "edge": {
-          "enum": [
-            "success",
-            "error",
-            "then",
-            "else",
-            "received",
-            "timeout",
-            "approved",
-            "rejected",
-            "exhausted",
-            "repeat",
-            "returned",
-            "terminated"
-          ]
+          "type": "string",
+          "minLength": 1
         },
         "reads": {
           "$ref": "https://example.org/sops/history/1.0.0#/$defs/digest"

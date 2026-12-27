@@ -3,7 +3,7 @@ import Ajv from 'ajv/dist/2020.js'
 
 const grammar = JSON.parse(readFileSync(new URL('../schemas/binding/1.0.0.schema.json', import.meta.url)))
 const valid = new Ajv({ ownProperties: true }).compile(grammar)
-const escape = key => key.replaceAll('~', '~0').replaceAll('/', '~1')
+export const escape = key => key.replaceAll('~', '~0').replaceAll('/', '~1')
 
 function problem(code, location) {
   throw Object.assign(new Error(code + ' ' + location), { code, location })
@@ -106,7 +106,10 @@ export function checkReads(node, check) {
   if (node.when) for (const child of [node.when, node.yes, node.no]) checkReads(child, check)
 }
 
-export function analyze(graph, onRead = () => {}) {
+// What is known on entry to each step, over every path that leads to it.
+// `left` maps each step completed on all of those paths to the edges by which
+// it may have been left. `entered` lists the edges that lead straight here.
+export function flow(graph) {
   const { start, steps } = graph ?? {}
   if (!steps || typeof steps !== 'object' || Array.isArray(steps)) problem('INVALID_STEPS', '/steps')
   const names = Object.keys(steps).sort()
@@ -130,27 +133,48 @@ export function analyze(graph, onRead = () => {}) {
   for (const name of reachable) for (const edge of edges.get(name)) reachable.add(edge.target)
   for (const name of names) if (!reachable.has(name)) problem('UNREACHABLE', '/steps/' + name)
 
-  // Intersect guarantees from all predecessors. A failure edge can reach the
-  // same destination as a success edge without making the result available.
-  const available = new Map([[start, new Set()]])
+  const known = new Map(names.map(name => [name, { entered: [], left: undefined }]))
+  known.get(start).left = new Map()
   const ready = names.filter(name => incoming.get(name) === 0)
   for (const name of ready) {
-    for (const { target, produces } of edges.get(name)) {
-      const sent = new Set(available.get(name))
-      if (produces) sent.add(name)
-      const prior = available.get(target)
-      available.set(target, prior ? new Set([...prior].filter(k => sent.has(k))) : sent)
-      incoming.set(target, incoming.get(target) - 1)
-      if (!incoming.get(target)) ready.push(target)
+    const { left } = known.get(name)
+    for (const exit of edges.get(name)) {
+      const target = known.get(exit.target)
+      target.entered.push({ step: name, exit })
+      const sent = new Map(left).set(name, new Set([exit]))
+      if (target.left) {
+        // Keep steps completed on both paths, with the edges of either.
+        for (const [step, exits] of target.left) {
+          if (sent.has(step)) target.left.set(step, new Set([...exits, ...sent.get(step)]))
+          else target.left.delete(step)
+        }
+      } else target.left = sent
+      incoming.set(exit.target, incoming.get(exit.target) - 1)
+      if (!incoming.get(exit.target)) ready.push(exit.target)
     }
   }
   if (ready.length !== names.length) problem('CYCLE_UNSUPPORTED', '/steps')
+  return known
+}
+
+// A step has an output only if every edge it may have taken produces one.
+export const produced = exits => exits !== undefined && [...exits].every(exit => exit.produces)
+
+export function analyze(graph, onRead = () => {}) {
+  const known = flow(graph)
+  const { steps, outcomes = false } = graph
+  const names = Object.keys(steps).sort()
   for (const name of names) {
+    const { left, entered } = known.get(name)
     function check(parts, path) {
       const [root, producer, field] = parts
-      if (root !== 'input') {
+      if (outcomes && root === 'entry') {
+        if (!entered.length) problem('ENTRY_UNAVAILABLE', path)
+      } else if (outcomes && root === 'steps' && field === 'outcome') {
+        if (!left.has(producer)) problem('OUTCOME_UNAVAILABLE', path)
+      } else if (root !== 'input') {
         if (root !== 'steps' || field !== 'output') problem('INVALID_READ', path)
-        if (!available.get(name).has(producer)) problem('OUTPUT_UNAVAILABLE', path)
+        if (!produced(left.get(producer))) problem('OUTPUT_UNAVAILABLE', path)
       }
       onRead({ consumer: name, parts, path })
     }
@@ -168,5 +192,8 @@ export function analyze(graph, onRead = () => {}) {
       checkReads(bindingTree(steps[name].binding, path + '/binding'), check)
     }
   }
-  return Object.fromEntries(names.map(name => [name, [...available.get(name)].sort()]))
+  return Object.fromEntries(names.map(name => {
+    const { left } = known.get(name)
+    return [name, [...left.keys()].filter(step => produced(left.get(step))).sort()]
+  }))
 }

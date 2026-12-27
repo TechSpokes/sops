@@ -4,7 +4,7 @@ import { answer, cases, compile, examine, generate, mix } from '../tools/generat
 
 const COUNT = 700
 const ORDERS = 6
-// Known defect of the 1.1 join semantics, which are frozen. See issue 46.
+// Known defect of the 1.1 join semantics, which are frozen. Fixed in 1.2.
 const ORDER_DEPENDENT = ['q1.482', 'q1.665']
 
 const generated = cases(COUNT)
@@ -29,7 +29,7 @@ test('every accepted workflow ends under every sampled order', () => {
 })
 
 test('the same answers give the same result under every sampled order', {
-  todo: 'issue 46, ' + ORDER_DEPENDENT.length + ' known cases'
+  todo: 'frozen 1.1 semantics, ' + ORDER_DEPENDENT.length + ' known cases'
 }, () => assert.deepEqual(dependent(), []))
 
 test('the known order-dependent cases have not changed', () => {

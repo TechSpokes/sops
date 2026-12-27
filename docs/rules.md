@@ -3,7 +3,8 @@
 Five rules shape the workflow grammar. They keep a workflow readable, let
 tools check every path before a run and let a record explain what happened.
 Each example continues this header, so append one to the header to get a
-complete document. The examples use the [1.1 grammar](advanced.md).
+complete document. The examples use the [1.1](advanced.md) and
+[1.2](outcomes.md) grammars.
 
 ```yaml
 id: https://example.org/workflows/orders/1
@@ -46,6 +47,27 @@ steps:
     return: { value: { method: courier } }
   post:
     return: { value: { method: post } }
+```
+
+`route` does the same with a string and a map of cases. A decision by yes or
+no is the two-key case.
+
+```yaml
+schemaVersion: 1.2.0
+start: route
+steps:
+  route:
+    route: { from: /input/region }
+    cases:
+      north: courier
+      south: post
+    else: manual
+  courier:
+    return: { value: { method: courier } }
+  post:
+    return: { value: { method: post } }
+  manual:
+    return: { value: { method: manual } }
 ```
 
 ## 2. Analysis is a separate step
@@ -112,8 +134,9 @@ The record includes the order in which answers arrived. In 1.1 that order
 can matter when members of one map or parallel step fail. The earliest
 recorded failures decide [which members still start and how the run
 ends](advanced.md#occurrences-signals-and-restart). Two runs with the same
-answers in a different order can therefore end differently. Replaying one
-record always gives the same result.
+answers in a different order can therefore end differently. Since 1.2 the
+[failure at the lowest position](outcomes.md#several-failures-in-one-join)
+decides, in any order. Replaying one record always gives the same result.
 
 ## 4. Branching uses flat named edges
 
