@@ -2,11 +2,10 @@
 
 Five rules shape the workflow grammar. They keep a workflow readable, let
 tools check every path before a run and let a record explain what happened.
-The examples use the [1.1 grammar](advanced.md). Each one continues this
-header, so append an example to the header to get a complete document.
+Each example continues this header, so append one to the header to get a
+complete document. The examples use the [1.1 grammar](advanced.md).
 
 ```yaml
-schemaVersion: 1.1.0
 id: https://example.org/workflows/orders/1
 provides:
   contract: https://contracts.example.org/orders/1
@@ -36,6 +35,7 @@ false selects `else`. It never compares or converts. A missing value, a
 number or the text `"true"` is an evaluation failure and selects no edge.
 
 ```yaml
+schemaVersion: 1.1.0
 start: route
 steps:
   route:
@@ -55,6 +55,7 @@ then `decide` on its output. The operation owns the comparison. Its answer
 is on record, so a reader can see why the workflow took an edge.
 
 ```yaml
+schemaVersion: 1.1.0
 start: over
 steps:
   over:
@@ -86,6 +87,7 @@ Here a model may assess the same message differently tomorrow. Replaying
 today's run still takes today's edge.
 
 ```yaml
+schemaVersion: 1.1.0
 start: assess
 steps:
   assess:
@@ -121,6 +123,7 @@ and `reorder` do here. A step may read an output only if every path leading
 to it provides that output.
 
 ```yaml
+schemaVersion: 1.1.0
 start: stock
 steps:
   stock:
@@ -156,6 +159,7 @@ operations can reach. The digest lets an operation check that it read the
 intended bytes. Records stay small, and the content stays out of them.
 
 ```yaml
+schemaVersion: 1.1.0
 start: summarize
 steps:
   summarize:
@@ -184,14 +188,15 @@ steps:
   engine, and its intermediate answers would be missing from the record.
   Use a check step, as in rule 2.
 - **Loops written as code.** An edge cannot lead back to an earlier step.
-  Use `map` to process the items of an array and `loop` to repeat one call
-  up to a fixed number of times. Both have a known shape before the run,
-  so each repetition has a stable identity and no run repeats forever.
-- **Maps supplied at runtime.** A step name is always written in the
-  document. It cannot come from input, from an operation or from a table of
-  targets passed as data. Tools need every target to find unreachable steps
-  and missing outputs before the first run. Decide between steps that the
-  document names.
+  Use the `map` step form to call an operation once per item of an array,
+  which is frozen when the step starts. Use `loop` to repeat one call up to
+  a limit written in the document. Every repetition then has a stable
+  identity, and no run repeats forever.
+- **Maps of targets supplied at runtime.** A step name is always written in
+  the document. It cannot come from input, from an operation or from a
+  lookup table passed as data. Tools need every target to find unreachable
+  steps and missing outputs before the first run. The `map` step form is
+  different. It takes its items at runtime, and its successors are fixed.
 
 [The tests](../test/rules.test.mjs) read every example on this page and check
 that the forms listed here are rejected.

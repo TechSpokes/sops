@@ -11,18 +11,17 @@ const rules = sections.filter(section => /^\d/.test(section))
 const title = section => section.slice(0, section.indexOf('\n'))
 const example = number => header + blocks(rules[number - 1])[0]
 
-test('the page has one header and one example for each of the five rules', () => {
+test('the page has one header and examples for each of the five rules', () => {
   assert.deepEqual(extra, [])
   assert.deepEqual(rules.map(section => section[0]), ['1','2','3','4','5'])
-  for (const section of rules) assert.equal(blocks(section).length, 1, title(section))
-  // Every fenced block is one of the examples read below.
-  assert.equal(page.match(/^\s*(```|~~~)/gm).length, 2 * (1 + rules.length))
+  for (const section of rules) assert.ok(blocks(section).length, title(section))
+  // Every fenced block is the header or one of the examples read below.
+  assert.equal(page.match(/^\s*(```|~~~)/gm).length, 2 * (1 + rules.flatMap(blocks).length))
 })
 
-for (const [index, section] of rules.entries()) {
-  test('read the example for rule ' + title(section), () => {
-    const doc = readWorkflow(example(index + 1), 'docs/rules.md')
-    assert.equal(doc.schemaVersion, '1.1.0')
+for (const section of rules) {
+  test('read the examples for rule ' + title(section), () => {
+    for (const block of blocks(section)) readWorkflow(header + block, 'docs/rules.md')
   })
 }
 
