@@ -1,5 +1,8 @@
 # SOPs Language (Planning Phase)
 
+For executable examples, see the [1.0 workflow grammar](docs/workflow.md)
+and [1.1 decisions, waits, approvals and collections](docs/advanced.md).
+
 Start with the [research roadmap](docs/roadmap.md), [draft audit](docs/baseline.md) and [typed collections experiment](docs/collections.md). The language remains a planning draft. The checks characterize examples and proposed behavior.
 
 > You know how hard it is to make humans, businesses, machines, and AIs speak all the same language?  

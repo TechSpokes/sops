@@ -1,5 +1,8 @@
 # Versioned workflow documents
 
+The [1.1 draft](advanced.md) adds decisions, waits, approvals, bounded calls,
+named joins, partial failure and aggregation. The original 1.0 rules follow.
+
 [S1](https://github.com/TechSpokes/sops/issues/19) defines an unreleased
 acyclic request/reply profile. The [JSON Schema](../schemas/workflow/1.0.0.schema.json)
 references the existing composition and binding grammars. Load all three

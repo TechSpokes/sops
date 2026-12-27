@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/sops/signal/1.0.0",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "request",
+        "id",
+        "elapsedMs",
+        "kind"
+      ],
+      "properties": {
+        "request": {
+          "type": "string",
+          "pattern": "^sha256-[a-f0-9]{64}$"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "elapsedMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "kind": {
+          "const": "timeout"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "request",
+        "id",
+        "elapsedMs",
+        "kind",
+        "source",
+        "type",
+        "correlation",
+        "value"
+      ],
+      "properties": {
+        "request": {
+          "type": "string",
+          "pattern": "^sha256-[a-f0-9]{64}$"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "elapsedMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "kind": {
+          "const": "reply"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "correlation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "value": true
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "request",
+        "id",
+        "elapsedMs",
+        "kind",
+        "subject",
+        "actor",
+        "permission"
+      ],
+      "properties": {
+        "request": {
+          "type": "string",
+          "pattern": "^sha256-[a-f0-9]{64}$"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "elapsedMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "kind": {
+          "enum": [
+            "approved",
+            "rejected"
+          ]
+        },
+        "subject": {
+          "type": "string",
+          "pattern": "^sha256-[a-f0-9]{64}$"
+        },
+        "actor": {
+          "type": "string",
+          "minLength": 1
+        },
+        "permission": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  ]
+}

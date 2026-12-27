@@ -11,7 +11,7 @@ const valid = new Ajv({ ownProperties: true }).addSchema(composition).compile(sc
 export function resolveBindings({ plan }, document, authorize) {
   if (!valid(document)) throw Error('INVALID_BINDINGS')
   const expected = new Map()
-  for (const { slot, operation } of plan.nodes) {
+  for (const { slot, operation } of plan.nodes.flatMap(n => n.parallel ? Object.values(n.parallel) : [n])) {
     if (!slot) continue
     if (expected.has(slot) && !isDeepStrictEqual(expected.get(slot), operation)) throw Error('CONFLICTING_SLOT')
     expected.set(slot, operation)

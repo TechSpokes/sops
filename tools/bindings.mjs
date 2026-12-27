@@ -92,7 +92,7 @@ export function readBinding(binding, context, location = '/binding') {
 }
 
 // Project bodies cannot see the graph. Their source and captures are in parent scope.
-function checkReads(node, check) {
+export function checkReads(node, check) {
   if (node.kind === 'from') check(node.parts, node.at)
   if (node.source) checkReads(node.source, check)
   if (node.fields) for (const [,child] of node.fields) checkReads(child, check)
@@ -155,6 +155,9 @@ export function analyze(graph, onRead = () => {}) {
       const at = path + '/reads/' + index
       check(tokens(pointer, at), at)
     })
+    for (const [field, binding] of Object.entries(steps[name].bindings ?? {})) {
+      checkReads(bindingTree(binding, path + '/' + field), check)
+    }
     if (Object.hasOwn(steps[name], 'binding')) {
       checkReads(bindingTree(steps[name].binding, path + '/binding'), check)
     }

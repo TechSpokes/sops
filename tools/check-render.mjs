@@ -15,7 +15,7 @@ try {
   await page.evaluate(htmlLabels => window.mermaid.initialize({
     startOnLoad: false, securityLevel: 'strict', htmlLabels, flowchart: { useMaxWidth: false }
   }), !process.argv.includes('--svg-text'))
-  for (const slug of ['coffee','review']) {
+  for (const slug of ['coffee','review','advanced']) {
     const doc = readFileSync(new URL('../docs/' + slug + '-views.md', import.meta.url), 'utf8')
     const blocks = [...doc.matchAll(/```mermaid\r?\n([\s\S]*?)```/g)]
     assert.equal(blocks.length, 3)
