@@ -1,6 +1,9 @@
 # Portable procedures • research roadmap
 
-**Status** — Proposed direction. The [planning draft](README.md) remains the baseline. No release number, production runtime or storage provider has been chosen.
+This page records the original research plan. The
+[planning draft audit](baseline.md) describes the starting point.
+For the resulting workflow grammars, execution protocols and conformance
+suites, use the [current index](README.md).
 
 A procedure should be understandable to a business owner and precise enough for two independent implementations to make the same decisions. The first milestone is a validated procedure with typed connections and generated diagrams. It should work with synthetic data, offline, before any provider integration.
 

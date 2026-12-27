@@ -2,8 +2,9 @@
 
 [Issue 9](https://github.com/TechSpokes/sops/issues/9) tests whether two
 independent reducers agree on a bounded profile. Keep the fixture protocol
-language independent. Defer production runtime selection until the storage
-and adapter contracts can be tested under real contention and failures.
+language independent. The [expanded distribution](../docs/expanded.md)
+checks deployed workflows separately. Test storage, adapter and service
+behavior under contention and failure in each runtime.
 
 ## Reproduce
 

@@ -1,123 +1,80 @@
-# SOPs Language (Planning Phase)
+# SOPs • Portable workflows
 
-For executable examples, see the [1.0 workflow grammar](docs/workflow.md)
-and [1.1 decisions, waits, approvals and collections](docs/advanced.md).
-Test an implementation with the [locked offline conformance suite](docs/expanded.md).
+SOPs defines how to describe a workflow in YAML or JSON, bind its operations
+to providers and replay recorded outcomes. This repository contains the
+**draft specification**, JSON Schemas, executable examples and offline
+conformance tools. Applications supply a compatible engine, durable
+storage and provider adapters.
 
-Start with the [research roadmap](docs/roadmap.md), [draft audit](docs/baseline.md) and [typed collections experiment](docs/collections.md). The language remains a planning draft. The checks characterize examples and proposed behavior.
+## Try a workflow
 
-> You know how hard it is to make humans, businesses, machines, and AIs speak all the same language?  
-> SOPs brings that common language to the table — simple, clear, and ready to use, no matter who or what you are.
+Use Node.js 24 and npm from the repository root. Install the locked
+dependencies, run the reference tests and check the generated diagrams.
 
-## Background and Motivation
-
-Defining clear, executable procedures remains challenging across organizations:
-
-* **Humans** write SOPs in free-form text or flowcharts.
-* **Businesses** use multiple siloed tools and formats.
-* **Machines** and **AIs** require strict, unambiguous schemas to automate or reason.
-
-**SOPs** (Standard Operation Procedure standard) bridges these gaps with a simple, YAML-based DSL. Anyone—managers, developers, RPA bots, or LLMs—can read, validate, and execute the same SOPs file.
-
-## OpenAPI Inspiration
-
-SOPs draws on the clarity and tooling ecosystem of OpenAPI:
-
-* **Versioned, namespaced definitions** for reusability and import/extend patterns.
-* **Schema-based validation** of inputs and outputs.
-* **Consistent referencing** via `$ref`-style pointers.
-
-By leveraging these proven patterns, SOPs benefits from existing validators, code generators, and editor support.
-
-## Core Design Decisions
-
-1. **YAML Foundation**
-   Leverage human familiarity and existing tooling; avoid new syntax.
-
-2. **Minimal Concept Base**
-   Every entity extends a `Concept` with only:
-
-    * `id` (machine identifier)
-    * `name` (human label)
-    * `description`
-
-3. **Actor-Centric Model**
-
-    * **Actor** containers define `_actions` (contracts) and optional `_steps` (internal workflows).
-    * Each action declares `_expects`, `_returns`, and either `_call` (external delegation) or `_step` (internal entry).
-
-4. **Reserved Keys with `_` Prefix**
-   All engine/system fields begin with `_` to avoid business-data collisions.
-
-5. **Flowchart-Inspired Step Primitives**
-   Each **Step** uses exactly one of:
-
-    * `_operation`
-    * `_decision`
-    * `_transform`
-    * `_terminate`
-    * `_fork` / `_merge`
-    * `_wait`
-    * `_noop`
-
-## File Structure
-
-Place the base schema at the project root:
-
-```
-base.sops
+```sh
+npm ci --ignore-scripts
+npm test
+node tools/render-review.mjs --check
 ```
 
-Domain-specific files extend this schema:
+These checks use synthetic data. They require no API keys or running service.
+To inspect one file, run this example from the root as an ES module.
+
+```js
+import { readFileSync } from 'node:fs'
+import { readWorkflow } from './tools/workflow.mjs'
+
+const file = 'examples/workflows/repeated-review.yaml'
+const workflow = readWorkflow(readFileSync(file, 'utf8'), file)
+console.log(workflow.start, Object.keys(workflow.steps))
+```
+
+The [reader](tools/workflow.mjs) validates the document structure, control
+flow and availability of step outputs. Resolving the operation catalog,
+checking provider compatibility and running the workflow are separate steps.
+
+## Follow the data
+
+In [repeated review](examples/workflows/repeated-review.yaml), the workflow
+provides one operation, `reviewChecklist`. Two required slots identify
+the reviewer and publisher. The first step reads an array from the input.
 
 ```yaml
-version: 1.0
-namespace: example.my_domain
-extends:
-  - ./base.sops
-
-concepts:
-  # Domain extensions
-
-Actor:
-  # _actions, optional _steps, _default
+review:
+  actor: reviewer
+  call: reviewer
+  input: { from: /input/requirements }
+  map:
+    item: { $ref: https://schemas.example.org/requirement/1 }
+    join: requireAll
+    maxConcurrency: 4
+  success: assemble
+  error: unresolved
 ```
 
-View the foundation here: [base.sops](./base.sops)
+The host may process up to four items concurrently. With `requireAll`,
+the next step receives findings in input order at `/steps/review/output`.
+A declared operation error leads to `unresolved` after issued work settles.
+An uncertain delivery requires reconciliation. Replay reads the recorded
+outcomes without invoking the providers again.
 
-## Example SOPs File
-View a sample SOPs file that defines a simple coffee shop workflow: [coffee-shop.sops](./examples/coffee-shop.sops)
+| Workflow | What to inspect | Compiled example |
+| --- | --- | --- |
+| [Coffee shop](examples/workflows/coffee-shop.yaml) | Calls, payment failure and explicit returns | [1.0.0 plan](examples/plans/coffee-shop.json) |
+| [Repeated review](examples/workflows/repeated-review.yaml) | Typed items, concurrency and ordered assembly | [1.0.0 plan](examples/plans/repeated-review.json) |
+| [Advanced workflow](examples/workflows/advanced.yaml) | Decisions, waits, approvals, loops, parallel calls and aggregation | [1.1.0 plan](examples/plans/advanced.json) and [diagrams](docs/advanced-views.md) |
 
-## SOPs Specifications Draft
+## Choose your next step
 
-This document outlines the initial draft of the SOPs language specification. It is a work in progress and subject to change as we gather feedback and iterate on the design.
-
-See the [SOPs Specifications](./docs/README.md) for detailed definitions and examples at the current stage.
-
-## Roadmap & Next Steps
-
-* **Prototype Workflows**
-  Build real-world examples (e.g., coffee shop, support ticket).
-
-* **Validation & Interpreter**
-  Create a CLI and library to validate and execute SOPs files.
-
-* **Editor Integration**
-  Develop VSCode support with autocomplete and linting.
-
-* **OpenAPI Alignment**
-  Offer converter tools to generate OpenAPI fragments for SOPs actions.
-
-* **Visualization**
-  Build a graphical flowchart renderer from SOPs definitions.
-
-## Join Us
-
-This project is in its early planning phase. We welcome volunteers to help with:
-
-* Schema refinement and edge-case validation
-* Prototype implementation (CLI, interpreter)
-* Editor integration and documentation
-* Community outreach and examples
-
-If you’re interested in shaping the future of a universal process language, please get in touch or open an issue. Let’s make SOPs the common language for people, businesses, and machines!
+- **Author a workflow.** Start with the [1.0 grammar](docs/workflow.md),
+  then use [1.1 control flow](docs/advanced.md) when needed. The original
+  `base.sops` and actor-based `.sops` files are [historical examples](docs/baseline.md).
+- **Build an application.** Read the [package](docs/package.md) and
+  [provider binding](docs/provider-bindings.md) formats. Keep credentials
+  and authorization in the host. Check the [execution profiles](docs/profiles.md)
+  before dispatch.
+- **Implement an engine.** Check [profile requirements](docs/profiles.md)
+  and run the [locked offline distribution](docs/expanded.md). The suite
+  version is independent of the workflow and package schema versions.
+- **Explore the design.** Browse the [documentation index](docs/README.md)
+  for schemas, reference behavior, portability experiments and migration notes.

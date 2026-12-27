@@ -2,7 +2,10 @@
 
 [Original snapshot](https://github.com/TechSpokes/sops/tree/62c14d6) · [Roadmap](roadmap.md) · [Repeated review](collections.md)
 
-The original [base definitions](../base.sops), [guide](README.md) and [coffee shop](../examples/coffee-shop.sops) remain unchanged. The observations below characterize those files. Proposed migrations are review decisions, not accepted syntax.
+This audit covers the original [base definitions](../base.sops),
+[archived guide](https://github.com/TechSpokes/sops/blob/62c14d6bb26c9d366a64f645a7a9c13dc4a300f7/docs/README.md)
+and [coffee shop](../examples/coffee-shop.sops). For the migration that
+followed, see the [versioned workflow examples](workflow.md#migrating-the-examples).
 
 ## Working vocabulary
 

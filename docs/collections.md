@@ -1,5 +1,8 @@
 # Repeated checklist review
 
+For authoring, follow the [versioned workflow](../examples/workflows/repeated-review.yaml)
+and [1.1 collection policies](advanced.md#steps-and-results).
+
 Design experiment for [issue 4](https://github.com/TechSpokes/sops/issues/4). A reviewer checks each fictional packing requirement and returns one finding with zero or more citations. One logical call consumes one item. The map performs the repetition. This fragment uses provisional syntax.
 
 ```yaml
