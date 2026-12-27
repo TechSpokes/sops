@@ -1,7 +1,7 @@
 // Use a trusted checkout of this verifier. Never import code from the candidate.
 import { createHash } from 'node:crypto'
 import { lstatSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { legacyFiles } from './distribution.mjs'
 
@@ -21,7 +21,7 @@ const source = [
 ]
 
 // Only descend through real directories. The manifest never supplies paths.
-function walk(base, visit, prefix = '') {
+function walk(base, visit, prefix = '', directories) {
   const directory = join(base,prefix)
   if (!lstatSync(directory).isDirectory()) throw Error('INVALID_DIRECTORY ' + prefix)
   const names = readdirSync(directory).sort()
@@ -29,7 +29,10 @@ function walk(base, visit, prefix = '') {
   for (const name of names) {
     const path = prefix + name
     const stat = lstatSync(join(base,path))
-    if (stat.isDirectory()) walk(base,visit,path + '/')
+    if (stat.isDirectory()) {
+      if (directories && !directories.has(path)) throw Error('UNEXPECTED_ENTRY ' + path)
+      walk(base,visit,path + '/',directories)
+    }
     else if (stat.isFile() && stat.nlink === 1) visit(path)
     else throw Error('UNSAFE_ENTRY ' + path)
   }
@@ -86,14 +89,26 @@ export async function buildExpanded(directory) {
 }
 
 export function verifyExpanded(directory, trusted) {
-  const actual = new Set()
-  walk(directory, name => actual.add(name))
-  if (!actual.delete('manifest.json')) throw Error('MISSING_ENTRY manifest.json')
-  const raw = readFileSync(join(directory,'manifest.json'))
+  // Normalize a trailing separator before lstat. Authenticate the manifest
+  // before descending into any candidate subtree, including extra directories.
+  directory = resolve(directory)
+  if (!lstatSync(directory).isDirectory()) throw Error('INVALID_DIRECTORY')
+  const file = join(directory,'manifest.json')
+  const stat = lstatSync(file,{ throwIfNoEntry:false })
+  if (!stat) throw Error('MISSING_ENTRY manifest.json')
+  if (!stat.isFile() || stat.nlink !== 1) throw Error('UNSAFE_ENTRY manifest.json')
+  const raw = readFileSync(file)
   if (digest(raw) !== trusted) throw Error('MANIFEST_DRIFT')
   const manifest = JSON.parse(raw)
   if (manifest.format !== format || !manifest.sha256 ||
       !Object.hasOwn(manifest.sha256,'conformance/expanded.json')) throw Error('INVALID_DISTRIBUTION')
+  const directories = new Set()
+  for (const name of Object.keys(manifest.sha256)) {
+    for (const slash of name.matchAll(/\//g)) directories.add(name.slice(0,slash.index))
+  }
+  const actual = new Set()
+  walk(directory, name => actual.add(name), '', directories)
+  actual.delete('manifest.json')
   for (const name of Object.keys(manifest.sha256))
     if (!actual.has(name)) throw Error('MISSING_ENTRY ' + name)
   for (const name of actual)
