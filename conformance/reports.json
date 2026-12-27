@@ -1,0 +1,316 @@
+{
+  "workflows/advanced.yaml": {
+    "diagnostics": [
+      {
+        "status": "runtime",
+        "location": "/steps/refine/loop/done/from",
+        "code": "CHECK_PATH"
+      },
+      {
+        "status": "runtime",
+        "location": "/steps/refine/loop/done/from",
+        "code": "CHECK_SCHEMA"
+      },
+      {
+        "status": "runtime",
+        "location": "/steps/route/decide/from",
+        "code": "CHECK_PATH"
+      },
+      {
+        "status": "runtime",
+        "location": "/steps/route/decide/from",
+        "code": "CHECK_SCHEMA"
+      }
+    ],
+    "warnings": [
+      {
+        "code": "APPROVAL_SUBJECT",
+        "pointer": "/steps/complete/return",
+        "message": "Heuristic: this result was not part of the subject approved at sign."
+      },
+      {
+        "code": "UNCHECKED_COLLECT",
+        "pointer": "/steps/complete/return",
+        "message": "This step uses the collected result of review, but no decision on the way looked for failed members."
+      }
+    ],
+    "endings": [
+      {
+        "step": "complete",
+        "kind": "RETURN",
+        "always": [
+          "review"
+        ],
+        "may": [
+          "refine",
+          "checks"
+        ]
+      },
+      {
+        "step": "unresolved",
+        "kind": "FAIL",
+        "code": "unresolved",
+        "always": [],
+        "may": [
+          "review",
+          "refine",
+          "checks"
+        ]
+      }
+    ]
+  },
+  "workflows/coffee-payment.yaml": {
+    "diagnostics": [],
+    "warnings": [],
+    "endings": [
+      {
+        "step": "complete",
+        "kind": "RETURN",
+        "always": [
+          "validatePayment",
+          "recordOrder"
+        ],
+        "may": []
+      },
+      {
+        "step": "paymentFailed",
+        "kind": "FAIL",
+        "code": "declined",
+        "always": [],
+        "may": []
+      },
+      {
+        "step": "registerFailed",
+        "kind": "FAIL",
+        "code": "unavailable",
+        "always": [
+          "validatePayment"
+        ],
+        "may": [],
+        "mark": "FAIL_AFTER_WRITE"
+      },
+      {
+        "step": "recordOrder",
+        "kind": "FAULT",
+        "always": [
+          "validatePayment"
+        ],
+        "may": [
+          "recordOrder"
+        ],
+        "mark": "FAIL_AFTER_WRITE"
+      },
+      {
+        "step": "validatePayment",
+        "kind": "FAULT",
+        "always": [],
+        "may": [
+          "validatePayment"
+        ],
+        "mark": "FAIL_AFTER_WRITE"
+      }
+    ]
+  },
+  "workflows/coffee-shop.yaml": {
+    "diagnostics": [],
+    "warnings": [],
+    "endings": [
+      {
+        "step": "complete",
+        "kind": "RETURN",
+        "always": [
+          "validatePayment",
+          "recordOrder",
+          "printReceipt",
+          "registerTicket",
+          "prepareBeverage",
+          "brew",
+          "deliver"
+        ],
+        "may": []
+      },
+      {
+        "step": "paymentFailed",
+        "kind": "FAIL",
+        "code": "declined",
+        "always": [],
+        "may": []
+      },
+      {
+        "step": "serviceFailed",
+        "kind": "FAIL",
+        "code": "unavailable",
+        "always": [
+          "validatePayment"
+        ],
+        "may": [
+          "recordOrder",
+          "printReceipt",
+          "registerTicket",
+          "prepareBeverage",
+          "brew"
+        ],
+        "mark": "FAIL_AFTER_WRITE"
+      },
+      {
+        "step": "brew",
+        "kind": "FAULT",
+        "always": [
+          "validatePayment",
+          "recordOrder",
+          "printReceipt",
+          "registerTicket",
+          "prepareBeverage"
+        ],
+        "may": [
+          "brew"
+        ],
+        "mark": "FAIL_AFTER_WRITE"
+      },
+      {
+        "step": "deliver",
+        "kind": "FAULT",
+        "always": [
+          "validatePayment",
+          "recordOrder",
+          "printReceipt",
+          "registerTicket",
+          "prepareBeverage",
+          "brew"
+        ],
+        "may": [
+          "deliver"
+        ],
+        "mark": "FAIL_AFTER_WRITE"
+      },
+      {
+        "step": "prepareBeverage",
+        "kind": "FAULT",
+        "always": [
+          "validatePayment",
+          "recordOrder",
+          "printReceipt",
+          "registerTicket"
+        ],
+        "may": [
+          "prepareBeverage"
+        ],
+        "mark": "FAIL_AFTER_WRITE"
+      },
+      {
+        "step": "printReceipt",
+        "kind": "FAULT",
+        "always": [
+          "validatePayment",
+          "recordOrder"
+        ],
+        "may": [
+          "printReceipt"
+        ],
+        "mark": "FAIL_AFTER_WRITE"
+      },
+      {
+        "step": "recordOrder",
+        "kind": "FAULT",
+        "always": [
+          "validatePayment"
+        ],
+        "may": [
+          "recordOrder"
+        ],
+        "mark": "FAIL_AFTER_WRITE"
+      },
+      {
+        "step": "registerTicket",
+        "kind": "FAULT",
+        "always": [
+          "validatePayment",
+          "recordOrder",
+          "printReceipt"
+        ],
+        "may": [
+          "registerTicket"
+        ],
+        "mark": "FAIL_AFTER_WRITE"
+      },
+      {
+        "step": "validatePayment",
+        "kind": "FAULT",
+        "always": [],
+        "may": [
+          "validatePayment"
+        ],
+        "mark": "FAIL_AFTER_WRITE"
+      }
+    ]
+  },
+  "workflows/repeated-review.yaml": {
+    "diagnostics": [
+      {
+        "status": "runtime",
+        "location": "/steps/assemble/input/object/title/from",
+        "code": "CHECK_SCHEMA"
+      }
+    ],
+    "warnings": [],
+    "endings": [
+      {
+        "step": "complete",
+        "kind": "RETURN",
+        "always": [
+          "review",
+          "assemble"
+        ],
+        "may": []
+      },
+      {
+        "step": "unresolved",
+        "kind": "FAIL",
+        "code": "unresolved",
+        "always": [],
+        "may": [
+          "review"
+        ]
+      }
+    ]
+  },
+  "support/workflow.yaml": {
+    "diagnostics": [],
+    "warnings": [],
+    "endings": [
+      {
+        "step": "refunded",
+        "kind": "RETURN",
+        "always": [
+          "classify",
+          "refund"
+        ],
+        "may": []
+      },
+      {
+        "step": "replied",
+        "kind": "RETURN",
+        "always": [
+          "classify"
+        ],
+        "may": [
+          "answer",
+          "explain"
+        ]
+      },
+      {
+        "step": "unresolved",
+        "kind": "FAIL",
+        "code": "unresolved",
+        "always": [],
+        "may": [
+          "classify",
+          "answer",
+          "refund",
+          "explain"
+        ],
+        "mark": "FAIL_AFTER_WRITE"
+      }
+    ]
+  }
+}

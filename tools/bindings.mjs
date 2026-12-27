@@ -108,7 +108,8 @@ export function checkReads(node, check) {
 
 // What is known on entry to each step, over every path that leads to it.
 // `left` maps each step completed on all of those paths to the edges by which
-// it may have been left. `entered` lists the edges that lead straight here.
+// it may have been left. `seen` does the same for steps completed on any path.
+// `entered` lists the edges that lead straight here.
 export function flow(graph) {
   const { start, steps } = graph ?? {}
   if (!steps || typeof steps !== 'object' || Array.isArray(steps)) problem('INVALID_STEPS', '/steps')
@@ -133,14 +134,16 @@ export function flow(graph) {
   for (const name of reachable) for (const edge of edges.get(name)) reachable.add(edge.target)
   for (const name of names) if (!reachable.has(name)) problem('UNREACHABLE', '/steps/' + name)
 
-  const known = new Map(names.map(name => [name, { entered: [], left: undefined }]))
+  const known = new Map(names.map(name => [name, { entered: [], left: undefined, seen: new Map() }]))
   known.get(start).left = new Map()
   const ready = names.filter(name => incoming.get(name) === 0)
   for (const name of ready) {
-    const { left } = known.get(name)
+    const { left, seen } = known.get(name)
     for (const exit of edges.get(name)) {
       const target = known.get(exit.target)
       target.entered.push({ step: name, exit })
+      for (const [step, exits] of [...seen, [name, [exit]]])
+        target.seen.set(step, new Set([...(target.seen.get(step) ?? []), ...exits]))
       const sent = new Map(left).set(name, new Set([exit]))
       if (target.left) {
         // Keep steps completed on both paths, with the edges of either.

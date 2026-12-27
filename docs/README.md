@@ -14,6 +14,7 @@ with the results available on each incoming edge.
 | How do I read input, transform values and reference earlier outputs? | [Bindings and availability](bindings.md) | [Binding schema](../schemas/binding/1.0.0.schema.json) |
 | How do I branch, wait for a signal, request approval or collect partial results? | [Workflow 1.1](advanced.md) | [Schema](../schemas/workflow/1.1.0.schema.json) and [source](../examples/workflows/advanced.yaml) |
 | How do I read an error, route by a key or react to a provider fault? | [Workflow 1.2](outcomes.md) | [Schema](../schemas/workflow/1.2.0.schema.json) and [source](../examples/support/workflow.yaml) |
+| Which parts of my workflow are weak? | [Checks before the first run](checking.md) | [Reports of the examples](../conformance/reports.json) |
 | Where does a diagram node come from? | [Diagram generation](diagrams.md) | [Advanced views and source links](advanced-views.md) |
 
 Use `schemaVersion` as a string. All workflow versions use explicit
@@ -29,6 +30,7 @@ The outer graph is acyclic. Use a mapped call for array items or a bounded
    binding that reads a value at runtime.
 2. **Compile.** Resolve required slots against the catalog and build a
    [portable plan](plans.md). Keep the source map and plan revision.
+   [Check](checking.md) bindings, warnings and endings.
 3. **Prepare a deployment.** Pin the [package](package.md), including
    its [provider bindings](provider-bindings.md). Changing an implementation
    can change the deployment while leaving the plan revision intact.

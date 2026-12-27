@@ -19,7 +19,7 @@ export function projectPlan(source) {
 }
 
 function project(source, file) {
-  const { doc, graph, fail } = openWorkflow(source, file)
+  const { doc, fail } = openWorkflow(source, file)
   const selects = !['1.0.0','1.1.0'].includes(doc.schemaVersion)
   const nodes = []
   const sourceMap = Object.create(null)
@@ -35,7 +35,7 @@ function project(source, file) {
   }
   const plan = ordered({ schemaVersion: doc.schemaVersion, workflow: doc.id, provides: doc.provides,
     start: doc.start, nodes })
-  return { plan, sourceMap, requires: doc.requires, graph, fail }
+  return { plan, sourceMap, requires: doc.requires, fail }
 }
 
 const ajv = new Ajv({ ownProperties: true })
@@ -55,7 +55,7 @@ export const compilePlan = (source, deps, file) => compile(source, deps, file, f
 // Compile and list every binding that depends on data. A binding that can
 // never succeed is an error since 1.2.0. In frozen versions it is only listed.
 export function compile(source, { catalog, catalogIntegrity, lock, sources }, file, listed = true) {
-  const { plan, sourceMap, requires, graph, fail } = project(source, file)
+  const { plan, sourceMap, requires, fail } = project(source, file)
   const { identities } = resolvePackage(lock, sources)
   validator(lock, sources)
   const operations = new Map()
@@ -90,7 +90,7 @@ export function compile(source, { catalog, catalogIntegrity, lock, sources }, fi
   const valid = ajv.getSchema('https://example.org/sops/plan/' + plan.schemaVersion)
   if (!valid(result)) throw Error(ajv.errorsText(valid.errors))
   const strict = !['1.0.0','1.1.0'].includes(plan.schemaVersion)
-  const diagnostics = strict || listed ? checkBindings(result.plan, graph, { lock, sources }) : []
+  const diagnostics = strict || listed ? checkBindings(result.plan, { lock, sources }).findings : []
   const wrong = strict && diagnostics.find(d => d.status === 'incompatible')
   if (wrong) fail(wrong.code, wrong.location)
   return { bundle:result, diagnostics }

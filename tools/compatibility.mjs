@@ -56,11 +56,12 @@ export function checker(resources) {
       if (!resolved) report(incompatible, at, 'UNLOCKED_SCHEMA')
       return resolved?.schema ?? {}
     }
-    function compare(a, b, at) {
+    // `fields` holds the source location of each field of an object binding.
+    function compare(a, b, at, fields) {
       if (a?.$ref && a.$ref === b?.$ref && identities?.has(a.$ref) && ajv.getSchema(a.$ref) &&
           Object.keys(a).length === 1 && Object.keys(b).length === 1) return
       a = expand(a, at)
-      if (a?.anyOf) return some(a.anyOf, option => compare(option, b, at))
+      if (a?.anyOf) return some(a.anyOf, option => compare(option, b, at, fields))
       b = expand(b, at)
       if (b === true) return
       const from = types(a), to = types(b)
@@ -71,7 +72,8 @@ export function checker(resources) {
         // Empty arrays still overlap even when their possible item types do not.
         if (inside(() => compare(a.items, b.items, at)).length) report(runtime, at, 'CHECK_ITEMS')
       } else if (a?.type === 'object' && a.properties && b?.type === 'object' &&
-          Object.keys(b).every(k => simple.has(k) || ['properties','required'].includes(k))) {
+          Object.keys(b).every(k => simple.has(k) || ['properties','required'].includes(k) ||
+            (k === 'additionalProperties' && typeof b[k] === 'boolean'))) {
         const closed = a.additionalProperties === false
         for (const key of b.required ?? []) {
           if (own(a.properties, key) === undefined) report(closed ? incompatible : runtime, at, 'MISSING_PROPERTY')
@@ -81,9 +83,15 @@ export function checker(resources) {
           const given = own(a.properties, key)
           if (given !== undefined) {
             const optional = !a.required?.includes(key)
-            for (const { status, code } of inside(() => compare(given, wanted, at)))
-              report(optional ? runtime : status, at, code)
+            const field = fields?.get(key)
+            for (const { status, location, code } of inside(() => compare(given, wanted, field?.at ?? at, field?.fields)))
+              report(optional ? runtime : status, location, code)
           } else if (!closed) report(runtime, at, 'CHECK_PROPERTY')
+        }
+        if (b.additionalProperties === false) {
+          if (!closed) report(runtime, at, 'CHECK_PROPERTY')
+          for (const key of Object.keys(a.properties)) if (own(b.properties, key) === undefined)
+            report(a.required?.includes(key) ? incompatible : runtime, at, 'EXTRA_PROPERTY')
         }
       } else if (Object.keys(b).some(k => !simple.has(k)) ||
           (to.length && (!from.length || !from.every(x => to.some(y => fits(x,y)))))) {
@@ -151,7 +159,7 @@ export function checker(resources) {
         shape = { type: 'array' }
       }
       if (kind === 'object') shape = record(Object.fromEntries(node.fields.map(([k,v]) => [k, infer(v, env)])))
-      compare(shape, expected, at)
+      compare(shape, expected, at, fieldsOf(node))
       return shape
     }
     const output = infer(bindingTree(binding, location), source, target)
@@ -172,6 +180,8 @@ export function checker(resources) {
   return check
 }
 
+const fieldsOf = node => node.kind === 'object' ?
+  new Map(node.fields.map(([key, child]) => [key, { at: child.at, fields: fieldsOf(child) }])) : undefined
 const scalar = value => value === null || typeof value !== 'object'
 export const union = schemas => {
   const unique = [...new Map(schemas.map(schema => [JSON.stringify(schema), schema])).values()]

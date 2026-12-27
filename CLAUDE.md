@@ -42,7 +42,8 @@ need no credentials, private registry or running service.
 | `test/` | `node:test` suites |
 
 `tools/workflow.mjs` reads and validates a source document. `tools/plan.mjs`
-compiles it. `tools/advanced.mjs` replays 1.1 plans.
+compiles it. `tools/advanced.mjs` replays a plan of any version. `tools/check.mjs`
+reports weak spots. `tools/support-example.mjs` writes the 1.2 vectors.
 
 ## Do not break
 

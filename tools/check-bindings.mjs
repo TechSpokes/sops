@@ -2,6 +2,7 @@
 import { escape } from './bindings.mjs'
 import { perLock } from './canonical.mjs'
 import { checker, record, union } from './compatibility.mjs'
+import { planGraph } from './step-shape.mjs'
 import { stepTypes } from './step-types.mjs'
 
 const list = items => ({ type: 'array', items })
@@ -10,11 +11,13 @@ const boolean = { type: 'boolean' }
 const string = { type: 'string' }
 
 // The caller has verified the locked bytes. Findings name the authored field. `incompatible` can never succeed,
-// `runtime` depends on the data.
-export function checkBindings(plan, graph, { lock, sources }) {
+// `runtime` depends on the data. `covered` names routes that never take `else`.
+export function checkBindings(plan, { lock, sources }) {
+  const graph = planGraph(plan)
   const check = prepare(lock, { lock, sources })
   const scopes = stepTypes(plan, graph)
   const findings = []
+  const covered = []
   for (const node of plan.nodes) {
     const base = '/steps/' + node.id + '/'
     const { bindings } = graph.steps[node.id]
@@ -57,7 +60,8 @@ export function checkBindings(plan, graph, { lock, sources }) {
         if (!known.includes(key)) report('incompatible', base + 'cases/' + escape(key), 'UNKNOWN_CASE')
       if (!node.else && !known?.every(key => cases.includes(key)))
         report('incompatible', base + 'route', 'INCOMPLETE_ROUTE')
+      if (node.else && known?.every(key => cases.includes(key))) covered.push(node.id)
     } else examine('decide', boolean)
   }
-  return findings
+  return { findings, covered }
 }

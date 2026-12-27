@@ -1,7 +1,8 @@
 import Ajv from 'ajv/dist/2020.js'
 import { readFileSync } from 'node:fs'
 import { isAlias, isMap, isScalar, isSeq, LineCounter, parseDocument } from 'yaml'
-import { analyze, bindingTree, checkReads, escape } from './bindings.mjs'
+import { analyze, bindingTree, checkReads } from './bindings.mjs'
+import { stepShape } from './step-shape.mjs'
 
 const schema = (name, version = '1.0.0') =>
   JSON.parse(readFileSync(new URL('../schemas/' + name + '/' + version + '.schema.json', import.meta.url)))
@@ -54,9 +55,8 @@ export function openWorkflow(source, file = '<input>') {
     fail('INVALID_WORKFLOW', error.instancePath)
   }
   try {
-    const graph = workflowGraph(doc)
-    analyze(graph)
-    return { doc, graph, fail }
+    analyze(workflowGraph(doc))
+    return { doc, fail }
   } catch (error) {
     if (!error.location) throw error
     fail(error.code, error.location)
@@ -69,81 +69,26 @@ export function workflowGraph(doc) {
   for (const [name, step] of Object.entries(doc.steps)) {
     const path = '/steps/' + name + '/'
     const reject = (code, field) => { throw Object.assign(Error(code), { code, location:path + field }) }
-    const bindings = Object.create(null)
-    const exits = []
-    const ports = []
-    function edge(label, produces = false) {
-      exit(label, label, step[label], produces)
-    }
-    // An edge is named by its pointer inside the step.
-    function exit(name, label, target, produces) {
-      if (!Object.hasOwn(doc.steps, target)) reject('UNKNOWN_TARGET', name)
-      exits.push({ edge: name, label, target, produces })
-    }
-    function call(body, prefix = '') {
-      if (!Object.hasOwn(doc.requires, body.call)) reject('UNKNOWN_SLOT', prefix + 'call')
-      ports.push(body.call)
-      bindings[prefix + 'input'] = body.input
-    }
-    function local(binding, field, roots) {
+    const { bindings, locals, exits, terminal } = stepShape(step)
+    const calls = step.parallel ? Object.keys(step.parallel).sort().map(key => [step.parallel[key], 'parallel/' + key + '/call']) :
+      step.call ? [[step, 'call']] : []
+    for (const [{ call }, field] of calls) if (!Object.hasOwn(doc.requires, call)) reject('UNKNOWN_SLOT', field)
+    for (const { field, binding, roots } of locals) {
       checkReads(bindingTree(binding, path + field), ([root], location) => {
         if (!roots.includes(root)) throw Object.assign(Error('OUT_OF_SCOPE'), { code:'OUT_OF_SCOPE', location })
       })
     }
-    let label
-    if (step.call || step.parallel) {
-      if (step.parallel) {
-        label = 'parallel ' + step.join
-        for (const key of Object.keys(step.parallel).sort()) call(step.parallel[key], 'parallel/' + key + '/')
-      } else {
-        call(step)
-        label = step.call
-        if (step.loop) {
-          label += ' loop up to ' + step.loop.maxIterations
-          local(step.loop.done, 'loop/done', ['state','index'])
-          edge('exhausted', true)
-        }
-      }
-      edge('success', true)
-      edge('error')
-      if (step.fault) edge('fault')
-    } else if (step.decide) {
-      label = 'decide'
-      bindings.decide = step.decide
-      edge('then')
-      edge('else')
-    } else if (step.route) {
-      label = 'route'
-      bindings.route = step.route
-      for (const key of Object.keys(step.cases).sort())
-        exit('cases/' + escape(key), 'case ' + key, step.cases[key], false)
-      if (step.else) edge('else')
-    } else if (step.wait) {
-      label = 'wait'
-      bindings['wait/correlation'] = step.wait.correlation
-      edge('received', true)
-      edge('timeout')
-    } else if (step.approval) {
-      label = 'approval'
-      bindings['approval/subject'] = step.approval.subject
-      edge('approved', true)
-      edge('rejected')
-      edge('timeout')
-    } else if (step.aggregate) {
-      bindings.input = step.input
-      label = 'flattenOne'
-      if (step.aggregate !== 'flattenOne') {
-        label = 'reduce'
-        bindings['aggregate/seed'] = step.aggregate.seed
-        local(step.aggregate.combine, 'aggregate/combine', ['state','item','index'])
-      }
-      edge('success', true)
-    } else {
-      if (step.fail && !Object.hasOwn(doc.provides.errors, step.fail)) reject('UNKNOWN_ERROR', 'fail')
-      label = step.fail ? 'fail' : 'return'
-      bindings[step.fail ? 'payload' : 'return'] = step.return ?? step.payload
-    }
-    steps[name] = { label, actor:step.actor ?? 'workflow', map:step.map, ports, bindings, exits, terminal: !exits.length }
+    for (const { edge, target } of exits) if (!Object.hasOwn(doc.steps, target)) reject('UNKNOWN_TARGET', edge)
+    if (step.fail && !Object.hasOwn(doc.provides.errors, step.fail)) reject('UNKNOWN_ERROR', 'fail')
+    steps[name] = { label:label(step), actor:step.actor ?? 'workflow', map:step.map,
+      ports:calls.map(([{ call }]) => call), bindings, exits, terminal }
   }
   return { start:doc.start, steps, outcomes:!['1.0.0','1.1.0'].includes(doc.schemaVersion) }
+}
+
+function label(step) {
+  if (step.parallel) return 'parallel ' + step.join
+  if (step.call) return step.call + (step.loop ? ' loop up to ' + step.loop.maxIterations : '')
+  if (step.aggregate) return step.aggregate === 'flattenOne' ? 'flattenOne' : 'reduce'
+  return ['decide','route','wait','approval','fail','return'].find(form => step[form])
 }
