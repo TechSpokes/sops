@@ -37,7 +37,8 @@ The outer graph is acyclic. Use a mapped call for array items or a bounded
    still use 1.0.0. Verify grants and provider compatibility before dispatch.
 5. **Execute and recover.** Use the [checkpoint protocol](execution.md)
    and [execution history](history.md). Commit a claim before dispatch.
-   Preserve occurrence identity across retries. Resume with the pinned plan
+   Preserve occurrence identity across retries. Use a [trace](trace.md) to
+   see which path a run took and which values decided it. Resume with the pinned plan
    and deployment. The host supplies authenticated signals and receipts.
 
 Choose a runtime and storage adapter appropriate for your deployment.

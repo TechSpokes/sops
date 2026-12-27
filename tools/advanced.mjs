@@ -49,8 +49,13 @@ function signalEdge(request, signal) {
   return signal.kind
 }
 
+// The portable form of a transition holds one digest over all reads.
+export const recordedTransition = ({ step, itemPath, edge, reads }) =>
+  ({ step, itemPath, edge, reads:digest(reads.map(r => [r.pointer,r.digest])) })
+
+// Every 1.0.0 form is also a 1.1.0 form with the same meaning.
 export function advancedReplay({ plan, revision }, sources) {
-  if (plan.schemaVersion !== '1.1.0' || digest(plan) !== revision) throw Error('WRONG_PLAN')
+  if (!['1.0.0','1.1.0'].includes(plan.schemaVersion) || digest(plan) !== revision) throw Error('WRONG_PLAN')
   plan = structuredClone(plan)
   const schemas = new Ajv({ ownProperties:true }).addKeyword('$anchor')
   for (const resource of resolve(plan.lock, sources).values()) schemas.addSchema(resource)
@@ -60,7 +65,9 @@ export function advancedReplay({ plan, revision }, sources) {
   }
   const nodes = new Map(plan.nodes.map(n => [n.id,n]))
 
-  return function replay(history, admission, payloads) {
+  // `observe` receives each edge the workflow takes, in order. The second
+  // argument tells a recorder that it may still append this transition.
+  return function replay(history, admission, payloads, observe = () => {}) {
     if (history.revision !== revision) throw Error('WRONG_PLAN')
     const state = replayHistory(history, admission, plan)
     function load(key) {
@@ -70,9 +77,26 @@ export function advancedReplay({ plan, revision }, sources) {
     }
     const input = checked(plan.provides.input, load(history.input))
     const steps = Object.create(null)
-    const bind = b => readBinding(b, { input, steps })
+    let reads = []
+    const onRead = (pointer, value) => reads.push({ pointer, value })
+    const bind = b => readBinding(b, { input, steps }, undefined, onRead)
     let cursor = 0
     const peek = () => history.events[cursor]
+    // Recording may start and stop anywhere, but it has no gaps.
+    let recording = 'none'
+    function leave(step, itemPath, edge) {
+      const entry = { step, itemPath, edge, reads:reads.map(r => ({ ...r, digest:digest(r.value) })) }
+      reads = []
+      const event = peek()
+      if (event?.kind === 'transition') {
+        const { sequence, kind, ...recorded } = event
+        if (recording === 'ended' || !isDeepStrictEqual(recorded,recordedTransition(entry)))
+          throw Error('TRANSITION_MISMATCH')
+        recording = 'active'
+        cursor++
+      } else if (event && recording === 'active') recording = 'ended'
+      observe(entry, !event && recording !== 'ended')
+    }
     const cancelled = () => ({ status:state.terminal ? 'cancelled' : 'cancelling', ready:[] })
     const seen = new Set()
 
@@ -105,6 +129,7 @@ export function advancedReplay({ plan, revision }, sources) {
         // of late confirmations, without authorizing another workflow step.
         if (cancelling && (!event || !active)) return cancelled()
         if (!remaining || (failure && !active)) break
+        if (event?.kind === 'transition') throw Error('TRANSITION_MISMATCH')
         if (!event) {
           const ready = []
           const outstanding = []
@@ -202,17 +227,21 @@ export function advancedReplay({ plan, revision }, sources) {
       if (node.loop) {
         let state = checked(node.operation.input,value,'INVALID_BINDING_RESULT')
         for (let index=0; ; index++) {
-          if (boolean(readBinding(node.loop.done,{state,index}))) return { edge:'success', output:state }
-          if (index === node.loop.maxIterations) return { edge:'exhausted', output:state }
-          const result = batch(node,[call(state,[index])])
-          if (result.edge !== 'success') return result
+          const itemPath = [index]
+          if (boolean(readBinding(node.loop.done,{state,index},undefined,onRead)))
+            return { edge:'success', output:state, itemPath }
+          if (index === node.loop.maxIterations) return { edge:'exhausted', output:state, itemPath }
+          leave(node.id,itemPath,'repeat')
+          const result = batch(node,[call(state,itemPath)])
+          if (result.edge !== 'success') return { ...result, itemPath }
           state = result.output
         }
       }
       return batch(node,[call(value,[])])
     }
 
-    function finish(kind, value) {
+    function finish(step, itemPath, kind, value) {
+      leave(step,itemPath,kind)
       if (peek() && (peek().kind !== kind || !isDeepStrictEqual(load(peek().payload),value)))
         throw Error('WRONG_TERMINAL')
       return { status:kind, value, ready:[] }
@@ -227,19 +256,21 @@ export function advancedReplay({ plan, revision }, sources) {
       if (!node) throw Error('UNKNOWN_TARGET')
       let result
       try {
-        if (node.return) return finish('returned',checked(plan.provides.output, bind(node.return),'INVALID_BINDING_RESULT'))
-        if (node.fail) return finish('terminated',{ code:node.fail,
+        if (node.return) return finish(id,[],'returned',checked(plan.provides.output, bind(node.return),'INVALID_BINDING_RESULT'))
+        if (node.fail) return finish(id,[],'terminated',{ code:node.fail,
           value:checked(plan.provides.errors[node.fail],bind(node.payload),'INVALID_BINDING_RESULT') })
         result = evaluate(node)
       } catch (error) {
         // A bad downstream binding cannot erase an already verified receipt.
         const code = error.code ?? error.message
         if (!evaluationErrors.has(code)) throw error
-        return finish('terminated',{ fault:'evaluation', step:id, code })
+        return finish(id,[],'terminated',{ fault:'evaluation', step:id, code })
       }
       if (result.status) return structuredClone(result)
-      if (result.fault) return finish('terminated',result)
+      const { itemPath = [] } = result
+      if (result.fault) return finish(id,itemPath,'terminated',{ fault:result.fault, code:result.code })
       if (result.output !== undefined) steps[id] = { output:result.output }
+      leave(id,itemPath,result.edge)
       id = node[result.edge]
     }
     throw Error('MISSING_EDGE')

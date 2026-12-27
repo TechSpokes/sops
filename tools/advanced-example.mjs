@@ -4,6 +4,7 @@ import { compilePlan, digest } from './plan.mjs'
 import { planExample } from './plan-example.mjs'
 import { advancedReplay, checkSignal } from './advanced.mjs'
 import { appendReceipt } from './history.mjs'
+import { pendingTransitions, renderTrace, trace } from './trace.mjs'
 
 export const source = readFileSync(new URL('../examples/workflows/advanced.yaml',import.meta.url),'utf8')
   .replaceAll('\r\n','\n')
@@ -18,7 +19,7 @@ function prepare(compiled) {
 }
 
 // Synthetic host. These IDs and payload bytes are local to the example.
-export function fixture(input, compiled = bundle, deployment = digest('example deployment')) {
+export function fixture(input, compiled = bundle, deployment = digest('example deployment'), record = false) {
   const fold = prepare(compiled)
   const payloads = new Map()
   function store(value) {
@@ -29,10 +30,13 @@ export function fixture(input, compiled = bundle, deployment = digest('example d
   }
   const admission = { execution:'example', revision:compiled.revision,
     input:store(input), deployment }
-  const history = { schemaVersion:'1.0.0', ...admission, events:[] }
+  const history = { schemaVersion:record ? '1.1.0' : '1.0.0', ...admission, events:[] }
   const read = () => fold(history,admission,payloads)
+  // One commit holds the transitions since the last event and the next event.
   function append(event) {
-    const proposed = { ...history, events:[...history.events,{ ...event, sequence:history.events.length + 1 }] }
+    const batch = [...(record ? pendingTransitions(fold,history,admission,payloads) : []), event]
+    const proposed = { ...history, events:[...history.events,
+      ...batch.map((e,i) => ({ ...e, sequence:history.events.length + 1 + i }))] }
     fold(proposed,admission,payloads)
     history.events = proposed.events
   }
@@ -60,7 +64,20 @@ export function fixture(input, compiled = bundle, deployment = digest('example d
     if (status !== 'cancelled') append({ kind:status, payload:store(value) })
     return { history, expected:read(), payloads:Object.fromEntries([...payloads].map(([k,b]) => [k,b.toString()])) }
   }
-  return { history, admission, payloads, store, read, append, claim, settle, signal, finish }
+  return { fold, history, admission, payloads, store, read, append, claim, settle, signal, finish }
+}
+
+// Complete runs of the 1.0 coffee shop. The key is the number of steps that succeed.
+export function coffee(successes, record = false) {
+  const source = readFileSync(new URL('../examples/workflows/coffee-shop.yaml',import.meta.url),'utf8')
+  const f = fixture({ order:'A' },compilePlan(source,deps),undefined,record)
+  for (let i = 0; f.read().status === 'pending'; i++) {
+    const [request] = f.read().ready
+    const output = request.step === 'recordOrder' ? { receipt:'R1' } : {}
+    if (i < successes) f.settle(f.claim(request),output)
+    else f.settle(f.claim(request),{},{ classification:'declared', code:Object.keys(request.operation.errors)[0] })
+  }
+  return f
 }
 
 export const reply = { kind:'reply', source:'https://example.org/events', type:'review.ready',
@@ -102,8 +119,34 @@ export function vectors(deployment) {
     cancelled:cancelled.finish(), stopped:stopped.finish() }
 }
 
+// Expected traces for released histories and for coffee runs with recorded edges.
+export function traceVectors() {
+  const released = JSON.parse(readFileSync(new URL('../conformance/advanced.json',import.meta.url)))
+  const entry = (fold,{ history, payloads }) => {
+    const { events, ...admission } = history
+    const bytes = new Map(Object.entries(payloads).map(([k,v]) => [k,Buffer.from(v)]))
+    const entries = trace(fold,history,admission,bytes)
+    return { entries, text:renderTrace(entries) }
+  }
+  const advanced = Object.fromEntries(Object.entries(released).map(([name,run]) => [name,entry(replay,run)]))
+  const recorded = Object.fromEntries([['declined',0],['receiptFailed',2],['complete',7]].map(([name,count]) => {
+    const f = coffee(count,true)
+    const run = f.finish()
+    return [name,{ ...run, trace:entry(f.fold,run) }]
+  }))
+  // Apply each change to the recorded `receiptFailed` run. Index counts from zero.
+  const rejections = [
+    { id:'altered-edge', index:2, set:{ edge:'error' }, error:'TRANSITION_MISMATCH' },
+    { id:'altered-reads', index:2, set:{ reads:digest('other') }, error:'TRANSITION_MISMATCH' },
+    { id:'altered-step', index:2, set:{ step:'recordOrder' }, error:'TRANSITION_MISMATCH' },
+    { id:'missing-between-two', index:5, remove:true, error:'TRANSITION_MISMATCH' }
+  ]
+  return { advanced, recorded, rejections }
+}
+
 if (import.meta.main) {
   const save = (path, data) => writeFileSync(new URL('../' + path,import.meta.url), JSON.stringify(data,null,2) + '\n')
   save('examples/plans/advanced.json',bundle)
   save('conformance/advanced.json',vectors())
+  save('conformance/traces.json',traceVectors())
 }

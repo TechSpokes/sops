@@ -27,6 +27,11 @@ host records claims atomically with pending work before external dispatch.
 | returned or terminated | Record final result or failure digest after all effects settle |
 | cancelled | Close only after cancellation and reconciliation |
 
+[History 1.1.0](../schemas/history/1.1.0.schema.json) adds one optional event,
+`transition`, which records an edge the workflow took. It settles no effect.
+See [explaining a run](trace.md). Histories at 1.0.0 stay valid and are read
+by the same tools.
+
 Only a declared failure with a matching contract code and validated payload
 may follow an authored business error edge. Refusal, invalid output, transient
 and permanent faults describe provider or host outcomes. A transient label

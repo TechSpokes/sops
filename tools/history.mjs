@@ -5,13 +5,13 @@ import Ajv from 'ajv/dist/2020.js'
 import { readFileSync } from 'node:fs'
 import { isDeepStrictEqual } from 'node:util'
 
-const schema = JSON.parse(readFileSync(new URL('../schemas/history/1.0.0.schema.json', import.meta.url)))
-const deliverySchema = JSON.parse(readFileSync(new URL('../schemas/execution/1.0.0.schema.json', import.meta.url)))
-const valid = new Ajv({ ownProperties: true }).addSchema(deliverySchema).compile(schema)
+const schema = path => JSON.parse(readFileSync(new URL('../schemas/' + path + '.schema.json', import.meta.url)))
+const ajv = new Ajv({ ownProperties: true }).addSchema(schema('execution/1.0.0'))
+const formats = new Map(['1.0.0','1.1.0'].map(version => [version, ajv.compile(schema('history/' + version))]))
 
 // Fold committed observations only. An unresolved claim grants no dispatch rights.
 export function replayHistory(history, admission, plan) {
-  if (!valid(history)) throw Error('INVALID_HISTORY')
+  if (!formats.get(history?.schemaVersion)?.(history)) throw Error('INVALID_HISTORY')
   for (const key of ['execution','revision','deployment','input']) {
     if (history[key] !== admission[key]) throw Error('ADMISSION_MISMATCH ' + key)
   }
@@ -38,6 +38,12 @@ export function replayHistory(history, admission, plan) {
   for (const [index, event] of history.events.entries()) {
     if (event.sequence !== index + 1) throw Error('OUT_OF_ORDER')
     if (terminal) throw Error('AFTER_TERMINAL')
+    // The workflow fold recomputes transitions. They settle no delivery, and
+    // no edge is taken once cancellation stops the workflow.
+    if (event.kind === 'transition') {
+      if (cancelled) throw Error('CANCELLED')
+      continue
+    }
     if (event.kind === 'cancelRequested') {
       if (cancelled) throw Error('DUPLICATE_CANCEL')
       cancelled = true

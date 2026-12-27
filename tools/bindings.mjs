@@ -66,12 +66,18 @@ export function bindingTree(binding, location = '/binding') {
   return build(binding, location)
 }
 
-export function readBinding(binding, context, location = '/binding') {
+// Reports each value read from the caller's own scope. Reads inside a project
+// body follow from the reported source and captures.
+export function readBinding(binding, context, location = '/binding', onRead = () => {}) {
   function evaluate(node, scope) {
     const run = child => evaluate(child, scope)
     const fields = () => Object.fromEntries(node.fields.map(([k,v]) => [k, run(v)]))
     switch (node.kind) {
-      case 'from': return read(node.value, scope, node.at)
+      case 'from': {
+        const value = read(node.value, scope, node.at)
+        if (scope === context) onRead(node.value, value)
+        return value
+      }
       case 'value': return structuredClone(node.value)
       case 'array': return node.entries.map(run)
       case 'object': return fields()
