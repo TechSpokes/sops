@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/sops/provider-bindings/1.1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "bindings"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.1.0"
+    },
+    "bindings": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/provider"
+          },
+          {
+            "$ref": "#/$defs/workflow"
+          }
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "provider": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "slot",
+        "adapter",
+        "implementation",
+        "operation",
+        "configuration"
+      ],
+      "properties": {
+        "slot": {
+          "$ref": "https://example.org/sops/provider-bindings/1.0.0#/$defs/binding/properties/slot"
+        },
+        "adapter": {
+          "$ref": "https://example.org/sops/provider-bindings/1.0.0#/$defs/binding/properties/adapter"
+        },
+        "implementation": {
+          "$ref": "https://example.org/sops/provider-bindings/1.0.0#/$defs/binding/properties/implementation"
+        },
+        "operation": {
+          "$ref": "https://example.org/sops/composition/1.1.0#/$defs/port"
+        },
+        "configuration": {
+          "$ref": "https://example.org/sops/provider-bindings/1.0.0#/$defs/binding/properties/configuration"
+        },
+        "credentialRef": {
+          "$ref": "https://example.org/sops/provider-bindings/1.0.0#/$defs/binding/properties/credentialRef"
+        },
+        "resources": {
+          "$ref": "https://example.org/sops/provider-bindings/1.0.0#/$defs/binding/properties/resources"
+        },
+        "retry": {
+          "$ref": "#/$defs/retry"
+        }
+      }
+    },
+    "retry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "maxAttempts",
+        "backoff",
+        "deadlineMs"
+      ],
+      "properties": {
+        "maxAttempts": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "backoff": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "initialMs",
+            "factor",
+            "maxMs"
+          ],
+          "properties": {
+            "initialMs": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "factor": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10
+            },
+            "maxMs": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          }
+        },
+        "deadlineMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      }
+    },
+    "workflow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "slot",
+        "operation",
+        "workflow"
+      ],
+      "properties": {
+        "slot": {
+          "$ref": "https://example.org/sops/provider-bindings/1.0.0#/$defs/binding/properties/slot"
+        },
+        "operation": {
+          "$ref": "https://example.org/sops/composition/1.1.0#/$defs/service"
+        },
+        "workflow": {
+          "$ref": "https://example.org/sops/provider-bindings/1.0.0#/$defs/binding/properties/implementation"
+        }
+      }
+    }
+  }
+}

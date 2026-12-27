@@ -9,13 +9,14 @@ import { resolve } from './offline-resources.mjs'
 import { replayHistory } from './history.mjs'
 import { digest } from './plan.mjs'
 import { perLock } from './canonical.mjs'
+import { evaluateCheck, verifyCheck } from './checks.mjs'
 
 const hash = bytes => 'sha256-' + createHash('sha256').update(bytes).digest('hex')
 const signalValid = new Ajv({ ownProperties:true }).compile(
   JSON.parse(readFileSync(new URL('../schemas/signal/1.0.0.schema.json', import.meta.url))))
 const nonempty = s => typeof s === 'string' && s.length > 0
 const evaluationErrors = new Set(['MISSING_VALUE','EXPECTED_BOOLEAN','EXPECTED_STRING','EXPECTED_ARRAY','EXPECTED_LIST',
-  'EXPECTED_LISTS','INVALID_STATE','INVALID_CORRELATION','INVALID_BINDING_RESULT'])
+  'EXPECTED_LISTS','INVALID_STATE','INVALID_CORRELATION','INVALID_BUSINESS_KEY','INVALID_BINDING_RESULT'])
 function boolean(value) {
   if (typeof value !== 'boolean') throw Error('EXPECTED_BOOLEAN')
   return value
@@ -55,10 +56,23 @@ export const recordedTransition = ({ step, itemPath, edge, reads }) =>
   ({ step, itemPath, edge, reads:digest(reads.map(r => [r.pointer,r.digest])) })
 
 const prepare = perLock(documents => {
-  const schemas = new Ajv({ ownProperties:true }).addKeyword('$anchor')
+  const schemas = new Ajv({ ownProperties:true, allowUnionTypes:true }).addKeyword('$anchor')
   for (const resource of documents.values()) schemas.addSchema(resource)
   return schemas
 })
+
+// Check a value against a locked schema, by the reference used in a contract.
+export function payloadValidator(lock, sources) {
+  const schemas = prepare(lock,resolve(lock,sources))
+  return ({ $ref }, value) => schemas.validate($ref,value)
+}
+
+// The authored key of one business action. It stays the same in every run.
+function businessKey({ businessKey:pointer }, input) {
+  const key = readBinding({ from:pointer },input)
+  if (!nonempty(key)) throw Error('INVALID_BUSINESS_KEY')
+  return key
+}
 
 // Every form keeps the meaning it had in the version that introduced it.
 // Only the choice between several join failures differs, see `positional`.
@@ -71,6 +85,8 @@ export function advancedReplay({ plan, revision }, sources) {
     return value
   }
   const nodes = new Map(plan.nodes.map(n => [n.id,n]))
+  for (const node of plan.nodes) for (const { operation } of node.parallel ? Object.values(node.parallel) : [node])
+    if (operation?.effects === 'pure') verifyCheck(operation,plan.lock)
   const positional = !['1.0.0','1.1.0'].includes(plan.schemaVersion)
 
   // `observe` receives each edge the workflow takes, in order. The second
@@ -120,11 +136,19 @@ export function advancedReplay({ plan, revision }, sources) {
         const { itemPath, operation } = member
         if (operation) checked(operation.input, member.input, 'INVALID_BINDING_RESULT')
         const effect = digest([history.execution, revision, node.id, itemPath])
-        rows.set(effect, { request:{ ...member, effect, step:node.id }, ordinal:rows.size, phase:'pending',
-          slot:{ kind:'notStarted' } })
+        const key = operation?.businessKey && { businessKey:businessKey(operation,member.input) }
+        // A pure operation is done at once. It is never claimed or delivered.
+        const pure = operation?.effects === 'pure'
+        rows.set(effect, { request:{ ...member, ...key, effect, step:node.id }, ordinal:rows.size,
+          phase:pure ? 'done' : 'pending', slot:pure ?
+            { kind:'success', value:checked(operation.output,evaluateCheck(operation,member.input)) } : { kind:'notStarted' } })
       }
       const ordered = [...rows.values()]
-      let next = 0
+      const open = from => {
+        while (from < ordered.length && ordered[from].phase !== 'pending') from++
+        return from
+      }
+      let next = open(0)
       let active = 0
       // A failure stops the join at a position. Members before it still
       // finish, so the lowest failure is found in every completion order.
@@ -161,8 +185,8 @@ export function advancedReplay({ plan, revision }, sources) {
         if (event.kind === 'claimed') {
           if (row.ordinal >= stoppedAt || active >= limit || row.phase !== 'pending' ||
               ordered[next] !== row) throw Error('INVALID_CLAIM')
-          do { next++ } while (next < ordered.length && ordered[next].phase !== 'pending')
           row.phase = 'claimed'
+          next = open(next)
           active++
           continue
         }
@@ -192,6 +216,11 @@ export function advancedReplay({ plan, revision }, sources) {
           }
         } else if (operation) {
           checked(operation.output, value)
+          if (event.evidence) {
+            const { reconcile } = row.request
+            const report = reconcile && checked(reconcile.output,load(event.evidence),'INVALID_EVIDENCE')
+            if (report?.status !== 'completed' || !isDeepStrictEqual(report.output,value)) throw Error('INVALID_EVIDENCE')
+          }
           row.slot = { kind:'success', value }
         } else {
           const edge = signalEdge(row.request, value)
@@ -232,8 +261,8 @@ export function advancedReplay({ plan, revision }, sources) {
       }
       if (node.parallel) {
         const members = Object.keys(node.parallel).sort().map((branch,i) => {
-          const { input, operation, slot } = node.parallel[branch]
-          return { branch, itemPath:[i], operation, slot, input:bind(input) }
+          const { input, ...call } = node.parallel[branch]
+          return { branch, itemPath:[i], ...call, input:bind(input) }
         })
         return batch(node,members,node)
       }
@@ -245,7 +274,8 @@ export function advancedReplay({ plan, revision }, sources) {
             value => schemas.validate(a.state.$ref,value))
         return { edge:'success', output, value:output }
       }
-      const call = (input,itemPath) => ({ input, itemPath, slot:node.slot, operation:node.operation })
+      const { slot, operation, reconcile } = node
+      const call = (input,itemPath) => ({ input, itemPath, slot, operation, ...(reconcile && { reconcile }) })
       if (node.map) {
         if (!Array.isArray(value)) throw Error('EXPECTED_ARRAY')
         return batch(node,value.map((item,i) => call(item,[i])),node.map)

@@ -2,7 +2,7 @@
 import { escape } from './bindings.mjs'
 import { perLock } from './canonical.mjs'
 import { checker, record, union } from './compatibility.mjs'
-import { planGraph } from './step-shape.mjs'
+import { operations as calls, planGraph } from './step-shape.mjs'
 import { stepTypes } from './step-types.mjs'
 
 const list = items => ({ type: 'array', items })
@@ -18,6 +18,9 @@ export function checkBindings(plan, { lock, sources }) {
   const scopes = stepTypes(plan, graph)
   const findings = []
   const covered = []
+  const slots = new Map(plan.nodes.flatMap(node => node.parallel ? Object.values(node.parallel) : node.slot ? [node] : [])
+    .map(call => [call.slot, call]))
+  for (const [slot, call] of slots) findings.push(...checkWrite(check, slot, call))
   for (const node of plan.nodes) {
     const base = '/steps/' + node.id + '/'
     const { bindings } = graph.steps[node.id]
@@ -29,6 +32,9 @@ export function checkBindings(plan, { lock, sources }) {
       return output
     }
     const { operation, loop, aggregate } = node
+    // The error edge can be left out only if it can never be taken.
+    if (calls(node).some(op => Object.keys(op.errors).length) && !node.error && (node.map ?? node).join !== 'collect')
+      report('incompatible', '/steps/' + node.id, 'MISSING_ERROR_EDGE')
     if (node.parallel) {
       for (const [name, member] of Object.entries(node.parallel))
         examine('parallel/' + name + '/input', member.operation.input)
@@ -64,4 +70,16 @@ export function checkBindings(plan, { lock, sources }) {
     } else examine('decide', boolean)
   }
   return { findings, covered }
+}
+
+// A write names its business key and the operation that reports its status.
+// Both follow from the contract, so report them once at the slot.
+function checkWrite(check, slot, { operation, reconcile }) {
+  const at = '/requires/' + slot
+  const { businessKey } = operation
+  if (!businessKey) return []
+  const found = (code, { status }) => status === 'proven' ? [] :
+    [{ status, location: at, code: (status === 'runtime' ? 'CHECK_' : 'INVALID_') + code }]
+  return [...found('BUSINESS_KEY', check({ from: businessKey }, operation.input, string)),
+    ...(reconcile ? found('RECONCILE', check({ object: { key: { from: businessKey } } }, operation.input, reconcile.input)) : [])]
 }

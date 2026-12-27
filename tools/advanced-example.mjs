@@ -4,7 +4,7 @@ import { compilePlan, digest } from './plan.mjs'
 import { planExample } from './plan-example.mjs'
 import { advancedReplay, checkSignal } from './advanced.mjs'
 import { readWorkflow } from './workflow.mjs'
-import { appendReceipt } from './history.mjs'
+import { appendReceipt, childExecution } from './history.mjs'
 import { pendingTransitions, renderTrace, trace } from './trace.mjs'
 
 export const source = readFileSync(new URL('../examples/workflows/advanced.yaml',import.meta.url),'utf8')
@@ -19,9 +19,9 @@ function prepare(compiled, sources) {
   return folds.get(compiled)
 }
 
-// Synthetic host. These IDs and payload bytes are local to the example.
+// Synthetic host. `children` names the slots bound to workflows. These IDs and payload bytes are local to the example.
 export function fixture(input, compiled = bundle, deployment = digest('example deployment'),
-  { record = false, sources = deps.sources } = {}) {
+  { record = false, sources = deps.sources, execution = 'example', parent, children } = {}) {
   const fold = prepare(compiled,sources)
   const payloads = new Map()
   function store(value) {
@@ -30,9 +30,9 @@ export function fixture(input, compiled = bundle, deployment = digest('example d
     payloads.set(key,bytes)
     return key
   }
-  const admission = { execution:'example', revision:compiled.revision,
-    input:store(input), deployment }
-  const history = { schemaVersion:record ? '1.1.0' : '1.0.0', ...admission, events:[] }
+  const admission = { execution, revision:compiled.revision, input:store(input), deployment,
+    ...(parent && { parent }) }
+  const history = { schemaVersion:record || parent || children ? '1.1.0' : '1.0.0', ...admission, events:[] }
   const read = () => fold(history,admission,payloads)
   // One commit holds the transitions since the last event and the next event.
   // Cancellation is committed alone, because it may overtake a computed edge.
@@ -46,13 +46,15 @@ export function fixture(input, compiled = bundle, deployment = digest('example d
   }
   function claim(request = read().ready[0], attempt = 1) {
     const { step, itemPath, effect } = request
+    const child = children?.has(request.slot) && { schemaVersion:'1.1.0', child:childExecution(effect) }
     const delivery = { schemaVersion:'1.0.0', execution:admission.execution, revision:admission.revision,
-      step, itemPath, effect, attempt, delivery:'d' + history.events.length }
+      step, itemPath, effect, attempt, delivery:'d' + history.events.length, ...child }
     append({ kind:'claimed', delivery })
     return delivery
   }
-  function settle(delivery, value, failure) {
-    const receipt = { delivery, payload:store(value), kind:failure ? 'failed' : 'succeeded', ...failure }
+  function settle(delivery, value, failure, evidence) {
+    const receipt = { delivery, payload:store(value), kind:failure ? 'failed' : 'succeeded', ...failure,
+      ...(evidence && { evidence:store(evidence) }) }
     const result = appendReceipt(history,admission,receipt,compiled.plan)
     if (result.changed) append(receipt)
     return result.changed
@@ -65,7 +67,7 @@ export function fixture(input, compiled = bundle, deployment = digest('example d
   }
   function finish() {
     const { status, value } = read()
-    if (status !== 'cancelled') append({ kind:status, payload:store(value) })
+    if (status !== 'cancelled' && history.events.at(-1)?.kind !== status) append({ kind:status, payload:store(value) })
     return { history, expected:read(), payloads:Object.fromEntries([...payloads].map(([k,b]) => [k,b.toString()])) }
   }
   return { fold, history, admission, payloads, store, read, append, claim, settle, signal, finish }

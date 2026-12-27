@@ -1,0 +1,82 @@
+[
+  {
+    "contract": "https://example.org/sops/contracts/checks/1",
+    "operation": "integerAtLeast",
+    "input": {
+      "$ref": "https://example.org/sops/checks/1.0.0/integers"
+    },
+    "output": {
+      "$ref": "https://example.org/sops/checks/1.0.0/answer"
+    },
+    "errors": {},
+    "interaction": "requestReply",
+    "permissions": [],
+    "cancellation": "none",
+    "effects": "pure",
+    "idempotency": "natural"
+  },
+  {
+    "contract": "https://example.org/sops/contracts/checks/1",
+    "operation": "integerEquals",
+    "input": {
+      "$ref": "https://example.org/sops/checks/1.0.0/integers"
+    },
+    "output": {
+      "$ref": "https://example.org/sops/checks/1.0.0/answer"
+    },
+    "errors": {},
+    "interaction": "requestReply",
+    "permissions": [],
+    "cancellation": "none",
+    "effects": "pure",
+    "idempotency": "natural"
+  },
+  {
+    "contract": "https://example.org/sops/contracts/checks/1",
+    "operation": "integerGreaterThan",
+    "input": {
+      "$ref": "https://example.org/sops/checks/1.0.0/integers"
+    },
+    "output": {
+      "$ref": "https://example.org/sops/checks/1.0.0/answer"
+    },
+    "errors": {},
+    "interaction": "requestReply",
+    "permissions": [],
+    "cancellation": "none",
+    "effects": "pure",
+    "idempotency": "natural"
+  },
+  {
+    "contract": "https://example.org/sops/contracts/checks/1",
+    "operation": "isEmpty",
+    "input": {
+      "$ref": "https://example.org/sops/checks/1.0.0/container"
+    },
+    "output": {
+      "$ref": "https://example.org/sops/checks/1.0.0/answer"
+    },
+    "errors": {},
+    "interaction": "requestReply",
+    "permissions": [],
+    "cancellation": "none",
+    "effects": "pure",
+    "idempotency": "natural"
+  },
+  {
+    "contract": "https://example.org/sops/contracts/checks/1",
+    "operation": "stringEquals",
+    "input": {
+      "$ref": "https://example.org/sops/checks/1.0.0/strings"
+    },
+    "output": {
+      "$ref": "https://example.org/sops/checks/1.0.0/answer"
+    },
+    "errors": {},
+    "interaction": "requestReply",
+    "permissions": [],
+    "cancellation": "none",
+    "effects": "pure",
+    "idempotency": "natural"
+  }
+]

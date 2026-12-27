@@ -8,18 +8,8 @@
       },
       {
         "status": "runtime",
-        "location": "/steps/refine/loop/done/from",
-        "code": "CHECK_SCHEMA"
-      },
-      {
-        "status": "runtime",
         "location": "/steps/route/decide/from",
         "code": "CHECK_PATH"
-      },
-      {
-        "status": "runtime",
-        "location": "/steps/route/decide/from",
-        "code": "CHECK_SCHEMA"
       }
     ],
     "warnings": [
@@ -308,6 +298,86 @@
           "answer",
           "refund",
           "explain"
+        ],
+        "mark": "FAIL_AFTER_WRITE"
+      }
+    ]
+  },
+  "orders/workflow.yaml": {
+    "diagnostics": [],
+    "warnings": [],
+    "endings": [
+      {
+        "step": "declined",
+        "kind": "FAIL",
+        "code": "declined",
+        "always": [],
+        "may": [
+          "review"
+        ],
+        "mark": "FAIL_AFTER_WRITE"
+      },
+      {
+        "step": "placed",
+        "kind": "RETURN",
+        "always": [
+          "charge"
+        ],
+        "may": [
+          "review"
+        ]
+      },
+      {
+        "step": "unavailable",
+        "kind": "FAIL",
+        "code": "unavailable",
+        "always": [],
+        "may": [
+          "review",
+          "charge"
+        ],
+        "mark": "FAIL_AFTER_WRITE"
+      }
+    ]
+  },
+  "orders/review.yaml": {
+    "diagnostics": [],
+    "warnings": [],
+    "endings": [
+      {
+        "step": "approved",
+        "kind": "RETURN",
+        "always": [
+          "notify"
+        ],
+        "may": []
+      },
+      {
+        "step": "expired",
+        "kind": "FAIL",
+        "code": "expired",
+        "always": [
+          "notify"
+        ],
+        "may": [],
+        "mark": "FAIL_AFTER_WRITE"
+      },
+      {
+        "step": "rejected",
+        "kind": "FAIL",
+        "code": "rejected",
+        "always": [
+          "notify"
+        ],
+        "may": [],
+        "mark": "FAIL_AFTER_WRITE"
+      },
+      {
+        "step": "notify",
+        "kind": "FAULT",
+        "always": [],
+        "may": [
+          "notify"
         ],
         "mark": "FAIL_AFTER_WRITE"
       }

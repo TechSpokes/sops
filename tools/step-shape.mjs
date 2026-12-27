@@ -19,7 +19,7 @@ export function stepShape(step) {
       edge('exhausted', true)
     }
     edge('success', true)
-    edge('error')
+    if (step.error) edge('error')
     if (step.fault) edge('fault')
   } else if (step.decide || step.type === 'boolean') {
     bindings.decide = step.decide ?? step.select

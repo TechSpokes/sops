@@ -35,6 +35,7 @@ need no credentials, private registry or running service.
 | --- | --- |
 | `schemas/<name>/<version>.schema.json` | Published formats, one file per version |
 | `docs/` | Specification text. Start at `docs/README.md` |
+| `contracts/` | Published standard contracts |
 | `examples/` | Workflows, compiled plans, histories and locks |
 | `tools/` | Reference reader, compiler, replay, views and distribution builders |
 | `conformance/` | Portable vectors, the Rust and TypeScript runners, distribution pins |
@@ -44,7 +45,8 @@ need no credentials, private registry or running service.
 `tools/workflow.mjs` reads and validates a source document. `tools/plan.mjs`
 compiles it. `tools/advanced.mjs` replays a plan of any version. `tools/check.mjs`
 reports weak spots. `tools/test-workflow.mjs` runs the scripts in
-`examples/scripts`. `tools/support-example.mjs` writes the 1.2 vectors.
+`examples/scripts`. `tools/support-example.mjs`,
+`tools/orders-example.mjs` and `tools/checking-example.mjs` write the 1.2 vectors.
 
 ## Do not break
 

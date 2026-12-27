@@ -27,10 +27,15 @@ host records claims atomically with pending work before external dispatch.
 | returned or terminated | Record final result or failure digest after all effects settle |
 | cancelled | Close only after cancellation and reconciliation |
 
-[History 1.1.0](../schemas/history/1.1.0.schema.json) adds one optional event,
-`transition`, which records an edge the workflow took. It settles no effect.
-See [explaining a run](trace.md). Histories at 1.0.0 stay valid and are read
-by the same tools.
+[History 1.1.0](../schemas/history/1.1.0.schema.json) adds optional parts.
+Histories at 1.0.0 stay valid and are read by the same tools.
+
+- The event `transition` records an edge the workflow took. It settles no
+  effect. See [explaining a run](trace.md).
+- `evidence` on `succeeded` is the digest of the status report that settled an
+  uncertain write. See [safe writes](writes.md#reconcile-operation).
+- `child` in a delivery and `parent` in the header link the runs of a
+  [child workflow](children.md). `parent` is part of the trusted admission.
 
 Only a declared failure with a matching contract code and validated payload
 may follow an authored business error edge. Refusal, invalid output, transient

@@ -32,7 +32,7 @@
           "$ref": "https://example.org/sops/workflow/1.0.0#/properties/id"
         },
         "provides": {
-          "$ref": "https://example.org/sops/composition/1.0.0#/$defs/port"
+          "$ref": "https://example.org/sops/composition/1.1.0#/$defs/service"
         },
         "start": {
           "$ref": "https://example.org/sops/workflow/1.0.0#/$defs/name"
@@ -96,8 +96,7 @@
         "slot",
         "operation",
         "input",
-        "success",
-        "error"
+        "success"
       ],
       "properties": {
         "id": {
@@ -107,7 +106,7 @@
           "$ref": "https://example.org/sops/workflow/1.0.0#/$defs/name"
         },
         "operation": {
-          "$ref": "https://example.org/sops/composition/1.0.0#/$defs/port"
+          "$ref": "https://example.org/sops/composition/1.1.0#/$defs/port"
         },
         "input": {
           "$ref": "https://example.org/sops/binding/1.0.0"
@@ -123,6 +122,9 @@
         },
         "fault": {
           "$ref": "https://example.org/sops/workflow/1.0.0#/$defs/name"
+        },
+        "reconcile": {
+          "$ref": "https://example.org/sops/composition/1.1.0#/$defs/port"
         }
       }
     },
@@ -136,7 +138,6 @@
         "input",
         "loop",
         "success",
-        "error",
         "exhausted"
       ],
       "properties": {
@@ -147,7 +148,7 @@
           "$ref": "https://example.org/sops/workflow/1.0.0#/$defs/name"
         },
         "operation": {
-          "$ref": "https://example.org/sops/composition/1.0.0#/$defs/port"
+          "$ref": "https://example.org/sops/composition/1.1.0#/$defs/port"
         },
         "input": {
           "$ref": "https://example.org/sops/binding/1.0.0"
@@ -166,6 +167,9 @@
         },
         "fault": {
           "$ref": "https://example.org/sops/workflow/1.0.0#/$defs/name"
+        },
+        "reconcile": {
+          "$ref": "https://example.org/sops/composition/1.1.0#/$defs/port"
         }
       }
     },
@@ -177,8 +181,7 @@
         "parallel",
         "join",
         "maxConcurrency",
-        "success",
-        "error"
+        "success"
       ],
       "properties": {
         "id": {
@@ -203,10 +206,13 @@
                 "$ref": "https://example.org/sops/workflow/1.0.0#/$defs/name"
               },
               "operation": {
-                "$ref": "https://example.org/sops/composition/1.0.0#/$defs/port"
+                "$ref": "https://example.org/sops/composition/1.1.0#/$defs/port"
               },
               "input": {
                 "$ref": "https://example.org/sops/binding/1.0.0"
+              },
+              "reconcile": {
+                "$ref": "https://example.org/sops/composition/1.1.0#/$defs/port"
               }
             }
           }

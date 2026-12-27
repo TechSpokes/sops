@@ -9,15 +9,17 @@ function completed({ map, parallel, loop }, edge) {
   return edge === 'error' && !map && !parallel && !loop ? 'never' : 'may'
 }
 
+// Pure checks are left out, because nothing is called.
+const called = node => operations(node).filter(op => op.effects !== 'pure')
+
 export function endings({ plan }) {
   const nodes = new Map(plan.nodes.map(node => [node.id, node]))
   const graph = planGraph(plan)
   const isWrite = id => operations(nodes.get(id)).some(op => op.effects === 'write')
-  const called = [...nodes.keys()].filter(id => operations(nodes.get(id)).length)
   // Authored order is not kept in a plan. List calls in the order of the flow.
   const known = flow(graph)
   const rank = new Map([...known].map(([id, { seen }]) => [id, seen.size]))
-  const calls = called.sort((a, b) => rank.get(a) - rank.get(b) || (a < b ? -1 : 1))
+  const calls = [...nodes.keys()].filter(id => called(nodes.get(id)).length).sort((a, b) => rank.get(a) - rank.get(b) || (a < b ? -1 : 1))
 
   const entries = []
   function report(step, kind, code, own) {
@@ -35,7 +37,7 @@ export function endings({ plan }) {
   }
   // Without a fault edge, a provider fault ends the run right here.
   for (const node of plan.nodes) {
-    if (!operations(node).length || node.fault) continue
+    if (!called(node).length || node.fault) continue
     report(node.id, 'FAULT', undefined, node.id)
     if (!entries.at(-1).mark) entries.pop()
   }

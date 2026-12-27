@@ -1,5 +1,6 @@
 import { openWorkflow } from './workflow.mjs'
 import { checkBindings } from './check-bindings.mjs'
+import { verifyCheck } from './checks.mjs'
 import { digest, ordered } from './canonical.mjs'
 export { digest }
 import { readFileSync } from 'node:fs'
@@ -42,10 +43,11 @@ const ajv = new Ajv({ ownProperties: true })
 for (const name of ['composition','binding','workflow','resource-lock','plan']) {
   ajv.addSchema(JSON.parse(readFileSync(new URL('../schemas/' + name + '/1.0.0.schema.json', import.meta.url))))
 }
-for (const version of ['1.1.0','1.2.0']) for (const name of ['workflow','plan']) {
-  ajv.addSchema(JSON.parse(readFileSync(new URL('../schemas/' + name + '/' + version + '.schema.json', import.meta.url))))
-}
-const port = ajv.getSchema('https://example.org/sops/composition/1.0.0#/$defs/port')
+for (const path of ['composition/1.1.0','workflow/1.1.0','plan/1.1.0','workflow/1.2.0','plan/1.2.0'])
+  ajv.addSchema(JSON.parse(readFileSync(new URL('../schemas/' + path + '.schema.json', import.meta.url))))
+const format = version => ajv.getSchema('https://example.org/sops/composition/' + version + '#/$defs/port')
+const frozenPort = format('1.0.0')
+const currentPort = format('1.1.0')
 const key = op => JSON.stringify([op.contract, op.operation])
 const compare = (a,b) => a < b ? -1 : a > b ? 1 : 0
 export const catalogDigest = catalog => digest([...catalog].sort((a,b) => compare(key(a),key(b))))
@@ -65,12 +67,20 @@ export function compile(source, { catalog, catalogIntegrity, lock, sources }, fi
     }
   }
   checkPayloads(plan.provides)
+  const strict = !['1.0.0','1.1.0'].includes(plan.schemaVersion)
+  const port = strict ? currentPort : frozenPort
   for (const op of catalog) {
     if (!port(op) || operations.has(key(op))) throw Error('INVALID_CATALOG')
     checkPayloads(op)
+    if (op.effects === 'pure') verifyCheck(op, lock)
     operations.set(key(op), op)
   }
   if (catalogDigest(catalog) !== catalogIntegrity) throw Error('CATALOG_DRIFT')
+  // A write names the operation of the same contract that reports its status.
+  const statusOf = op => operations.get(key({ contract:op.contract, operation:op.reconcile }))
+  for (const op of catalog) {
+    if (op.reconcile && !['none','read'].includes(statusOf(op)?.effects)) throw Error('INVALID_RECONCILE ' + op.operation)
+  }
   for (const [slot, op] of Object.entries(requires)) {
     if (!operations.has(key(op))) throw Error('UNRESOLVED_OPERATION ' + slot)
   }
@@ -80,6 +90,7 @@ export function compile(source, { catalog, catalogIntegrity, lock, sources }, fi
     }
     for (const call of node.parallel ? Object.values(node.parallel) : node.slot ? [node] : []) {
       call.operation = operations.get(key(call.operation))
+      if (call.operation.reconcile) call.reconcile = statusOf(call.operation)
     }
     if (node.map && node.map.item.$ref !== node.operation.input.$ref) throw Error('ITEM_MISMATCH')
   }
@@ -89,7 +100,6 @@ export function compile(source, { catalog, catalogIntegrity, lock, sources }, fi
   const result = ordered({ plan, sourceMap, revision: digest(plan) })
   const valid = ajv.getSchema('https://example.org/sops/plan/' + plan.schemaVersion)
   if (!valid(result)) throw Error(ajv.errorsText(valid.errors))
-  const strict = !['1.0.0','1.1.0'].includes(plan.schemaVersion)
   const diagnostics = strict || listed ? checkBindings(result.plan, { lock, sources }).findings : []
   const wrong = strict && diagnostics.find(d => d.status === 'incompatible')
   if (wrong) fail(wrong.code, wrong.location)

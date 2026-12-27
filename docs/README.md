@@ -14,6 +14,9 @@ with the results available on each incoming edge.
 | How do I read input, transform values and reference earlier outputs? | [Bindings and availability](bindings.md) | [Binding schema](../schemas/binding/1.0.0.schema.json) |
 | How do I branch, wait for a signal, request approval or collect partial results? | [Workflow 1.1](advanced.md) | [Schema](../schemas/workflow/1.1.0.schema.json) and [source](../examples/workflows/advanced.yaml) |
 | How do I read an error, route by a key or react to a provider fault? | [Workflow 1.2](outcomes.md) | [Schema](../schemas/workflow/1.2.0.schema.json) and [source](../examples/support/workflow.yaml) |
+| How do I compare two values? | [Standard checks](checks.md) | [Contract](../contracts/checks/1.json) |
+| How do I keep a write from happening twice? | [Safe writes](writes.md) | [Orders catalog](../examples/orders/catalog.json) |
+| How does one workflow call another? | [Child workflows](children.md) | [Parent](../examples/orders/workflow.yaml) and [child](../examples/orders/review.yaml) |
 | Which parts of my workflow are weak? | [Checks before the first run](checking.md) | [Reports of the examples](../conformance/reports.json) |
 | How do I test the logic without providers? | [Scripted tests and exploration](testing.md) | [Example scripts](../examples/scripts) |
 | Where does a diagram node come from? | [Diagram generation](diagrams.md) | [Advanced views and source links](advanced-views.md) |
@@ -37,8 +40,9 @@ The outer graph is acyclic. Use a mapped call for array items or a bounded
    can change the deployment while leaving the plan revision intact.
 4. **Admit the workflow.** Check the engine's [profiles](profiles.md)
    and extension versions. A 1.1.0 or 1.2.0 plan requires the `org.sops.workflow`
-   extension at the same version. Profiles, package, bindings and signals
-   still use 1.0.0. History uses 1.0.0, or 1.1.0 to record transitions. Verify grants and provider compatibility before dispatch.
+   extension at the same version. Profiles and signals use 1.0.0. Package,
+   bindings and history use 1.0.0, or 1.1.0 for the additions described on
+   their pages. Verify grants and provider compatibility before dispatch.
 5. **Execute and recover.** Use the [checkpoint protocol](execution.md)
    and [execution history](history.md). Commit a claim before dispatch.
    Preserve occurrence identity across retries. Use a [trace](trace.md) to

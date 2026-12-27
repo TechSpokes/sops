@@ -14,6 +14,7 @@ export function lint({ plan, sourceMap }, sources) {
   const { steps } = planGraph(plan)
   const nodes = new Map(plan.nodes.map(node => [node.id, node]))
   const warnings = []
+  const keyed = !['1.0.0', '1.1.0'].includes(plan.schemaVersion)
   const warn = (id, field, code, message) =>
     warnings.push({ code, pointer: sourceMap[id].pointer + (field && '/' + field), message })
 
@@ -39,6 +40,12 @@ export function lint({ plan, sourceMap }, sources) {
       exits.some(({ target }) => reads.get(target).some(([root]) => root === 'entry'))
     if (exits.length > 1 && new Set(exits.map(exit => exit.target)).size === 1 && !told)
       warn(id, '', 'SAME_TARGET', 'Every edge leads to ' + exits[0].target + ', and no step reads which one was taken.')
+
+    // Frozen versions have no place to declare a key.
+    if (keyed) for (const [field, op] of node.parallel ? Object.entries(node.parallel).map(([name, call]) =>
+      ['parallel/' + name, call.operation]) : [['', node.operation]])
+      if (op?.effects === 'write' && !op.businessKey)
+        warn(id, field, 'NO_BUSINESS_KEY', 'A new run of the same business action repeats this write. Declare a businessKey on ' + op.operation + '.')
 
     if ((node.map ?? node).join === 'requireAll' && writes(node))
       warn(id, '', 'WRITE_IN_REQUIRE_ALL', 'After one member fails, timing decides which other writes had already started.')

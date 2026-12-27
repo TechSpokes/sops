@@ -6,8 +6,13 @@ import { readFileSync } from 'node:fs'
 import { isDeepStrictEqual } from 'node:util'
 
 const schema = path => JSON.parse(readFileSync(new URL('../schemas/' + path + '.schema.json', import.meta.url)))
-const ajv = new Ajv({ ownProperties: true }).addSchema(schema('execution/1.0.0'))
-const formats = new Map(['1.0.0','1.1.0'].map(version => [version, ajv.compile(schema('history/' + version))]))
+const ajv = new Ajv({ ownProperties: true })
+for (const path of ['execution/1.0.0','history/1.0.0','execution/1.1.0','history/1.1.0']) ajv.addSchema(schema(path))
+const formats = new Map(['1.0.0','1.1.0'].map(version =>
+  [version, ajv.getSchema('https://example.org/sops/history/' + version)]))
+
+// A child run has one identity for every attempt to start it.
+export const childExecution = effect => digest(['sops.child', effect])
 
 // Fold committed observations only. An unresolved claim grants no dispatch rights.
 export function replayHistory(history, admission, plan) {
@@ -15,6 +20,8 @@ export function replayHistory(history, admission, plan) {
   for (const key of ['execution','revision','deployment','input']) {
     if (history[key] !== admission[key]) throw Error('ADMISSION_MISMATCH ' + key)
   }
+  if (!isDeepStrictEqual(history.parent, admission.parent)) throw Error('ADMISSION_MISMATCH parent')
+  if (history.parent && history.execution !== childExecution(history.parent.effect)) throw Error('WRONG_CHILD')
   if (Object.hasOwn(admission, 'headVersion') && admission.headVersion !== history.events.length)
     throw Error('HEAD_MISMATCH')
   if (plan && digest(plan) !== history.revision) throw Error('WRONG_PLAN')
@@ -80,6 +87,7 @@ export function replayHistory(history, admission, plan) {
       if (current.phase !== 'pending' || deliveries.has(delivery) ||
           (!prior && effects.has(effect))) throw Error('DUPLICATE_CLAIM')
       if (effect !== current.effect || attempt !== current.attempt + 1) throw Error('WRONG_ATTEMPT')
+      if (d.child && d.child !== childExecution(effect)) throw Error('WRONG_CHILD')
       deliveries.add(delivery)
       effects.add(effect)
       observation = { kind:'claim', execution, effect, delivery }

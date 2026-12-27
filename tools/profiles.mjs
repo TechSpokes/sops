@@ -38,6 +38,8 @@ export function checkProfiles({ plan, revision }, engine, required) {
   }
   const fields = ['interaction','effects','idempotency','cancellation']
   for (const op of [plan.provides, ...plan.nodes.flatMap(n => n.parallel ? Object.values(n.parallel) : n.slot ? [n] : []).map(n => n.operation)]) {
+    // Every engine for this plan version evaluates the pure checks.
+    if (op.effects === 'pure') continue
     if (!engine.guarantees.some(g => fields.every(k => g[k] === op[k])))
       throw Error('UNSUPPORTED_GUARANTEE ' + op.operation)
   }

@@ -1,0 +1,38 @@
+# Ask a person about a large order. Called by workflow.yaml as a child.
+schemaVersion: 1.2.0
+id: https://example.org/workflows/order-review/1
+provides:
+  contract: https://contracts.example.org/orders/review/1
+  operation: review
+  input: { $ref: https://schemas.example.org/orders/order/1 }
+  output: { $ref: https://schemas.example.org/orders/review/1 }
+  errors:
+    rejected: { $ref: https://schemas.example.org/orders/reason/1 }
+    expired: { $ref: https://schemas.example.org/orders/reason/1 }
+  interaction: requestReply
+  permissions: [reviewOrder]
+  cancellation: cooperative
+  effects: write
+  idempotency: keyed
+  businessKey: /order
+requires:
+  desk: { contract: https://contracts.example.org/orders/desk/1, operation: notify }
+start: notify
+steps:
+  notify:
+    call: desk
+    input: { from: /input }
+    success: ask
+  ask:
+    approval: { subject: { from: /input }, permission: approveOrder, timeoutMs: 172800000 }
+    approved: approved
+    rejected: rejected
+    timeout: expired
+  approved:
+    return: { object: { reviewer: { from: /steps/ask/output/actor } } }
+  rejected:
+    fail: rejected
+    payload: { value: { reason: rejected by the reviewer } }
+  expired:
+    fail: expired
+    payload: { value: { reason: nobody decided in two days } }

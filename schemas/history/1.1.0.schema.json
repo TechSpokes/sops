@@ -28,24 +28,27 @@
     "input": {
       "$ref": "https://example.org/sops/history/1.0.0#/$defs/digest"
     },
+    "parent": {
+      "$ref": "#/$defs/parent"
+    },
     "events": {
       "type": "array",
       "items": {
         "oneOf": [
           {
-            "$ref": "https://example.org/sops/history/1.0.0#/$defs/claim"
+            "$ref": "#/$defs/claim"
           },
           {
-            "$ref": "https://example.org/sops/history/1.0.0#/$defs/uncertain"
+            "$ref": "#/$defs/uncertain"
           },
           {
-            "$ref": "https://example.org/sops/history/1.0.0#/$defs/fence"
+            "$ref": "#/$defs/fence"
           },
           {
-            "$ref": "https://example.org/sops/history/1.0.0#/$defs/success"
+            "$ref": "#/$defs/success"
           },
           {
-            "$ref": "https://example.org/sops/history/1.0.0#/$defs/failure"
+            "$ref": "#/$defs/failure"
           },
           {
             "$ref": "https://example.org/sops/history/1.0.0#/$defs/cancel"
@@ -61,6 +64,167 @@
     }
   },
   "$defs": {
+    "delivery": {
+      "oneOf": [
+        {
+          "$ref": "https://example.org/sops/execution/1.0.0"
+        },
+        {
+          "$ref": "https://example.org/sops/execution/1.1.0"
+        }
+      ]
+    },
+    "claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sequence",
+        "kind",
+        "delivery"
+      ],
+      "properties": {
+        "sequence": {
+          "$ref": "https://example.org/sops/history/1.0.0#/$defs/sequence"
+        },
+        "kind": {
+          "const": "claimed"
+        },
+        "delivery": {
+          "$ref": "#/$defs/delivery"
+        }
+      }
+    },
+    "uncertain": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sequence",
+        "kind",
+        "delivery"
+      ],
+      "properties": {
+        "sequence": {
+          "$ref": "https://example.org/sops/history/1.0.0#/$defs/sequence"
+        },
+        "kind": {
+          "const": "uncertain"
+        },
+        "delivery": {
+          "$ref": "#/$defs/delivery"
+        },
+        "reason": {
+          "enum": [
+            "timeout",
+            "transport",
+            "interrupted",
+            "invalidOutput",
+            "transient"
+          ]
+        }
+      }
+    },
+    "fence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sequence",
+        "kind",
+        "delivery",
+        "evidence"
+      ],
+      "properties": {
+        "sequence": {
+          "$ref": "https://example.org/sops/history/1.0.0#/$defs/sequence"
+        },
+        "kind": {
+          "const": "fencedNotStarted"
+        },
+        "delivery": {
+          "$ref": "#/$defs/delivery"
+        },
+        "evidence": {
+          "$ref": "https://example.org/sops/history/1.0.0#/$defs/digest"
+        }
+      }
+    },
+    "success": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sequence",
+        "kind",
+        "delivery",
+        "payload"
+      ],
+      "properties": {
+        "sequence": {
+          "$ref": "https://example.org/sops/history/1.0.0#/$defs/sequence"
+        },
+        "kind": {
+          "const": "succeeded"
+        },
+        "delivery": {
+          "$ref": "#/$defs/delivery"
+        },
+        "payload": {
+          "$ref": "https://example.org/sops/history/1.0.0#/$defs/digest"
+        },
+        "usage": {
+          "$ref": "https://example.org/sops/history/1.0.0#/$defs/usage"
+        },
+        "provenance": {
+          "$ref": "https://example.org/sops/history/1.0.0#/$defs/digest"
+        },
+        "evidence": {
+          "$ref": "https://example.org/sops/history/1.0.0#/$defs/digest"
+        }
+      }
+    },
+    "failure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sequence",
+        "kind",
+        "delivery",
+        "payload",
+        "classification",
+        "code"
+      ],
+      "properties": {
+        "sequence": {
+          "$ref": "https://example.org/sops/history/1.0.0#/$defs/sequence"
+        },
+        "kind": {
+          "const": "failed"
+        },
+        "delivery": {
+          "$ref": "#/$defs/delivery"
+        },
+        "payload": {
+          "$ref": "https://example.org/sops/history/1.0.0#/$defs/digest"
+        },
+        "usage": {
+          "$ref": "https://example.org/sops/history/1.0.0#/$defs/usage"
+        },
+        "provenance": {
+          "$ref": "https://example.org/sops/history/1.0.0#/$defs/digest"
+        },
+        "classification": {
+          "enum": [
+            "declared",
+            "refused",
+            "invalidOutput",
+            "transient",
+            "permanent"
+          ]
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
     "transition": {
       "type": "object",
       "additionalProperties": false,
@@ -97,6 +261,34 @@
         },
         "reads": {
           "$ref": "https://example.org/sops/history/1.0.0#/$defs/digest"
+        }
+      }
+    },
+    "parent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "execution",
+        "revision",
+        "step",
+        "itemPath",
+        "effect"
+      ],
+      "properties": {
+        "execution": {
+          "$ref": "https://example.org/sops/execution/1.0.0#/properties/execution"
+        },
+        "revision": {
+          "$ref": "https://example.org/sops/execution/1.0.0#/properties/revision"
+        },
+        "step": {
+          "$ref": "https://example.org/sops/execution/1.0.0#/properties/step"
+        },
+        "itemPath": {
+          "$ref": "https://example.org/sops/execution/1.0.0#/properties/itemPath"
+        },
+        "effect": {
+          "$ref": "https://example.org/sops/execution/1.0.0#/properties/effect"
         }
       }
     }

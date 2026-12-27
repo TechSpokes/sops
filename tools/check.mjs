@@ -21,7 +21,8 @@ export function render({ diagnostics, warnings, endings }) {
 }
 
 const examples = { 'workflows/advanced.yaml': 'plans', 'workflows/coffee-payment.yaml': 'plans',
-  'workflows/coffee-shop.yaml': 'plans', 'workflows/repeated-review.yaml': 'plans', 'support/workflow.yaml': 'support' }
+  'workflows/coffee-shop.yaml': 'plans', 'workflows/repeated-review.yaml': 'plans', 'support/workflow.yaml': 'support',
+  'orders/workflow.yaml': 'orders', 'orders/review.yaml': 'orders' }
 export const exampleReports = () => Object.fromEntries(Object.entries(examples).map(([file, directory]) => {
   const url = new URL('../examples/' + file, import.meta.url)
   return [file, inspect(readFileSync(url, 'utf8'), planExample(directory), file)]

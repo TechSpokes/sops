@@ -21,7 +21,7 @@ provides:
   effects: write
   idempotency: keyed
 requires:
-  check: { contract: https://contracts.example.org/limits/1, operation: isOverLimit }
+  limit: { contract: https://example.org/sops/contracts/checks/1, operation: integerGreaterThan }
   triage: { contract: https://contracts.example.org/triage/1, operation: assess }
   reserve: { contract: https://contracts.example.org/stock/1, operation: reserve }
   reorder: { contract: https://contracts.example.org/stock/1, operation: reorder }
@@ -73,18 +73,20 @@ steps:
 ## 2. Analysis is a separate step
 
 To branch on "amount over 100", call an operation that returns a boolean,
-then `decide` on its output. The operation owns the comparison. Its answer
-is on record, so a reader can see why the workflow took an edge.
+then `decide` on its output. The operation owns the comparison, and a reader
+can see its answer in the [trace](trace.md).
+
+For simple comparisons use the [standard checks](checks.md). The engine
+evaluates them itself, without a provider.
 
 ```yaml
-schemaVersion: 1.1.0
+schemaVersion: 1.2.0
 start: over
 steps:
   over:
-    call: check
-    input: { from: /input }
+    call: limit
+    input: { object: { value: { from: /input/amount }, than: { value: 100 } } }
     success: route
-    error: unavailable
   route:
     decide: { from: /steps/over/output/result }
     then: declined
@@ -93,9 +95,6 @@ steps:
     return: { value: { accepted: false } }
   done:
     return: { value: { accepted: true } }
-  unavailable:
-    fail: unavailable
-    payload: { value: { reason: limit check failed } }
 ```
 
 ## 3. Non-deterministic work lives in operations

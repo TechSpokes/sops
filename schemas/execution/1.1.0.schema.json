@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/sops/execution/1.1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "execution",
+    "revision",
+    "step",
+    "itemPath",
+    "effect",
+    "attempt",
+    "delivery",
+    "child"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.1.0"
+    },
+    "execution": {
+      "$ref": "https://example.org/sops/execution/1.0.0#/properties/execution"
+    },
+    "revision": {
+      "$ref": "https://example.org/sops/execution/1.0.0#/properties/revision"
+    },
+    "step": {
+      "$ref": "https://example.org/sops/execution/1.0.0#/properties/step"
+    },
+    "itemPath": {
+      "$ref": "https://example.org/sops/execution/1.0.0#/properties/itemPath"
+    },
+    "effect": {
+      "$ref": "https://example.org/sops/execution/1.0.0#/properties/effect"
+    },
+    "attempt": {
+      "$ref": "https://example.org/sops/execution/1.0.0#/properties/attempt"
+    },
+    "delivery": {
+      "$ref": "https://example.org/sops/execution/1.0.0#/properties/delivery"
+    },
+    "child": {
+      "$ref": "https://example.org/sops/history/1.0.0#/$defs/digest"
+    }
+  }
+}

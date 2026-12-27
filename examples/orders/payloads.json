@@ -1,0 +1,166 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.example.org/orders/payloads/1",
+  "$defs": {
+    "order": {
+      "$id": "https://schemas.example.org/orders/order/1",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "order",
+        "amount"
+      ],
+      "properties": {
+        "order": {
+          "type": "string",
+          "minLength": 1
+        },
+        "amount": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        }
+      }
+    },
+    "confirmation": {
+      "$id": "https://schemas.example.org/orders/confirmation/1",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "receipt"
+      ],
+      "properties": {
+        "receipt": {
+          "type": "string"
+        }
+      }
+    },
+    "reason": {
+      "$id": "https://schemas.example.org/orders/reason/1",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reason"
+      ],
+      "properties": {
+        "reason": {
+          "type": "string"
+        }
+      }
+    },
+    "origin": {
+      "$id": "https://schemas.example.org/orders/origin/1",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "step",
+        "code"
+      ],
+      "properties": {
+        "step": {
+          "type": "string"
+        },
+        "code": {
+          "type": "string"
+        }
+      }
+    },
+    "review": {
+      "$id": "https://schemas.example.org/orders/review/1",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reviewer"
+      ],
+      "properties": {
+        "reviewer": {
+          "type": "string"
+        }
+      }
+    },
+    "receipt": {
+      "$id": "https://schemas.example.org/orders/receipt/1",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "receipt"
+      ],
+      "properties": {
+        "receipt": {
+          "type": "string"
+        }
+      }
+    },
+    "notice": {
+      "$id": "https://schemas.example.org/orders/notice/1",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ticket"
+      ],
+      "properties": {
+        "ticket": {
+          "type": "string"
+        }
+      }
+    },
+    "key": {
+      "$id": "https://schemas.example.org/orders/key/1",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key"
+      ],
+      "properties": {
+        "key": {
+          "type": "string"
+        }
+      }
+    },
+    "status": {
+      "$id": "https://schemas.example.org/orders/status/1",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "output"
+          ],
+          "properties": {
+            "status": {
+              "const": "completed"
+            },
+            "output": {
+              "$ref": "https://schemas.example.org/orders/receipt/1"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status"
+          ],
+          "properties": {
+            "status": {
+              "const": "notStarted"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status"
+          ],
+          "properties": {
+            "status": {
+              "const": "unknown"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

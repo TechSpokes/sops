@@ -1,0 +1,84 @@
+# Child workflows
+
+A slot can be bound to another workflow instead of a provider. The author
+sees no difference. The parent names a contract, and the deployment decides
+who fulfils it. The [orders example](../examples/orders/workflow.yaml) sends
+large orders to a [review workflow](../examples/orders/review.yaml), where a
+person has two days to decide.
+
+## Start and wait
+
+The call is an ordinary claimed effect of the parent. The execution ID of the
+child is the [canonical digest](plans.md) of `["sops.child", effect]`, where
+`effect` is the effect ID of the call. Every attempt therefore addresses the
+same child.
+
+1. Commit the claim. Its delivery uses the
+   [1.1.0 envelope](../schemas/execution/1.1.0.schema.json), which adds the
+   ID in `child`.
+2. Admit the child with the call's input and the plan revision pinned by the
+   deployment. The header of its [history](history.md) names the `parent`
+   execution, revision, step, item path and effect. If the child exists
+   already, do nothing.
+3. Release the worker. The parent stays suspended until the child ends, also
+   for days.
+
+A child is a full run with its own history, waits, retries and children. Both
+histories need version 1.1.0. Replay rejects a `child` or `parent` that does
+not follow from the effect with `WRONG_CHILD`.
+
+## Outcome
+
+| The child ends with | The parent records | The parent step takes |
+| --- | --- | --- |
+| `returned` | `succeeded` with the output | `success` |
+| `terminated` with a declared error | `failed`, `declared`, the same code and payload | `error` |
+| `terminated` by a provider fault | `failed` with the same classification and code | `fault` |
+| `terminated` by an evaluation fault | `failed`, `permanent`, the same code | `fault` |
+| `cancelled` | `failed`, `permanent`, code `cancelled` | `fault` |
+
+Deliver the result only after the child has committed its terminal event, and
+repeat until the parent has recorded it. A second delivery changes nothing. A
+child in a `map` or `parallel` step holds one place of `maxConcurrency` until
+it ends, like any other member.
+
+## After a crash
+
+- A claimed call with a child is not uncertain merely because the host
+  restarted. Look up the child and wait for it, or deliver its result.
+- If the start itself is uncertain, look up the child ID. If the child exists,
+  adopt it and keep waiting. If it does not, record `fencedNotStarted` with
+  the lookup result as evidence and claim again. No person is needed. A late
+  first request finds the child already there.
+
+## Cancel
+
+Cancelling the parent requests cancellation of every open child. The parent
+is closed as `cancelled` only after each child has ended and its result is
+recorded. A child that finished first reports its real result.
+
+## Deploy together
+
+A [package at 1.1.0](package.md#several-workflows) holds the parent, its
+children and one [composition](../examples/orders/composition.json). The
+[binding](provider-bindings.md) of a child slot is
+`{ slot, operation, workflow }`, where `workflow` is the plan revision of the
+child. Its contract must equal what the child provides. Preparation rejects
+cycles and more than 8 workflows in a chain of calls.
+
+Provisional, to be confirmed by the maintainers: a child runs under the
+grants that the deployment gives to the permissions its contract declares.
+Provider admission asks the host to authorize them for the binding of the
+slot before the parent can start. The grants of the parent are not passed on.
+
+A parent sees the final outcome only. It cannot follow the progress of a
+child or choose a child at run time.
+
+## Vectors
+
+[children.json](../conformance/children.json) has both histories for each
+outcome, a cancellation during the wait, and an uncertain start that is
+resolved both ways. `open` holds a pair in the middle of the wait, from which
+both sides can be replayed. The functions are in
+[children.mjs](../tools/children.mjs), and a synthetic host in
+[children-example.mjs](../tools/children-example.mjs).

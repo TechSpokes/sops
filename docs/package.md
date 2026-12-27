@@ -40,6 +40,33 @@ Do not unpack untrusted archives directly into a live deployment directory.
    original snapshot even after a default deployment changes. Reject missing
    snapshots. Keep prior versions until their retention obligations expire.
 
+## Several workflows
+
+[Package 1.1.0](../schemas/package/1.1.0.schema.json) holds a workflow and
+the [children](children.md) it calls. Version 1.0.0 stays valid for a single
+workflow.
+
+- `workflows` maps a name to the compiled plan revision of each workflow, and
+  `entry` names the one that a caller starts.
+- `workflow`, `requirements` and `bindings` files carry the name they belong
+  to in the field `workflow`. Each workflow needs all three. Catalog,
+  dependencies and payloads are shared.
+- One file with the role `composition` holds a
+  [composition 1.1.0](../schemas/composition/1.1.0.schema.json). Its workflow
+  components use the names from `workflows`.
+
+Hash `["sops.package","1.1.0",entry,plans,entries]`. `plans` is the list of
+`[name,planRevision]` sorted by name. Each entry is
+`[path,role,integrity,workflow]` with `null` where no workflow is named,
+sorted by path.
+
+Preparation runs the [composition checker](ports.md) with the locked catalog.
+It then compares the composition with the compiled plans. What a component
+provides, what it requires and the workflow each slot is bound to must match,
+or it reports `COMPOSITION_MISMATCH`. A chain of more than 8 workflows is
+rejected with `WORKFLOW_DEPTH`. Call provider admission once per workflow and
+pass the plans of the package as `workflows`.
+
 ## Reproduction
 
 The [fixture builder](../tools/package-example.mjs) materializes two complete

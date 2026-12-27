@@ -1,0 +1,277 @@
+// The orders example: checks, safe writes and a child workflow.
+// node tools/orders-example.mjs writes the lock, the plans and the vectors.
+import { createHash } from 'node:crypto'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { fixture } from './advanced-example.mjs'
+import { payloadValidator } from './advanced.mjs'
+import { contract, evaluateCheck, published } from './checks.mjs'
+import { hostTree } from './children-example.mjs'
+import { catalogDigest, compilePlan, digest } from './plan.mjs'
+import { planExample } from './plan-example.mjs'
+import { afterNotStarted, settlement, statusRequest } from './reconcile.mjs'
+import { renderTrace, trace } from './trace.mjs'
+import { readWorkflow } from './workflow.mjs'
+
+const at = path => new URL('../' + path, import.meta.url)
+const read = path => readFileSync(at(path), 'utf8')
+export const source = read('examples/orders/workflow.yaml')
+export const review = read('examples/orders/review.yaml')
+
+function dependencies() {
+  const bytes = readFileSync(at('examples/orders/payloads.json'))
+  const id = JSON.parse(bytes).$id
+  return { lock: { lockVersion: '1.0.0', entry: 'org.example.orders', resources: [{ alias: 'org.example.orders',
+    id, retrieval: id, dialect: 'https://json-schema.org/draft/2020-12/schema', version: '1.0.0', imports: [published.entry.alias],
+    integrity: 'sha256-' + createHash('sha256').update(bytes).digest('hex') }, published.entry] },
+  catalogIntegrity: catalogDigest(JSON.parse(read('examples/orders/catalog.json'))) }
+}
+
+export const deps = () => planExample('orders')
+export const order = { order: 'A1', amount: 30 }
+const large = { order: 'A1', amount: 300 }
+const from = pointer => ({ from: pointer })
+const literal = value => ({ value })
+const requirement = (name, operation) => ({ contract: 'https://contracts.example.org/orders/' + name + '/1', operation })
+
+// The example's contract with other steps. Each published check is a slot.
+export function document(steps, start = Object.keys(steps)[0]) {
+  const doc = readWorkflow(source)
+  Object.assign(doc.requires, { desk: requirement('desk', 'notify') },
+    Object.fromEntries(contract.map(op => [op.operation, { contract: op.contract, operation: op.operation }])))
+  const text = JSON.stringify(steps)
+  for (const slot of Object.keys(doc.requires)) if (!text.includes('"call":"' + slot + '"')) delete doc.requires[slot]
+  return { ...doc, start, steps }
+}
+const show = pointer => ({ return: { object: { receipt: from(pointer) } } })
+const unavailable = { fail: 'unavailable', payload: { object: { step: from('/entry/step'), code: from('/entry/code') } } }
+const charge = { call: 'payments', input: from('/input'), success: 'end', error: 'end', fault: 'unavailable' }
+const compare = (call, value, than) => ({ call, input: { object: { value, ...(than && { than }) } } })
+
+export const documents = {
+  charge: { go: charge, end: show('/entry/edge'), unavailable },
+  equality: { go: { ...compare('stringEquals', from('/input/order'), literal('A1')), success: 'which' },
+    which: { decide: from('/steps/go/output/result'), then: 'yes', else: 'no' }, yes: show('/input/order'), no: { return: literal({ receipt: 'other' }) } },
+  // A check beside a real call. Only the call is claimed.
+  mixed: { go: { parallel: { a: compare('integerAtLeast', from('/input/amount'), literal(30)), b: { call: 'desk', input: from('/input') } },
+    join: 'requireAll', maxConcurrency: 1, success: 'which', fault: 'unavailable' },
+  which: { decide: from('/steps/go/output/a/result'), then: 'end', else: 'other' }, end: show('/steps/go/output/b/ticket'),
+  other: { return: literal({ receipt: 'small' }) }, unavailable }
+}
+
+const plans = locked => ({ ...Object.fromEntries(Object.entries(documents).map(([name, steps]) =>
+  [name, compilePlan(JSON.stringify(document(steps)), locked)])),
+order: compilePlan(source, locked), review: compilePlan(review, locked) })
+
+const declared = code => ({ classification: 'declared', code })
+const receipt = { receipt: 'R1' }
+
+function finished(run) {
+  const result = run.finish()
+  const { events, ...admission } = result.history
+  const payloads = new Map(Object.entries(result.payloads).map(([key, text]) => [key, Buffer.from(text)]))
+  return { ...result, trace: renderTrace(trace(run.fold, result.history, admission, payloads)) }
+}
+// A run that is still open, with the calls it waits for.
+function open({ history, payloads, read }) {
+  const { status, ready, outstanding } = read()
+  const names = requests => requests.map(({ step, itemPath, effect }) => ({ step, itemPath, effect }))
+  return { history, payloads: Object.fromEntries([...payloads].map(([key, bytes]) => [key, bytes.toString()])),
+    expected: { status, ready: names(ready), outstanding: names(outstanding) } }
+}
+
+// ---- Checks
+const safe = Number.MAX_SAFE_INTEGER
+const checkInputs = {
+  integerGreaterThan: [[101, 100], [100, 100], [99, 100], [safe, safe - 1], [-safe, safe]],
+  integerAtLeast: [[101, 100], [100, 100], [99, 100], [-safe, -safe]],
+  integerEquals: [[0, 0], [1, -1], [safe, safe], [safe, safe - 1]],
+  stringEquals: [['', ''], ['a', 'A'], ['é', 'e\u0301'], ['a ', 'a'], ['1', '1']],
+  isEmpty: [[''], [' '], [[]], [[null]], [{}], [{ a: null }]]
+}
+const wrongInputs = {
+  integerGreaterThan: [{ value: 1.5, than: 1 }, { value: '2', than: 1 }, { value: 1 }, { value: safe + 1, than: 1 }],
+  integerAtLeast: [{ value: true, than: 1 }],
+  integerEquals: [{ value: null, than: null }, { value: 1, than: 1, unit: 'EUR' }],
+  stringEquals: [{ value: 'a', than: 1 }],
+  isEmpty: [{ value: 0 }, { value: null }, { value: false }, {}]
+}
+export function checkVectors() {
+  const locked = deps()
+  const compiled = plans(locked)
+  const operations = new Map(contract.map(op => [op.operation, op]))
+  const run = (plan, data, script = () => {}) => {
+    const f = fixture(data, compiled[plan], digest('orders deployment'), { sources: locked.sources, record: true })
+    script(f)
+    return { plan, ...finished(f) }
+  }
+  return {
+    results: Object.entries(checkInputs).flatMap(([operation, inputs]) => inputs.map(([value, than]) => {
+      const input = than === undefined ? { value } : { value, than }
+      return { operation, input, output: evaluateCheck(operations.get(operation), input) }
+    })),
+    invalidInputs: Object.entries(wrongInputs).flatMap(([operation, inputs]) => inputs.map(input => ({ operation, input }))),
+    plans: { equality: compiled.equality, mixed: compiled.mixed },
+    runs: {
+      equal: run('equality', order),
+      different: run('equality', { ...order, order: 'a1' }),
+      'beside-a-call': run('mixed', order, f => f.settle(f.claim(), { ticket: 'T1' }))
+    }
+  }
+}
+
+// ---- Writes
+const policy = { maxAttempts: 3, backoff: { initialMs: 100, factor: 2, maxMs: 300 }, deadlineMs: 1000 }
+export function writeVectors() {
+  const locked = deps()
+  const compiled = plans(locked)
+  const valid = payloadValidator(locked.lock, locked.sources)
+  const start = (execution = 'run-1') => fixture(order, compiled.charge, digest('orders deployment'),
+    { sources: locked.sources, execution, record: true })
+  const [request] = start().read().ready
+
+  // Lose the answer of the first attempt.
+  function uncertain() {
+    const f = start()
+    const delivery = f.claim()
+    f.append({ kind: 'uncertain', delivery })
+    return { f, delivery }
+  }
+  function apply(f, delivery, report) {
+    const event = settlement(request, report, valid)
+    if (event?.kind === 'succeeded') f.settle(delivery, event.value, undefined, event.evidence)
+    else if (event) f.append({ kind: event.kind, delivery, evidence: f.store(event.evidence) })
+  }
+  const completed = uncertain()
+  apply(completed.f, completed.delivery, { status: 'completed', output: receipt })
+  const again = uncertain()
+  apply(again.f, again.delivery, { status: 'notStarted' })
+  again.f.settle(again.f.claim(undefined, 2), receipt)
+  const unknown = uncertain()
+  apply(unknown.f, unknown.delivery, { status: 'unknown' })
+  // The last allowed attempt is proven not to have started.
+  const exhausted = uncertain()
+  const { kind, ...failure } = afterNotStarted({ ...policy, maxAttempts: 1 }, { attempt: 1, elapsedMs: 0 })
+  exhausted.f.settle(exhausted.delivery, { status: 'notStarted' }, failure)
+
+  const reports = [{ status: 'completed', output: receipt }, { status: 'notStarted' }, { status: 'unknown' },
+    { status: 'completed' }, { status: 'completed', output: { ticket: 'T1' } }, { status: 'maybe' }, {}]
+  return {
+    plan: compiled.charge,
+    // A new run of the same order has another effect and the same key.
+    requests: ['run-1', 'run-2'].map(execution => {
+      const { effect, businessKey } = start(execution).read().ready[0]
+      return { execution, effect, businessKey }
+    }),
+    status: { operation: request.reconcile.operation, input: statusRequest(request).input },
+    reports: reports.map(report => {
+      try {
+        return { report, event: settlement(request, report, valid)?.kind ?? null }
+      } catch (error) {
+        return { report, error: error.message }
+      }
+    }),
+    retry: { policy, cases: [[1, 0], [2, 0], [3, 0], [1, 900], [1, 901]].map(([attempt, elapsedMs]) =>
+      ({ attempt, elapsedMs, expected: afterNotStarted(policy, { attempt, elapsedMs }) })) },
+    runs: { completed: finished(completed.f), 'not-started': finished(again.f), 'retry-exhausted': finished(exhausted.f) },
+    open: { unknown: open(unknown.f) }
+  }
+}
+
+// ---- Children
+const decide = (run, kind, actor = 'alice') => {
+  const [{ subject }] = run.read().ready
+  run.signal(kind === 'timeout' ? { kind, elapsedMs: 172800000 } : { kind, actor, permission: 'approveOrder', subject }, () => true)
+}
+const notify = run => run.settle(run.claim(), { ticket: 'T1' })
+const pay = tree => tree.parent.settle(tree.parent.claim(), receipt)
+
+const scripts = {
+  returned(tree, delivery) {
+    const child = tree.start(delivery)
+    notify(child)
+    decide(child, 'approved')
+    child.finish()
+    tree.report(delivery)
+    if (tree.report(delivery)) throw Error('A duplicate completion was recorded')
+    pay(tree)
+  },
+  declared(tree, delivery) {
+    const child = tree.start(delivery)
+    notify(child)
+    decide(child, 'rejected')
+    child.finish()
+    tree.report(delivery)
+  },
+  fault(tree, delivery) {
+    const child = tree.start(delivery)
+    child.settle(child.claim(), {}, { classification: 'transient', code: 'DESK_DOWN' })
+    child.finish()
+    tree.report(delivery)
+  },
+  // The parent is cancelled while a person is still asked.
+  cancelled(tree, delivery) {
+    const child = tree.start(delivery)
+    notify(child)
+    const wait = child.claim()
+    tree.cancel()
+    child.settle(wait, { kind: 'approved', actor: 'alice', permission: 'approveOrder', id: 'late', request: wait.effect,
+      elapsedMs: 5, subject: digest(large) })
+    child.append({ kind: 'cancelled' })
+    tree.report(delivery)
+    tree.parent.append({ kind: 'cancelled' })
+  },
+  // The start was lost, but the child exists. Its result settles the call.
+  'uncertain-found'(tree, delivery) {
+    tree.start(delivery)
+    tree.parent.append({ kind: 'uncertain', delivery })
+    if (!tree.lookup(delivery)) throw Error('CHILD_MISSING')
+    scripts.declared(tree, delivery)
+  },
+  // The start never arrived. The second attempt addresses the same child.
+  'uncertain-not-found'(tree, delivery) {
+    tree.parent.append({ kind: 'uncertain', delivery })
+    if (tree.lookup(delivery)) throw Error('CHILD_FOUND')
+    scripts.declared(tree, tree.parent.claim(undefined, 2))
+  }
+}
+export function childVectors() {
+  const locked = deps()
+  const { order: parent, review: child } = plans(locked)
+  const tree = () => hostTree(parent, large, { workflows: { review: child }, sources: locked.sources })
+  const runs = Object.fromEntries(Object.entries(scripts).map(([name, script]) => {
+    const t = tree()
+    script(t, t.parent.claim())
+    return [name, { parent: finished(t.parent), children: [...t.runs.values()].map(finished) }]
+  }))
+  const waiting = tree()
+  notify(waiting.start(waiting.parent.claim()))
+  const [review] = waiting.runs.values()
+  review.claim()
+  return { plans: { parent, child }, runs, open: { waiting: { parent: open(waiting.parent), children: [open(review)] } } }
+}
+
+export function composition() {
+  const locked = deps()
+  const { order: parent, review: child } = plans(locked)
+  const requires = plan => Object.fromEntries(plan.nodes.filter(node => node.slot && node.operation.effects !== 'pure')
+    .map(({ slot, operation }) => [slot, { contract: operation.contract, operation: operation.operation }]))
+  const find = names => locked.catalog.filter(op => names.includes(op.operation))
+  return { schemaVersion: '1.1.0', entry: 'orders', components: {
+    orders: { kind: 'workflow', provides: [parent.plan.provides], requires: requires(parent.plan) },
+    review: { kind: 'workflow', provides: [child.plan.provides], requires: requires(child.plan) },
+    payments: { kind: 'remote', provides: find(['charge', 'chargeStatus']), requires: {} },
+    desk: { kind: 'remote', provides: find(['notify']), requires: {} }
+  }, bindings: { orders: { review: 'review', payments: 'payments' }, review: { desk: 'desk' } } }
+}
+
+if (import.meta.main) {
+  const save = (path, value) => writeFileSync(at(path), JSON.stringify(value, null, 2) + '\n')
+  save('examples/orders/dependencies.json', dependencies())
+  const compiled = plans(deps())
+  save('examples/orders/plan.json', compiled.order)
+  save('examples/orders/review-plan.json', compiled.review)
+  save('examples/orders/composition.json', composition())
+  save('conformance/checks.json', checkVectors())
+  save('conformance/writes.json', writeVectors())
+  save('conformance/children.json', childVectors())
+}

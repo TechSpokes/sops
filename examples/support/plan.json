@@ -1,6 +1,6 @@
 {
   "plan": {
-    "catalogIntegrity": "sha256-eee4452947b1d7212a0691217d8922f4ba6f6d9eadb5fa9e67994a0762eed972",
+    "catalogIntegrity": "sha256-fcbe13139b243694bc72278afc52b08095d5319f6a42bf522ebf6d03e6ededd5",
     "lock": {
       "entry": "org.example.support",
       "lockVersion": "1.0.0",
@@ -32,6 +32,7 @@
           }
         },
         "operation": {
+          "businessKey": "/order",
           "cancellation": "cooperative",
           "contract": "https://contracts.example.org/support/desk/1",
           "effects": "write",
@@ -115,6 +116,7 @@
           }
         },
         "operation": {
+          "businessKey": "/order",
           "cancellation": "cooperative",
           "contract": "https://contracts.example.org/support/desk/1",
           "effects": "write",
@@ -152,6 +154,7 @@
           }
         },
         "operation": {
+          "businessKey": "/order",
           "cancellation": "cooperative",
           "contract": "https://contracts.example.org/support/payments/1",
           "effects": "write",
@@ -253,7 +256,7 @@
     "start": "classify",
     "workflow": "https://example.org/workflows/support/1"
   },
-  "revision": "sha256-b540b7386d0a2640fc037b567a51cea181f36666614f5e773125bcea8b6e8d89",
+  "revision": "sha256-a20a66a23efe91f46138fb0a2de9b5274c19dd2d2f5fca70daeabcceb1f017fc",
   "sourceMap": {
     "answer": {
       "pointer": "/steps/answer"

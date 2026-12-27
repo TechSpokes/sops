@@ -19,7 +19,7 @@
       "$ref": "https://example.org/sops/workflow/1.0.0#/properties/id"
     },
     "provides": {
-      "$ref": "https://example.org/sops/composition/1.0.0#/$defs/port"
+      "$ref": "https://example.org/sops/composition/1.1.0#/$defs/service"
     },
     "requires": {
       "$ref": "https://example.org/sops/workflow/1.0.0#/properties/requires"
@@ -79,8 +79,7 @@
       "required": [
         "call",
         "input",
-        "success",
-        "error"
+        "success"
       ],
       "properties": {
         "actor": {
@@ -114,7 +113,6 @@
         "input",
         "loop",
         "success",
-        "error",
         "exhausted"
       ],
       "properties": {
@@ -151,8 +149,7 @@
         "parallel",
         "join",
         "maxConcurrency",
-        "success",
-        "error"
+        "success"
       ],
       "properties": {
         "actor": {

@@ -16,7 +16,7 @@ const script = name => new URL(name + '.yaml', directory)
 const names = readdirSync(directory).map(file => file.replace('.yaml', ''))
 
 test('every example has a passing script that reaches each ending step', () => {
-  assert.deepEqual(names, ['advanced', 'coffee-payment', 'coffee-shop', 'repeated-review', 'support'])
+  assert.deepEqual(names, ['advanced', 'coffee-payment', 'coffee-shop', 'order-review', 'orders', 'repeated-review', 'support'])
   for (const name of names) {
     const { plan } = readScript(script(name)).bundle
     const results = runScript(script(name))

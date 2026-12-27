@@ -40,7 +40,8 @@
     "permissions": [],
     "cancellation": "cooperative",
     "effects": "write",
-    "idempotency": "keyed"
+    "idempotency": "keyed",
+    "businessKey": "/order"
   },
   {
     "contract": "https://contracts.example.org/support/desk/1",
@@ -60,7 +61,8 @@
     "permissions": [],
     "cancellation": "cooperative",
     "effects": "write",
-    "idempotency": "keyed"
+    "idempotency": "keyed",
+    "businessKey": "/order"
   },
   {
     "contract": "https://contracts.example.org/support/desk/1",

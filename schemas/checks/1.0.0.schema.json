@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/sops/checks/1.0.0",
+  "$defs": {
+    "integers": {
+      "$id": "https://example.org/sops/checks/1.0.0/integers",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "than"
+      ],
+      "properties": {
+        "value": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "than": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        }
+      }
+    },
+    "strings": {
+      "$id": "https://example.org/sops/checks/1.0.0/strings",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "than"
+      ],
+      "properties": {
+        "value": {
+          "type": "string"
+        },
+        "than": {
+          "type": "string"
+        }
+      }
+    },
+    "container": {
+      "$id": "https://example.org/sops/checks/1.0.0/container",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value"
+      ],
+      "properties": {
+        "value": {
+          "type": [
+            "string",
+            "array",
+            "object"
+          ]
+        }
+      }
+    },
+    "answer": {
+      "$id": "https://example.org/sops/checks/1.0.0/answer",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "result"
+      ],
+      "properties": {
+        "result": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

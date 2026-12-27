@@ -7,7 +7,7 @@ import { stepShape } from './step-shape.mjs'
 const schema = (name, version = '1.0.0') =>
   JSON.parse(readFileSync(new URL('../schemas/' + name + '/' + version + '.schema.json', import.meta.url)))
 const ajv = new Ajv({ ownProperties: true })
-ajv.addSchema(schema('composition')).addSchema(schema('binding'))
+ajv.addSchema(schema('composition')).addSchema(schema('composition','1.1.0')).addSchema(schema('binding'))
 const formats = new Map(['1.0.0','1.1.0','1.2.0'].map(version => [version, ajv.compile(schema('workflow', version))]))
 
 // Catalog matching and payload validation require a separate locked composition.

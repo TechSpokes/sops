@@ -1,0 +1,23 @@
+# See docs/testing.md. The child workflow is one call here.
+schemaVersion: 1.0.0
+workflow: ../orders/workflow.yaml
+dependencies: ../orders
+cases:
+  - name: a small order needs no review
+    input: { order: A1, amount: 100 }
+    answers:
+      charge: { ok: { receipt: R1 } }
+    expect: { status: returned, step: placed, value: { receipt: R1 } }
+  - name: a large order is rejected
+    input: { order: A1, amount: 101 }
+    answers:
+      review: { error: { code: rejected, value: { reason: too large } } }
+    expect: { status: terminated, step: declined, code: declined, value: { reason: too large } }
+  - name: the review was cancelled
+    input: { order: A1, amount: 101 }
+    answers:
+      review: { fault: { code: cancelled } }
+    expect: { status: terminated, step: unavailable, value: { step: review, code: cancelled } }
+samples:
+  review: { ok: { reviewer: alice }, errors: { rejected: { reason: too large }, expired: { reason: late } } }
+  charge: { ok: { receipt: R1 }, errors: { declined: { reason: no funds } } }
