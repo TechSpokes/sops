@@ -14,7 +14,8 @@ export function fixtureProvider(catalog, version = '1') {
   const registry = new Map([[adapter, new Map([[implementation, provider]])]])
   const assets = new Map([[configuration, Buffer.from(config)]])
   function bind({ plan }) {
-    const slots = new Map(plan.nodes.filter(n => n.slot).map(n => [n.slot, n.operation]))
+    const slots = new Map(plan.nodes.flatMap(n => n.parallel ? Object.values(n.parallel) : n.slot ? [n] : [])
+      .map(n => [n.slot, n.operation]))
     const bindings = Array.from(slots, ([slot, operation]) =>
       ({ slot, operation: structuredClone(operation), adapter, implementation, configuration }))
     return { schemaVersion: '1.0.0', bindings }

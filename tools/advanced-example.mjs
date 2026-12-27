@@ -6,12 +6,13 @@ import { advancedReplay, checkSignal } from './advanced.mjs'
 import { appendReceipt } from './history.mjs'
 
 export const source = readFileSync(new URL('../examples/workflows/advanced.yaml',import.meta.url),'utf8')
+  .replaceAll('\r\n','\n')
 const deps = planExample()
 export const bundle = compilePlan(source,deps)
 export const replay = advancedReplay(bundle,deps.sources)
 
 // Synthetic host. These IDs and payload bytes are local to the example.
-export function fixture(input, compiled = bundle) {
+export function fixture(input, compiled = bundle, deployment = digest('example deployment')) {
   const fold = compiled === bundle ? replay : advancedReplay(compiled,deps.sources)
   const payloads = new Map()
   function store(value) {
@@ -21,7 +22,7 @@ export function fixture(input, compiled = bundle) {
     return key
   }
   const admission = { execution:'example', revision:compiled.revision,
-    input:store(input), deployment:digest('example deployment') }
+    input:store(input), deployment }
   const history = { schemaVersion:'1.0.0', ...admission, events:[] }
   const read = () => fold(history,admission,payloads)
   function append(event) {
@@ -58,9 +59,10 @@ export function fixture(input, compiled = bundle) {
 
 export const reply = { kind:'reply', source:'https://example.org/events', type:'review.ready',
   correlation:'batch', value:{ done:false } }
-export function vectors() {
-  const empty = fixture({ title:'batch', requirements:[], confirm:false })
-  const mixed = fixture({ title:'batch', requirements:[{},{}], confirm:true })
+export function vectors(deployment) {
+  const start = input => fixture(input, bundle, deployment)
+  const empty = start({ title:'batch', requirements:[], confirm:false })
+  const mixed = start({ title:'batch', requirements:[{},{}], confirm:true })
   const first = mixed.claim()
   const second = mixed.claim()
   mixed.settle(second,{ reason:'missing' },{ classification:'declared', code:'unresolved' })
@@ -74,16 +76,16 @@ export function vectors() {
   mixed.settle(left,{ side:'left' })
   mixed.signal({ kind:'approved', actor:'reviewer', permission:'approve',
     subject:mixed.read().ready[0].subject }, actor => actor === 'reviewer')
-  const expired = fixture({ title:'batch', requirements:[], confirm:true })
+  const expired = start({ title:'batch', requirements:[], confirm:true })
   expired.signal({ kind:'timeout', elapsedMs:30000 })
-  const cancelled = fixture({ title:'batch', requirements:[], confirm:true })
+  const cancelled = start({ title:'batch', requirements:[], confirm:true })
   const pending = cancelled.claim()
   cancelled.append({kind:'cancelRequested'})
   const late = {...reply, id:'late', request:pending.effect, elapsedMs:6}
   cancelled.settle(pending,late)
   if (cancelled.settle(pending,late)) throw Error('DUPLICATE_COMMITTED')
   cancelled.append({kind:'cancelled'})
-  const stopped = fixture({ title:'batch', requirements:[], confirm:true })
+  const stopped = start({ title:'batch', requirements:[], confirm:true })
   stopped.signal({...reply,value:{done:true}})
   const retry = stopped.claim()
   const failed = stopped.claim()
