@@ -1,8 +1,5 @@
 # Execution compatibility 1.0.0
 
-The [1.1 workflow draft](advanced.md) uses these profiles with an explicit
-grammar capability and derives requirements from each structured node.
-
 Check the [requirements and engine manifests](../schemas/profiles/1.0.0.schema.json)
 before dispatch. The host authenticates the S2 plan bundle and supplies a
 trusted requirements manifest pinned to its revision. Store the accepted

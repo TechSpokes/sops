@@ -62,7 +62,7 @@ export function advancedReplay({ plan, revision }, sources) {
 
   return function replay(history, admission, payloads) {
     if (history.revision !== revision) throw Error('WRONG_PLAN')
-    const state = replayHistory(history, admission)
+    const state = replayHistory(history, admission, plan)
     function load(key) {
       const bytes = payloads.get(key)
       if (!bytes || hash(bytes) !== key) throw Error('PAYLOAD_DRIFT')
@@ -86,16 +86,24 @@ export function advancedReplay({ plan, revision }, sources) {
         const { itemPath, operation } = member
         if (operation) checked(operation.input, member.input, 'INVALID_BINDING_RESULT')
         const effect = digest([history.execution, revision, node.id, itemPath])
-        rows.set(effect, { request:{ ...member, effect, step:node.id }, phase:'pending' })
+        rows.set(effect, { request:{ ...member, effect, step:node.id }, ordinal:rows.size, phase:'pending' })
       }
       const ordered = [...rows.values()]
       let next = 0
       let active = 0
       let remaining = rows.size
       let failure
+      let cancelling = false
       for (;;) {
         const event = peek()
-        if (event?.kind === 'cancelRequested') return cancelled()
+        if (event?.kind === 'cancelRequested') {
+          cancelling = true
+          cursor++
+          continue
+        }
+        // S8 checks delivery identity. Still verify the bytes and contracts
+        // of late confirmations, without authorizing another workflow step.
+        if (cancelling && (!event || !active)) return cancelled()
         if (!remaining || (failure && !active)) break
         if (!event) {
           const ready = []
@@ -122,8 +130,7 @@ export function advancedReplay({ plan, revision }, sources) {
         }
         if (event.kind === 'uncertain') continue
         if (event.kind === 'fencedNotStarted') {
-          next = Math.min(next,ordered.indexOf(row))
-          row.fenced = true
+          next = Math.min(next,row.ordinal)
           row.phase = 'pending'
           active--
           continue
@@ -147,18 +154,13 @@ export function advancedReplay({ plan, revision }, sources) {
           const identity = JSON.stringify([node.wait?.source ?? null,value.id])
           if (seen.has(identity)) throw Error('DUPLICATE_SIGNAL')
           seen.add(identity)
-          return { edge, output:edge === 'received' ? checked(node.wait.reply,value.value) :
-            edge === 'approved' ? value : undefined }
+          const output = edge === 'received' ? checked(node.wait.reply,value.value) :
+            edge === 'approved' ? value : undefined
+          return cancelling ? cancelled() : { edge, output }
         }
         row.phase = 'done'
         active--
         remaining--
-      }
-      // S8 keeps a fenced retry pending. A stopped join cannot issue it
-      // or silently discard its checkpoint on a terminal edge.
-      if (failure && ordered.some(r => r.phase === 'pending' && r.fenced)) {
-        if (peek()) throw Error('CANCEL_REQUIRED')
-        return { status:'needsCancellation', ready:[] }
       }
       if (failure) return failure
       const values = Array.from(rows.values(), r => r.value)

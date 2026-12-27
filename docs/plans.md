@@ -1,7 +1,5 @@
 # Portable plan draft
 
-See [1.1 plan mapping and source navigation](advanced.md) for structured control flow.
-
 [Schema](../schemas/plan/1.0.0.schema.json) and locked examples for the
 [coffee shop](../examples/plans/coffee-shop.json) and
 [repeated review](../examples/plans/repeated-review.json).

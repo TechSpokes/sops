@@ -1,19 +1,12 @@
 import { readWorkflow } from './workflow.mjs'
-import { createHash } from 'node:crypto'
+import { digest, ordered } from './canonical.mjs'
+export { digest }
 import { readFileSync } from 'node:fs'
 import Ajv from 'ajv/dist/2020.js'
 import { resolvePackage, validator } from './offline-resources.mjs'
 
 // A structural projection. Catalog, behavior and resource lock checks must
 // still succeed before a host can admit a plan for execution.
-function ordered(value) {
-  if (Array.isArray(value)) return value.map(ordered)
-  if (value && typeof value === 'object') {
-    return Object.fromEntries(Object.keys(value).sort().map(key => [key, ordered(value[key])]))
-  }
-  return value
-}
-
 export function projectPlan(source) {
   const doc = readWorkflow(source)
   const nodes = []
@@ -45,7 +38,6 @@ const original = ajv.getSchema('https://example.org/sops/plan/1.0.0')
 const port = ajv.getSchema('https://example.org/sops/composition/1.0.0#/$defs/port')
 const key = op => JSON.stringify([op.contract, op.operation])
 const compare = (a,b) => a < b ? -1 : a > b ? 1 : 0
-export const digest = value => 'sha256-' + createHash('sha256').update(JSON.stringify(ordered(value))).digest('hex')
 export const catalogDigest = catalog => digest([...catalog].sort((a,b) => compare(key(a),key(b))))
 
 export function compilePlan(source, { catalog, catalogIntegrity, lock, sources }) {

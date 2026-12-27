@@ -1,5 +1,6 @@
 import { begin, transition } from './recovery.mjs'
 import { validateCheckpoint } from './checkpoint.mjs'
+import { digest } from './canonical.mjs'
 import Ajv from 'ajv/dist/2020.js'
 import { readFileSync } from 'node:fs'
 import { isDeepStrictEqual } from 'node:util'
@@ -9,13 +10,26 @@ const deliverySchema = JSON.parse(readFileSync(new URL('../schemas/execution/1.0
 const valid = new Ajv({ ownProperties: true }).addSchema(deliverySchema).compile(schema)
 
 // Fold committed observations only. An unresolved claim grants no dispatch rights.
-export function replayHistory(history, admission) {
+export function replayHistory(history, admission, plan) {
   if (!valid(history)) throw Error('INVALID_HISTORY')
   for (const key of ['execution','revision','deployment','input']) {
     if (history[key] !== admission[key]) throw Error('ADMISSION_MISMATCH ' + key)
   }
   if (Object.hasOwn(admission, 'headVersion') && admission.headVersion !== history.events.length)
     throw Error('HEAD_MISMATCH')
+  if (plan && digest(plan) !== history.revision) throw Error('WRONG_PLAN')
+  const joins = new Map()
+  if (plan?.schemaVersion === '1.1.0') {
+    for (const node of plan.nodes) {
+      if (node.map || node.parallel)
+        joins.set(node.id, { policy:node.map?.join ?? node.join, stopped:false, pending:new Set() })
+    }
+  }
+  function cancel(checkpoint) {
+    const { execution, effect } = checkpoint.state
+    checkpoint.state = transition(checkpoint.state, { execution, effect, kind:'cancel' }).state
+    validateCheckpoint(checkpoint)
+  }
   const occurrences = new Map()
   const deliveries = new Set()
   const effects = new Set()
@@ -27,11 +41,7 @@ export function replayHistory(history, admission) {
     if (event.kind === 'cancelRequested') {
       if (cancelled) throw Error('DUPLICATE_CANCEL')
       cancelled = true
-      for (const entry of occurrences.values()) {
-        const { execution, effect } = entry.checkpoint.state
-        entry.checkpoint.state = transition(entry.checkpoint.state, { execution, effect, kind:'cancel' }).state
-        validateCheckpoint(entry.checkpoint)
-      }
+      for (const entry of occurrences.values()) cancel(entry.checkpoint)
       continue
     }
     if (!event.delivery) {
@@ -53,9 +63,11 @@ export function replayHistory(history, admission) {
       instance:{ step, itemPath: [...itemPath] }, state:begin(execution, effect)
     }
     const current = checkpoint.state
+    const join = joins.get(step)
     let observation
     if (event.kind === 'claimed') {
       if (cancelled) throw Error('CANCELLED')
+      if (join?.stopped) throw Error('JOIN_STOPPED')
       if (current.phase !== 'pending' || deliveries.has(delivery) ||
           (!prior && effects.has(effect))) throw Error('DUPLICATE_CLAIM')
       if (effect !== current.effect || attempt !== current.attempt + 1) throw Error('WRONG_ATTEMPT')
@@ -74,6 +86,20 @@ export function replayHistory(history, admission) {
     checkpoint.state = transition(current, observation).state
     if (checkpoint.state.version === current.version) throw Error('REDUNDANT_EVENT')
     validateCheckpoint(checkpoint)
+    // The pinned policy and committed observations determine this local
+    // cancellation in either order. Never cancel a sibling still in flight.
+    if (join && !cancelled) {
+      if (event.kind === 'claimed') join.pending.delete(checkpoint)
+      if (event.kind === 'fencedNotStarted') {
+        if (join.stopped) cancel(checkpoint)
+        else join.pending.add(checkpoint)
+      }
+      if (event.kind === 'failed' && (join.policy === 'requireAll' || event.classification !== 'declared')) {
+        join.stopped = true
+        for (const pending of join.pending) cancel(pending)
+        join.pending.clear()
+      }
+    }
     occurrences.set(key, { checkpoint, event:structuredClone(event) })
   }
   const entries = [...occurrences.values()]
@@ -86,8 +112,8 @@ export function replayHistory(history, admission) {
 
 // Called before an atomic, version-guarded append. Only committed outcomes
 // are deduplicated. New observations still have to pass the full fold.
-export function appendReceipt(history, admission, receipt) {
-  const state = replayHistory(history, admission)
+export function appendReceipt(history, admission, receipt, plan) {
+  const state = replayHistory(history, admission, plan)
   if (!['succeeded','failed'].includes(receipt.kind) || Object.hasOwn(receipt, 'sequence'))
     throw Error('INVALID_RECEIPT')
   const previous = state.occurrences.find(e => e.delivery.delivery === receipt.delivery?.delivery)
@@ -98,6 +124,6 @@ export function appendReceipt(history, admission, receipt) {
   }
   const next = structuredClone(history)
   next.events.push({ ...structuredClone(receipt), sequence:state.version + 1 })
-  replayHistory(next, { ...admission, headVersion:state.version + 1 })
+  replayHistory(next, { ...admission, headVersion:state.version + 1 }, plan)
   return { history:next, changed:true }
 }

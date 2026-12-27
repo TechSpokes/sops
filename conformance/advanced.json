@@ -458,5 +458,150 @@
       "sha256-c10047b2621eaa7a5940cab7e459f6595d66ae5e76e28ee27f4b9bd4aa452cbb": "{\"title\":\"batch\",\"requirements\":[],\"confirm\":true}",
       "sha256-e3c9d6f3c85c327a3f75415c6476469dff32dbafe80db8c71617847cb0fe7764": "{\"kind\":\"reply\",\"source\":\"https://example.org/events\",\"type\":\"review.ready\",\"correlation\":\"batch\",\"value\":{\"done\":false},\"id\":\"late\",\"request\":\"sha256-5a4b3e4bd5067b86e3d40aed0d7534c163a451cab9877caf61fcc7d937e21653\",\"elapsedMs\":6}"
     }
+  },
+  "stopped": {
+    "history": {
+      "schemaVersion": "1.0.0",
+      "execution": "example",
+      "revision": "sha256-2826cea3f1aa6ce3d0ca21705f801a0c920dc81c4153668ac85d94cae6453598",
+      "input": "sha256-c10047b2621eaa7a5940cab7e459f6595d66ae5e76e28ee27f4b9bd4aa452cbb",
+      "deployment": "sha256-699faf3dad20ea107788f4ec08acc82905aebed65f4714c5f135a73ce1a70989",
+      "events": [
+        {
+          "kind": "claimed",
+          "delivery": {
+            "schemaVersion": "1.0.0",
+            "execution": "example",
+            "revision": "sha256-2826cea3f1aa6ce3d0ca21705f801a0c920dc81c4153668ac85d94cae6453598",
+            "step": "response",
+            "itemPath": [],
+            "effect": "sha256-5a4b3e4bd5067b86e3d40aed0d7534c163a451cab9877caf61fcc7d937e21653",
+            "attempt": 1,
+            "delivery": "d0"
+          },
+          "sequence": 1
+        },
+        {
+          "delivery": {
+            "schemaVersion": "1.0.0",
+            "execution": "example",
+            "revision": "sha256-2826cea3f1aa6ce3d0ca21705f801a0c920dc81c4153668ac85d94cae6453598",
+            "step": "response",
+            "itemPath": [],
+            "effect": "sha256-5a4b3e4bd5067b86e3d40aed0d7534c163a451cab9877caf61fcc7d937e21653",
+            "attempt": 1,
+            "delivery": "d0"
+          },
+          "payload": "sha256-23e95b8229abfcfda971f223a86a129fcfcdb2622379a16ce60682cb886bbe4c",
+          "kind": "succeeded",
+          "sequence": 2
+        },
+        {
+          "kind": "claimed",
+          "delivery": {
+            "schemaVersion": "1.0.0",
+            "execution": "example",
+            "revision": "sha256-2826cea3f1aa6ce3d0ca21705f801a0c920dc81c4153668ac85d94cae6453598",
+            "step": "checks",
+            "itemPath": [
+              0
+            ],
+            "effect": "sha256-64313458b5fa2af97b514bf9b76851b4e6ee92a9ee32b980959a959e045ea634",
+            "attempt": 1,
+            "delivery": "d2"
+          },
+          "sequence": 3
+        },
+        {
+          "kind": "claimed",
+          "delivery": {
+            "schemaVersion": "1.0.0",
+            "execution": "example",
+            "revision": "sha256-2826cea3f1aa6ce3d0ca21705f801a0c920dc81c4153668ac85d94cae6453598",
+            "step": "checks",
+            "itemPath": [
+              1
+            ],
+            "effect": "sha256-a508ff0ca8eb30d28f1d9435100599f786a4bcef4f7633a147ff85ae2f2d6985",
+            "attempt": 1,
+            "delivery": "d3"
+          },
+          "sequence": 4
+        },
+        {
+          "kind": "uncertain",
+          "delivery": {
+            "schemaVersion": "1.0.0",
+            "execution": "example",
+            "revision": "sha256-2826cea3f1aa6ce3d0ca21705f801a0c920dc81c4153668ac85d94cae6453598",
+            "step": "checks",
+            "itemPath": [
+              0
+            ],
+            "effect": "sha256-64313458b5fa2af97b514bf9b76851b4e6ee92a9ee32b980959a959e045ea634",
+            "attempt": 1,
+            "delivery": "d2"
+          },
+          "sequence": 5
+        },
+        {
+          "kind": "fencedNotStarted",
+          "delivery": {
+            "schemaVersion": "1.0.0",
+            "execution": "example",
+            "revision": "sha256-2826cea3f1aa6ce3d0ca21705f801a0c920dc81c4153668ac85d94cae6453598",
+            "step": "checks",
+            "itemPath": [
+              0
+            ],
+            "effect": "sha256-64313458b5fa2af97b514bf9b76851b4e6ee92a9ee32b980959a959e045ea634",
+            "attempt": 1,
+            "delivery": "d2"
+          },
+          "evidence": "sha256-3d50e8dfbd6e9d98d503dbdd371f0896b67b6f98884de6b1bbc711bff2508994",
+          "sequence": 6
+        },
+        {
+          "delivery": {
+            "schemaVersion": "1.0.0",
+            "execution": "example",
+            "revision": "sha256-2826cea3f1aa6ce3d0ca21705f801a0c920dc81c4153668ac85d94cae6453598",
+            "step": "checks",
+            "itemPath": [
+              1
+            ],
+            "effect": "sha256-a508ff0ca8eb30d28f1d9435100599f786a4bcef4f7633a147ff85ae2f2d6985",
+            "attempt": 1,
+            "delivery": "d3"
+          },
+          "payload": "sha256-44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+          "kind": "failed",
+          "classification": "declared",
+          "code": "unresolved",
+          "sequence": 7
+        },
+        {
+          "kind": "terminated",
+          "payload": "sha256-bacfb09a287d99a222032396a36c9fd893c492f89c18b8ef38cdd19969394a77",
+          "sequence": 8
+        }
+      ]
+    },
+    "expected": {
+      "status": "terminated",
+      "value": {
+        "code": "unresolved",
+        "value": {
+          "reason": "incomplete"
+        }
+      },
+      "ready": []
+    },
+    "payloads": {
+      "sha256-c10047b2621eaa7a5940cab7e459f6595d66ae5e76e28ee27f4b9bd4aa452cbb": "{\"title\":\"batch\",\"requirements\":[],\"confirm\":true}",
+      "sha256-23e95b8229abfcfda971f223a86a129fcfcdb2622379a16ce60682cb886bbe4c": "{\"request\":\"sha256-5a4b3e4bd5067b86e3d40aed0d7534c163a451cab9877caf61fcc7d937e21653\",\"elapsedMs\":5,\"id\":\"response\",\"kind\":\"reply\",\"source\":\"https://example.org/events\",\"type\":\"review.ready\",\"correlation\":\"batch\",\"value\":{\"done\":true}}",
+      "sha256-44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a": "{}",
+      "sha256-bacfb09a287d99a222032396a36c9fd893c492f89c18b8ef38cdd19969394a77": "{\"code\":\"unresolved\",\"value\":{\"reason\":\"incomplete\"}}"
+    }
   }
 }

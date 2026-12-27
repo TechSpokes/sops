@@ -38,7 +38,7 @@ export function fixture(input, compiled = bundle) {
   }
   function settle(delivery, value, failure) {
     const receipt = { delivery, payload:store(value), kind:failure ? 'failed' : 'succeeded', ...failure }
-    const result = appendReceipt(history,admission,receipt)
+    const result = appendReceipt(history,admission,receipt,compiled.plan)
     if (result.changed) append(receipt)
     return result.changed
   }
@@ -83,7 +83,15 @@ export function vectors() {
   cancelled.settle(pending,late)
   if (cancelled.settle(pending,late)) throw Error('DUPLICATE_COMMITTED')
   cancelled.append({kind:'cancelled'})
-  return { empty:empty.finish(), mixed:mixed.finish(), expired:expired.finish(), cancelled:cancelled.finish() }
+  const stopped = fixture({ title:'batch', requirements:[], confirm:true })
+  stopped.signal({...reply,value:{done:true}})
+  const retry = stopped.claim()
+  const failed = stopped.claim()
+  stopped.append({kind:'uncertain',delivery:retry})
+  stopped.append({kind:'fencedNotStarted',delivery:retry,evidence:digest('verified')})
+  stopped.settle(failed,{}, {classification:'declared',code:'unresolved'})
+  return { empty:empty.finish(), mixed:mixed.finish(), expired:expired.finish(),
+    cancelled:cancelled.finish(), stopped:stopped.finish() }
 }
 
 if (import.meta.main) {

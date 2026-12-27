@@ -117,9 +117,12 @@ clock or provider on replay.
 3. A committed cancellation blocks new claims and continuation. Reconcile
    outstanding claims before closing. A later receipt can settle the delivery
    without resuming the workflow. A fenced attempt remains pending under S8.
-   If a strict join has already failed and a sibling is pending after fencing,
-   the reference returns `needsCancellation`. Commit cancellation to close
-   those checkpoints. S8 has no individual abandonment event.
+   When a join stops, locally cancel each pending fenced checkpoint in that
+   join. Apply the same rule to a later fence while draining. A retry already
+   claimed before failure must settle or be fenced again. Wait for all issued
+   members, then follow the error edge or propagate the provider fault.
+   This leaves run cancellation and unrelated steps untouched. A collected
+   declared error leaves sibling retries eligible.
 4. A nondeclared provider failure stops new work, drains outstanding members
    and terminates with the first provider fault and code. Preserve verified
    receipts when a later binding fails. Return the result payload on
@@ -136,8 +139,9 @@ independent admission, and recomputes results. Its ready list only identifies
 eligible work. The host must win a conditional claim before dispatch.
 
 The [S9 tests](../test/advanced.test.mjs) compare every committed prefix,
-including empty input, reversed mixed outcomes, expiration and cancellation
-with late delivery. Each fixture stores exact UTF-8 payload strings by hash.
+including empty input, reversed mixed outcomes, expiration, cancellation
+with late delivery and a fenced retry in a failed strict parallel join.
+Each fixture stores exact UTF-8 payload strings by hash.
 Duplicate arrivals are tested before append and never appear twice in the
 journal. The tests also exercise profile subsets, invalid paths, actor checks,
 loop bounds, failed joins and 10,000 repeated inputs. These vectors remain

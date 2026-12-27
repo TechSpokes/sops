@@ -6,6 +6,8 @@ import { compilePlan, occurrencePointer, digest } from '../tools/plan.mjs'
 import { planExample } from '../tools/plan-example.mjs'
 import { checkProfiles } from '../tools/profiles.mjs'
 import { resolveBindings } from '../tools/provider-bindings.mjs'
+import { replayHistory } from '../tools/history.mjs'
+import { advancedReplay } from '../tools/advanced.mjs'
 import { source, bundle, fixture, replay, reply, vectors } from '../tools/advanced-example.mjs'
 
 const read = path => readFileSync(new URL('../' + path,import.meta.url),'utf8').replaceAll('\r\n','\n')
@@ -107,6 +109,7 @@ test('S8 restart at every committed prefix including reversed and mixed outcomes
   assert.deepEqual(traces.empty.expected.value,{ findings:[], last:{kind:'empty'} })
   assert.deepEqual(traces.mixed.expected.value.findings.map(v => v.kind),['success','error'])
   assert.equal(traces.expired.expected.status,'terminated')
+  assert.equal(traces.stopped.expected.value.code,'unresolved')
 })
 
 test('source order, capacity, conflicting receipts and explicit error behavior', () => {
@@ -194,8 +197,13 @@ test('cancellation suppresses late replies and an uncertain claim requires fenci
   assert.deepEqual(f.read().ready,[])
 })
 
-test('a stopped strict join cannot abandon a fenced checkpoint', () => {
-  const strict = compile(s => s.review.map.join = 'requireAll')
+test('a stopped strict join closes only the fenced retry and runs its error handler once', () => {
+  const strict = compile(s => {
+    s.review.map.join = 'requireAll'
+    s.review.error = 'recover'
+    s.recover = {call:'reviewer',input:{value:{}},success:'fallback',error:'unresolved'}
+    s.fallback = {return:{from:'/steps/recover/output'}}
+  })
   for (const failFirst of [true,false]) {
     const f = fixture({...input,requirements:[{},{}]},strict)
     const a = f.claim()
@@ -205,10 +213,19 @@ test('a stopped strict join cannot abandon a fenced checkpoint', () => {
     f.append({kind:'uncertain',delivery:a})
     f.append({kind:'fencedNotStarted',delivery:a,evidence:digest('safe')})
     if (!failFirst) fail()
-    assert.equal(f.read().status,'needsCancellation')
-    f.append({kind:'cancelRequested'})
-    f.append({kind:'cancelled'})
-    assert.equal(f.read().status,'cancelled')
+    assert.deepEqual(f.read().ready.map(r => r.step),['recover'])
+    const state = replayHistory(f.history,f.admission,strict.plan)
+    assert.equal(state.cancelRequested,false)
+    assert.deepEqual(state.checkpoints.map(c => c.state.phase),['cancelled','completed'])
+    assert.throws(() => f.claim(a,2),/JOIN_STOPPED/)
+    assert.throws(() => f.settle(a,{}),/INVALID_TRANSITION/)
+    const handler = f.claim()
+    assert.deepEqual(f.read().ready,[])
+    assert.equal(f.settle(handler,{recovered:true}),true)
+    assert.equal(f.settle(handler,{recovered:true}),false)
+    assert.equal(f.finish().expected.status,'returned')
+    assert.throws(() => replayHistory(f.history,f.admission),/UNRESOLVED/)
+    assert.throws(() => replayHistory(f.history,f.admission,bundle.plan),/WRONG_PLAN/)
   }
 })
 
@@ -276,4 +293,72 @@ test('equal approvals deduplicate, conflicts fail and deadline wins ties', () =>
       assert.equal(f.read().status,'returned')
     }
   }
+})
+
+test('live retries drain, collect preserves pending retries and provider faults stop them', () => {
+  for (const join of ['collect','requireAll']) {
+    const compiled = compile(s => s.review.map.join = join)
+    for (const classification of ['declared','permanent']) for (const reclaimed of [false,true]) {
+      const f = fixture({...input,requirements:[{},{}],confirm:false},compiled)
+      const a = f.claim()
+      const b = f.claim()
+      f.append({kind:'uncertain',delivery:a})
+      f.append({kind:'fencedNotStarted',delivery:a,evidence:digest('verified')})
+      const ready = f.read().ready[0]
+      const live = reclaimed && f.claim(ready,2)
+      f.settle(b,{}, {classification,code:'unresolved'})
+      const collecting = join === 'collect' && classification === 'declared'
+      if (live) {
+        assert.equal(f.read().outstanding.length,1)
+        assert.throws(() => f.append({kind:'terminated',payload:digest('premature')}),/UNRESOLVED/)
+        f.settle(live,{})
+      } else if (collecting) {
+        assert.deepEqual(f.read().ready,[ready])
+        f.settle(f.claim(ready,2),{})
+      }
+      const {expected} = f.finish()
+      assert.equal(expected.status,collecting ? 'returned' : 'terminated')
+      if (classification === 'permanent') assert.equal(expected.value.fault,'permanent')
+    }
+  }
+})
+
+test('run cancellation at every boundary of a stopping failure and three sibling fences', () => {
+  const strict = compile(s => {
+    s.review.map.join = 'requireAll'
+    s.review.map.maxConcurrency = 4
+  })
+  const restored = advancedReplay(strict,planExample().sources)
+  for (let failAt=0;failAt<=3;failAt++) for (let cancelAt=0;cancelAt<=4;cancelAt++) {
+    const f = fixture({...input,requirements:[{},{},{},{},{}]},strict)
+    const failed = f.claim()
+    const siblings = [f.claim(),f.claim(),f.claim()]
+    for (const delivery of siblings) f.append({kind:'uncertain',delivery})
+    const actions = siblings.map(delivery => () =>
+      f.append({kind:'fencedNotStarted',delivery,evidence:digest('verified')}))
+    actions.splice(failAt,0,() => f.settle(failed,{}, {classification:'declared',code:'unresolved'}))
+    actions.splice(cancelAt,0,() => f.append({kind:'cancelRequested'}))
+    for (const act of actions) {
+      act()
+      const prefix = structuredClone(f.history)
+      assert.deepEqual(f.read(),restored(prefix,{...f.admission,headVersion:prefix.events.length},f.payloads))
+      if (f.history.events.some(e => e.kind === 'cancelRequested')) assert.deepEqual(f.read().ready,[])
+    }
+    f.append({kind:'cancelled'})
+    assert.equal(f.read().status,'cancelled')
+    assert.deepEqual(replayHistory(f.history,f.admission,strict.plan).checkpoints.map(c => c.state.phase),
+      ['completed','cancelled','cancelled','cancelled'])
+  }
+})
+
+test('cancellation still verifies late receipt bytes and reply correlation', () => {
+  const f = fixture(input)
+  const d = f.claim()
+  f.append({kind:'cancelRequested'})
+  const late = {...reply,id:'late',request:d.effect,elapsedMs:1}
+  assert.throws(() => f.settle(d,{...late,correlation:'wrong'}),/UNMATCHED_REPLY/)
+  f.settle(d,late)
+  f.append({kind:'cancelled'})
+  f.payloads.delete(f.history.events[2].payload)
+  assert.throws(() => f.read(),/PAYLOAD_DRIFT/)
 })
