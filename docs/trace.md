@@ -35,6 +35,11 @@ deliveries. Reads inside a `project` body or a `combine` binding are left out,
 because they follow from the listed sources. If a read fails, the entry holds
 the reads before it, and the terminal result names the fault.
 
+A cancellation request overtakes every edge that no earlier event has
+followed. The run did not take these edges, so a trace leaves them out. If an
+answer is the last event before the request, the step that waited for it has
+no entry. Neither has a step whose answer arrives after the request.
+
 Every implementation must read in the same order. Walk the compiled plan in
 its [canonical key order](plans.md), where integer keys come first in
 numeric order. Read `choose` as the condition and then the selected branch,
@@ -65,16 +70,19 @@ History 1.1.0 has an optional `transition` event with the fields above and
 a `sequence`. Its `reads` is one digest over the ordered list of
 `[pointer, digest]` pairs.
 
-- Append the transitions since the last event together with the next external
-  event, in one commit and before that event. No extra commit is needed.
+- Append the transitions since the last event together with the next event,
+  in one commit and before that event. No extra commit is needed.
   `pendingTransitions` returns them.
+- The next event can be the terminal event. An engine that ends the run in the
+  commit of the last answer appends the answer, then the transitions that
+  follow from it, then the terminal event. A run that needs no answer at all
+  holds only transitions and the terminal event.
 - Replay computes every transition again. A recorded one that differs is
   rejected with `TRANSITION_MISMATCH`. This points to a defect or to tampering.
 - Recording may begin during a run and may stop. It cannot skip an edge and
   then continue. A gap between two recorded transitions is rejected.
 - Commit a cancellation request alone and drop the transitions that were
-  waiting. The request may overtake an edge that was computed but not yet
-  recorded. No transition follows it.
+  waiting. No transition follows it.
 - The schema accepts any edge name. The plan decides which names are valid.
 - The workflow and plan versions do not change. A 1.0 or 1.1 plan can have a
   history at 1.0.0 or 1.1.0.
@@ -86,6 +94,7 @@ the shape and position of a transition. The full replay in
 ## Vectors
 
 [traces.json](../conformance/traces.json) holds the expected entries and text
-for the five released 1.1 histories, four runs with recorded transitions and
-the changes that a replay must reject. Regenerate it with
+for the five released 1.1 histories, four runs with recorded transitions, and
+the changes that a replay must reject. In `overtaken`, `before` is the trace
+until a cancellation request and `trace` the one after it. Regenerate it with
 `node tools/advanced-example.mjs`.

@@ -84,6 +84,16 @@ test('transitions need history 1.1.0 and stop at cancellation', () => {
   assert.throws(() => f.append(late), /CANCELLED/)
 })
 
+test('a cancellation request overtakes every edge that no event has followed', () => {
+  for (const [name, run] of Object.entries(vectors.overtaken)) {
+    const [history, ...rest] = open(run)
+    const text = events => renderTrace(trace(replay, { ...history, events }, ...rest))
+    assert.equal(text(history.events.slice(0,-2)), run.before, name)
+    assert.equal(text(history.events), run.trace.text, name)
+    assert.ok(run.before.startsWith(run.trace.text) && run.before !== run.trace.text, name)
+  }
+})
+
 test('cancellation can overtake a computed ending with and without recording', () => {
   for (const record of [false, true]) {
     const f = coffee(1, record)

@@ -247,7 +247,9 @@ export function advancedReplay({ plan, revision }, sources) {
           seen.add(identity)
           const output = edge === 'received' ? checked(node.wait.reply,value.value) :
             edge === 'approved' ? value : undefined
-          return cancelling ? cancelled() : { edge, output, value:edge === 'rejected' ? value : output }
+          // As for a call, a request that follows at once overtakes the edge.
+          return cancelling || peek()?.kind === 'cancelRequested' ? cancelled() :
+            { edge, output, value:edge === 'rejected' ? value : output }
         }
         row.phase = 'done'
         active--

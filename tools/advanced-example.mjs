@@ -166,7 +166,23 @@ export function traceVectors() {
   while (f.read().status === 'pending') f.settle(f.claim(),{})
   const run = f.finish()
   recorded.readOrder = { plan:ordering, ...run, trace:entry(f.fold,run) }
-  return { advanced, recorded, rejections }
+  // A request overtakes each edge that no earlier event has followed.
+  const overtaken = Object.fromEntries(Object.entries({
+    entry:() => {},
+    call:f => f.settle(f.claim(),{ reason:'missing' },{ classification:'declared', code:'unresolved' }),
+    signal:f => f.signal({ ...reply, value:{ done:true } })
+  }).flatMap(([name,script]) => [false,true].map(record => {
+    // Only the call run has a requirement, so it starts with a claim.
+    const requirements = name === 'call' ? [{}] : []
+    const f = fixture({ title:'batch', requirements, confirm:true },bundle,undefined,{ record })
+    script(f)
+    const before = renderTrace(trace(f.fold,f.history,f.admission,f.payloads))
+    f.append({ kind:'cancelRequested' })
+    f.append({ kind:'cancelled' })
+    const run = f.finish()
+    return [name + (record ? '-recorded' : ''),{ ...run, before, trace:entry(f.fold,run) }]
+  })))
+  return { advanced, recorded, overtaken, rejections }
 }
 
 if (import.meta.main) {

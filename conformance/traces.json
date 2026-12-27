@@ -1536,6 +1536,418 @@
       }
     }
   },
+  "overtaken": {
+    "entry": {
+      "history": {
+        "schemaVersion": "1.0.0",
+        "execution": "example",
+        "revision": "sha256-2826cea3f1aa6ce3d0ca21705f801a0c920dc81c4153668ac85d94cae6453598",
+        "input": "sha256-c10047b2621eaa7a5940cab7e459f6595d66ae5e76e28ee27f4b9bd4aa452cbb",
+        "deployment": "sha256-699faf3dad20ea107788f4ec08acc82905aebed65f4714c5f135a73ce1a70989",
+        "events": [
+          {
+            "kind": "cancelRequested",
+            "sequence": 1
+          },
+          {
+            "kind": "cancelled",
+            "sequence": 2
+          }
+        ]
+      },
+      "expected": {
+        "status": "cancelled",
+        "ready": []
+      },
+      "payloads": {
+        "sha256-c10047b2621eaa7a5940cab7e459f6595d66ae5e76e28ee27f4b9bd4aa452cbb": "{\"title\":\"batch\",\"requirements\":[],\"confirm\":true}"
+      },
+      "before": "review -> success /input/requirements=sha256-4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\nsummarize -> success /steps/review/output=sha256-4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\nroute -> then /input/confirm=sha256-b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b\n",
+      "trace": {
+        "entries": [],
+        "text": ""
+      }
+    },
+    "entry-recorded": {
+      "history": {
+        "schemaVersion": "1.1.0",
+        "execution": "example",
+        "revision": "sha256-2826cea3f1aa6ce3d0ca21705f801a0c920dc81c4153668ac85d94cae6453598",
+        "input": "sha256-c10047b2621eaa7a5940cab7e459f6595d66ae5e76e28ee27f4b9bd4aa452cbb",
+        "deployment": "sha256-699faf3dad20ea107788f4ec08acc82905aebed65f4714c5f135a73ce1a70989",
+        "events": [
+          {
+            "kind": "cancelRequested",
+            "sequence": 1
+          },
+          {
+            "kind": "cancelled",
+            "sequence": 2
+          }
+        ]
+      },
+      "expected": {
+        "status": "cancelled",
+        "ready": []
+      },
+      "payloads": {
+        "sha256-c10047b2621eaa7a5940cab7e459f6595d66ae5e76e28ee27f4b9bd4aa452cbb": "{\"title\":\"batch\",\"requirements\":[],\"confirm\":true}"
+      },
+      "before": "review -> success /input/requirements=sha256-4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\nsummarize -> success /steps/review/output=sha256-4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\nroute -> then /input/confirm=sha256-b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b\n",
+      "trace": {
+        "entries": [],
+        "text": ""
+      }
+    },
+    "call": {
+      "history": {
+        "schemaVersion": "1.0.0",
+        "execution": "example",
+        "revision": "sha256-2826cea3f1aa6ce3d0ca21705f801a0c920dc81c4153668ac85d94cae6453598",
+        "input": "sha256-dfd7a02b066f549d64462f0e609cb909d3f88073837d12c519dcfe4529d0d522",
+        "deployment": "sha256-699faf3dad20ea107788f4ec08acc82905aebed65f4714c5f135a73ce1a70989",
+        "events": [
+          {
+            "kind": "claimed",
+            "delivery": {
+              "schemaVersion": "1.0.0",
+              "execution": "example",
+              "revision": "sha256-2826cea3f1aa6ce3d0ca21705f801a0c920dc81c4153668ac85d94cae6453598",
+              "step": "review",
+              "itemPath": [
+                0
+              ],
+              "effect": "sha256-5667d14b5cfc96c4995e97f16cc38d95a95a3b5d27ac9d7b571d96fef731964b",
+              "attempt": 1,
+              "delivery": "d0"
+            },
+            "sequence": 1
+          },
+          {
+            "delivery": {
+              "schemaVersion": "1.0.0",
+              "execution": "example",
+              "revision": "sha256-2826cea3f1aa6ce3d0ca21705f801a0c920dc81c4153668ac85d94cae6453598",
+              "step": "review",
+              "itemPath": [
+                0
+              ],
+              "effect": "sha256-5667d14b5cfc96c4995e97f16cc38d95a95a3b5d27ac9d7b571d96fef731964b",
+              "attempt": 1,
+              "delivery": "d0"
+            },
+            "payload": "sha256-920507962293d677b13c4627236ee61721a3cfc66a4d31afc8ce72f5056f9f47",
+            "kind": "failed",
+            "classification": "declared",
+            "code": "unresolved",
+            "sequence": 2
+          },
+          {
+            "kind": "cancelRequested",
+            "sequence": 3
+          },
+          {
+            "kind": "cancelled",
+            "sequence": 4
+          }
+        ]
+      },
+      "expected": {
+        "status": "cancelled",
+        "ready": []
+      },
+      "payloads": {
+        "sha256-dfd7a02b066f549d64462f0e609cb909d3f88073837d12c519dcfe4529d0d522": "{\"title\":\"batch\",\"requirements\":[{}],\"confirm\":true}",
+        "sha256-920507962293d677b13c4627236ee61721a3cfc66a4d31afc8ce72f5056f9f47": "{\"reason\":\"missing\"}"
+      },
+      "before": "review -> success /input/requirements=sha256-e10808d43975dc400731053386849f864f297e6c4f7519c380f3dbaf7067a840\nsummarize -> success /steps/review/output=sha256-5f4c70cfb8cd61f9ed21ffd7c0c05081f894d522651b6514c8389834580441cb\nroute -> then /input/confirm=sha256-b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b\n",
+      "trace": {
+        "entries": [],
+        "text": ""
+      }
+    },
+    "call-recorded": {
+      "history": {
+        "schemaVersion": "1.1.0",
+        "execution": "example",
+        "revision": "sha256-2826cea3f1aa6ce3d0ca21705f801a0c920dc81c4153668ac85d94cae6453598",
+        "input": "sha256-dfd7a02b066f549d64462f0e609cb909d3f88073837d12c519dcfe4529d0d522",
+        "deployment": "sha256-699faf3dad20ea107788f4ec08acc82905aebed65f4714c5f135a73ce1a70989",
+        "events": [
+          {
+            "kind": "claimed",
+            "delivery": {
+              "schemaVersion": "1.0.0",
+              "execution": "example",
+              "revision": "sha256-2826cea3f1aa6ce3d0ca21705f801a0c920dc81c4153668ac85d94cae6453598",
+              "step": "review",
+              "itemPath": [
+                0
+              ],
+              "effect": "sha256-5667d14b5cfc96c4995e97f16cc38d95a95a3b5d27ac9d7b571d96fef731964b",
+              "attempt": 1,
+              "delivery": "d0"
+            },
+            "sequence": 1
+          },
+          {
+            "delivery": {
+              "schemaVersion": "1.0.0",
+              "execution": "example",
+              "revision": "sha256-2826cea3f1aa6ce3d0ca21705f801a0c920dc81c4153668ac85d94cae6453598",
+              "step": "review",
+              "itemPath": [
+                0
+              ],
+              "effect": "sha256-5667d14b5cfc96c4995e97f16cc38d95a95a3b5d27ac9d7b571d96fef731964b",
+              "attempt": 1,
+              "delivery": "d0"
+            },
+            "payload": "sha256-920507962293d677b13c4627236ee61721a3cfc66a4d31afc8ce72f5056f9f47",
+            "kind": "failed",
+            "classification": "declared",
+            "code": "unresolved",
+            "sequence": 2
+          },
+          {
+            "kind": "cancelRequested",
+            "sequence": 3
+          },
+          {
+            "kind": "cancelled",
+            "sequence": 4
+          }
+        ]
+      },
+      "expected": {
+        "status": "cancelled",
+        "ready": []
+      },
+      "payloads": {
+        "sha256-dfd7a02b066f549d64462f0e609cb909d3f88073837d12c519dcfe4529d0d522": "{\"title\":\"batch\",\"requirements\":[{}],\"confirm\":true}",
+        "sha256-920507962293d677b13c4627236ee61721a3cfc66a4d31afc8ce72f5056f9f47": "{\"reason\":\"missing\"}"
+      },
+      "before": "review -> success /input/requirements=sha256-e10808d43975dc400731053386849f864f297e6c4f7519c380f3dbaf7067a840\nsummarize -> success /steps/review/output=sha256-5f4c70cfb8cd61f9ed21ffd7c0c05081f894d522651b6514c8389834580441cb\nroute -> then /input/confirm=sha256-b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b\n",
+      "trace": {
+        "entries": [],
+        "text": ""
+      }
+    },
+    "signal": {
+      "history": {
+        "schemaVersion": "1.0.0",
+        "execution": "example",
+        "revision": "sha256-2826cea3f1aa6ce3d0ca21705f801a0c920dc81c4153668ac85d94cae6453598",
+        "input": "sha256-c10047b2621eaa7a5940cab7e459f6595d66ae5e76e28ee27f4b9bd4aa452cbb",
+        "deployment": "sha256-699faf3dad20ea107788f4ec08acc82905aebed65f4714c5f135a73ce1a70989",
+        "events": [
+          {
+            "kind": "claimed",
+            "delivery": {
+              "schemaVersion": "1.0.0",
+              "execution": "example",
+              "revision": "sha256-2826cea3f1aa6ce3d0ca21705f801a0c920dc81c4153668ac85d94cae6453598",
+              "step": "response",
+              "itemPath": [],
+              "effect": "sha256-5a4b3e4bd5067b86e3d40aed0d7534c163a451cab9877caf61fcc7d937e21653",
+              "attempt": 1,
+              "delivery": "d0"
+            },
+            "sequence": 1
+          },
+          {
+            "delivery": {
+              "schemaVersion": "1.0.0",
+              "execution": "example",
+              "revision": "sha256-2826cea3f1aa6ce3d0ca21705f801a0c920dc81c4153668ac85d94cae6453598",
+              "step": "response",
+              "itemPath": [],
+              "effect": "sha256-5a4b3e4bd5067b86e3d40aed0d7534c163a451cab9877caf61fcc7d937e21653",
+              "attempt": 1,
+              "delivery": "d0"
+            },
+            "payload": "sha256-23e95b8229abfcfda971f223a86a129fcfcdb2622379a16ce60682cb886bbe4c",
+            "kind": "succeeded",
+            "sequence": 2
+          },
+          {
+            "kind": "cancelRequested",
+            "sequence": 3
+          },
+          {
+            "kind": "cancelled",
+            "sequence": 4
+          }
+        ]
+      },
+      "expected": {
+        "status": "cancelled",
+        "ready": []
+      },
+      "payloads": {
+        "sha256-c10047b2621eaa7a5940cab7e459f6595d66ae5e76e28ee27f4b9bd4aa452cbb": "{\"title\":\"batch\",\"requirements\":[],\"confirm\":true}",
+        "sha256-23e95b8229abfcfda971f223a86a129fcfcdb2622379a16ce60682cb886bbe4c": "{\"request\":\"sha256-5a4b3e4bd5067b86e3d40aed0d7534c163a451cab9877caf61fcc7d937e21653\",\"elapsedMs\":5,\"id\":\"response\",\"kind\":\"reply\",\"source\":\"https://example.org/events\",\"type\":\"review.ready\",\"correlation\":\"batch\",\"value\":{\"done\":true}}"
+      },
+      "before": "review -> success /input/requirements=sha256-4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\nsummarize -> success /steps/review/output=sha256-4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\nroute -> then /input/confirm=sha256-b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b\nresponse -> received /input/title=sha256-65329cc8b768423c288d10b26b2e48701c201e5f37928f461af6dfd5a9a6d9ae\nrefine[0] -> success /steps/response/output=sha256-ace9288a3ff79a9132b9ddf621bc19354ffb04b3eacb17486ad6dc4d51303961 /state/done=sha256-b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b\n",
+      "trace": {
+        "entries": [
+          {
+            "step": "review",
+            "itemPath": [],
+            "edge": "success",
+            "reads": [
+              {
+                "pointer": "/input/requirements",
+                "digest": "sha256-4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+              }
+            ]
+          },
+          {
+            "step": "summarize",
+            "itemPath": [],
+            "edge": "success",
+            "reads": [
+              {
+                "pointer": "/steps/review/output",
+                "digest": "sha256-4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+              }
+            ]
+          },
+          {
+            "step": "route",
+            "itemPath": [],
+            "edge": "then",
+            "reads": [
+              {
+                "pointer": "/input/confirm",
+                "digest": "sha256-b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b"
+              }
+            ]
+          }
+        ],
+        "text": "review -> success /input/requirements=sha256-4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\nsummarize -> success /steps/review/output=sha256-4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\nroute -> then /input/confirm=sha256-b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b\n"
+      }
+    },
+    "signal-recorded": {
+      "history": {
+        "schemaVersion": "1.1.0",
+        "execution": "example",
+        "revision": "sha256-2826cea3f1aa6ce3d0ca21705f801a0c920dc81c4153668ac85d94cae6453598",
+        "input": "sha256-c10047b2621eaa7a5940cab7e459f6595d66ae5e76e28ee27f4b9bd4aa452cbb",
+        "deployment": "sha256-699faf3dad20ea107788f4ec08acc82905aebed65f4714c5f135a73ce1a70989",
+        "events": [
+          {
+            "kind": "transition",
+            "step": "review",
+            "itemPath": [],
+            "edge": "success",
+            "reads": "sha256-245d7eca3ee062aa0d57601451680e19438a7e8d156211d6572cee04fae8ddd2",
+            "sequence": 1
+          },
+          {
+            "kind": "transition",
+            "step": "summarize",
+            "itemPath": [],
+            "edge": "success",
+            "reads": "sha256-d8263444fb97a167ad0f41914f66d2d1b2dbbfa7777daf30700bffdbd9e080b2",
+            "sequence": 2
+          },
+          {
+            "kind": "transition",
+            "step": "route",
+            "itemPath": [],
+            "edge": "then",
+            "reads": "sha256-1f1abcd59ef6b69877fd2625ddb62532a39738fe31213fa9e8cf1f08009ff435",
+            "sequence": 3
+          },
+          {
+            "kind": "claimed",
+            "delivery": {
+              "schemaVersion": "1.0.0",
+              "execution": "example",
+              "revision": "sha256-2826cea3f1aa6ce3d0ca21705f801a0c920dc81c4153668ac85d94cae6453598",
+              "step": "response",
+              "itemPath": [],
+              "effect": "sha256-5a4b3e4bd5067b86e3d40aed0d7534c163a451cab9877caf61fcc7d937e21653",
+              "attempt": 1,
+              "delivery": "d0"
+            },
+            "sequence": 4
+          },
+          {
+            "delivery": {
+              "schemaVersion": "1.0.0",
+              "execution": "example",
+              "revision": "sha256-2826cea3f1aa6ce3d0ca21705f801a0c920dc81c4153668ac85d94cae6453598",
+              "step": "response",
+              "itemPath": [],
+              "effect": "sha256-5a4b3e4bd5067b86e3d40aed0d7534c163a451cab9877caf61fcc7d937e21653",
+              "attempt": 1,
+              "delivery": "d0"
+            },
+            "payload": "sha256-23e95b8229abfcfda971f223a86a129fcfcdb2622379a16ce60682cb886bbe4c",
+            "kind": "succeeded",
+            "sequence": 5
+          },
+          {
+            "kind": "cancelRequested",
+            "sequence": 6
+          },
+          {
+            "kind": "cancelled",
+            "sequence": 7
+          }
+        ]
+      },
+      "expected": {
+        "status": "cancelled",
+        "ready": []
+      },
+      "payloads": {
+        "sha256-c10047b2621eaa7a5940cab7e459f6595d66ae5e76e28ee27f4b9bd4aa452cbb": "{\"title\":\"batch\",\"requirements\":[],\"confirm\":true}",
+        "sha256-23e95b8229abfcfda971f223a86a129fcfcdb2622379a16ce60682cb886bbe4c": "{\"request\":\"sha256-5a4b3e4bd5067b86e3d40aed0d7534c163a451cab9877caf61fcc7d937e21653\",\"elapsedMs\":5,\"id\":\"response\",\"kind\":\"reply\",\"source\":\"https://example.org/events\",\"type\":\"review.ready\",\"correlation\":\"batch\",\"value\":{\"done\":true}}"
+      },
+      "before": "review -> success /input/requirements=sha256-4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\nsummarize -> success /steps/review/output=sha256-4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\nroute -> then /input/confirm=sha256-b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b\nresponse -> received /input/title=sha256-65329cc8b768423c288d10b26b2e48701c201e5f37928f461af6dfd5a9a6d9ae\nrefine[0] -> success /steps/response/output=sha256-ace9288a3ff79a9132b9ddf621bc19354ffb04b3eacb17486ad6dc4d51303961 /state/done=sha256-b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b\n",
+      "trace": {
+        "entries": [
+          {
+            "step": "review",
+            "itemPath": [],
+            "edge": "success",
+            "reads": [
+              {
+                "pointer": "/input/requirements",
+                "digest": "sha256-4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+              }
+            ]
+          },
+          {
+            "step": "summarize",
+            "itemPath": [],
+            "edge": "success",
+            "reads": [
+              {
+                "pointer": "/steps/review/output",
+                "digest": "sha256-4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+              }
+            ]
+          },
+          {
+            "step": "route",
+            "itemPath": [],
+            "edge": "then",
+            "reads": [
+              {
+                "pointer": "/input/confirm",
+                "digest": "sha256-b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b"
+              }
+            ]
+          }
+        ],
+        "text": "review -> success /input/requirements=sha256-4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\nsummarize -> success /steps/review/output=sha256-4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\nroute -> then /input/confirm=sha256-b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b\n"
+      }
+    }
+  },
   "rejections": [
     {
       "id": "altered-edge",

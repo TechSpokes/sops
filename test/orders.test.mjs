@@ -42,9 +42,10 @@ test('every check has true and false results and rejects other types', () => {
 })
 
 test('checks leave no delivery in a history and cannot be claimed', () => {
+  const calls = { equality: 0, mixed: 1, several: 2 }
   for (const { plan, history, payloads, expected } of Object.values(checks.runs)) {
     assert.deepEqual(replay(checks.plans[plan], { history, payloads }), expected)
-    assert.equal(history.events.filter(e => e.kind === 'claimed').length, plan === 'mixed' ? 1 : 0)
+    assert.equal(history.events.filter(e => e.kind === 'claimed').length, calls[plan])
   }
   const f = fixture(order, checks.plans.mixed, digest('x'), { sources: locked.sources })
   const [request] = f.read().ready

@@ -57,7 +57,13 @@ export const documents = {
   mixed: { go: { parallel: { a: compare('integerAtLeast', from('/input/amount'), literal(30)), b: { call: 'desk', input: from('/input') } },
     join: 'requireAll', maxConcurrency: 1, success: 'which', fault: 'unavailable' },
   which: { decide: from('/steps/go/output/a/result'), then: 'end', else: 'other' }, end: show('/steps/go/output/b/ticket'),
-  other: { return: literal({ receipt: 'small' }) }, unavailable }
+  other: { return: literal({ receipt: 'small' }) }, unavailable },
+  // Checks do not use up `maxConcurrency` and always succeed in a collected join.
+  several: { go: { parallel: { a: { call: 'desk', input: from('/input') }, b: compare('integerAtLeast', from('/input/amount'), literal(30)),
+    c: { call: 'payments', input: from('/input') }, d: compare('isEmpty', from('/input/order')) },
+  join: 'collect', maxConcurrency: 2, success: 'which', fault: 'unavailable' },
+  which: { route: from('/steps/go/output/b/kind'), cases: { success: 'end' }, else: 'other' }, end: show('/steps/go/output/c/kind'),
+  other: { return: literal({ receipt: 'none' }) }, unavailable }
 }
 
 const plans = locked => ({ ...Object.fromEntries(Object.entries(documents).map(([name, steps]) =>
@@ -131,11 +137,34 @@ export function checkVectors() {
       return { operation, input, output: evaluateCheck(operations.get(operation), input) }
     })),
     invalidInputs: Object.entries(wrongInputs).flatMap(([operation, inputs]) => inputs.map(input => ({ operation, input }))),
-    plans: { equality: compiled.equality, mixed: compiled.mixed },
+    plans: { equality: compiled.equality, mixed: compiled.mixed, several: compiled.several },
     runs: {
       equal: run('equality', order),
       different: run('equality', { ...order, order: 'a1' }),
-      'beside-a-call': run('mixed', order, f => f.settle(f.claim(), { ticket: 'T1' }))
+      'beside-a-call': run('mixed', order, f => f.settle(f.claim(), { ticket: 'T1' })),
+      'beside-a-fault': run('mixed', order, f => f.settle(f.claim(), {}, { classification: 'permanent', code: 'BROKEN' })),
+      // Both calls are open at once and the second one settles first.
+      collected: run('several', order, f => {
+        const [desk, payment] = [f.claim(), f.claim()]
+        f.settle(payment, { reason: 'no funds' }, declared('declined'))
+        f.settle(desk, { ticket: 'T1' })
+      }),
+      'collected-fault': run('several', order, f => {
+        const [desk, payment] = [f.claim(), f.claim()]
+        f.settle(payment, {}, { classification: 'permanent', code: 'BROKEN' })
+        f.settle(desk, { ticket: 'T1' })
+      }),
+      // The answer arrives after the request. The step is never left.
+      'cancelled-while-open': run('mixed', order, f => {
+        const delivery = f.claim()
+        f.append({ kind: 'cancelRequested' })
+        f.settle(delivery, { ticket: 'T1' })
+        f.append({ kind: 'cancelled' })
+      }),
+      'cancelled-before-the-end': run('equality', order, f => {
+        f.append({ kind: 'cancelRequested' })
+        f.append({ kind: 'cancelled' })
+      })
     },
     rejections: rejected({
       'unpublished operation': [{ operation: 'chargeStatus', set: { effects: 'pure' } }, 'UNKNOWN_PURE_OPERATION chargeStatus'],
