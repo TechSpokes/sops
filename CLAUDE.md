@@ -46,7 +46,8 @@ need no credentials, private registry or running service.
 compiles it. `tools/advanced.mjs` replays a plan of any version. `tools/check.mjs`
 reports weak spots. `tools/test-workflow.mjs` runs the scripts in
 `examples/scripts`. `tools/support-example.mjs`,
-`tools/orders-example.mjs` and `tools/checking-example.mjs` write the 1.2 vectors.
+`tools/orders-example.mjs`, `tools/migration-example.mjs` and
+`tools/checking-example.mjs` write the 1.2 vectors.
 
 ## Do not break
 

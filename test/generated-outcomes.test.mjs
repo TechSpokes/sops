@@ -66,7 +66,7 @@ test('every outcome a run reads has a form the compiler expects', () => {
     if (!bundle) continue
     const scopes = stepTypes(bundle.plan, planGraph(bundle.plan))
     const { host } = run(bundle, item, 1)
-    host.fold(host.history, host.admission, host.payloads, entry => {
+    host.fold(host.history, host.admission, host.payloads, { onEdge(entry) {
       for (const { pointer, value } of entry.reads) {
         const path = pointer.split('/').slice(1)
         if (path[0] !== 'entry' && path[2] !== 'outcome') continue
@@ -75,7 +75,7 @@ test('every outcome a run reads has a form the compiler expects', () => {
         reads++
         assert.ok(ajv.validate({ anyOf: options }, value), item.seed + ' ' + pointer)
       }
-    })
+    } })
   }
   assert.ok(reads > 50, 'only ' + reads)
 })

@@ -8,17 +8,17 @@ import { advancedReplay, recordedTransition } from './advanced.mjs'
 // `replay` comes from advancedReplay. Values stay out unless the caller asks.
 export function trace(replay, history, admission, payloads, { values = false } = {}) {
   const entries = []
-  replay(history, admission, payloads, ({ reads, ...entry }) => entries.push({ ...entry,
-    reads: reads.map(({ pointer, digest, value }) => ({ pointer, digest, ...(values && { value }) })) }))
+  replay(history, admission, payloads, { onEdge: ({ reads, ...entry }) => entries.push({ ...entry,
+    reads: reads.map(({ pointer, digest, value }) => ({ pointer, digest, ...(values && { value }) })) }) })
   return entries
 }
 
 // The events a writer commits together with the next external event.
 export function pendingTransitions(replay, history, admission, payloads) {
   const events = []
-  replay(history, admission, payloads, (entry, pending) => {
+  replay(history, admission, payloads, { onEdge(entry, { pending }) {
     if (pending) events.push({ kind: 'transition', ...recordedTransition(entry) })
-  })
+  } })
   return events
 }
 

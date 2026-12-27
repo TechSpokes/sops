@@ -58,6 +58,9 @@
           },
           {
             "$ref": "#/$defs/transition"
+          },
+          {
+            "$ref": "#/$defs/migration"
           }
         ]
       }
@@ -289,6 +292,38 @@
         },
         "effect": {
           "$ref": "https://example.org/sops/execution/1.0.0#/properties/effect"
+        }
+      }
+    },
+    "migration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sequence",
+        "kind",
+        "from",
+        "to",
+        "deployment",
+        "proof"
+      ],
+      "properties": {
+        "sequence": {
+          "$ref": "https://example.org/sops/history/1.0.0#/$defs/sequence"
+        },
+        "kind": {
+          "const": "migrated"
+        },
+        "from": {
+          "$ref": "https://example.org/sops/history/1.0.0#/$defs/digest"
+        },
+        "to": {
+          "$ref": "https://example.org/sops/history/1.0.0#/$defs/digest"
+        },
+        "deployment": {
+          "$ref": "https://example.org/sops/history/1.0.0#/$defs/digest"
+        },
+        "proof": {
+          "$ref": "https://example.org/sops/history/1.0.0#/$defs/digest"
         }
       }
     }

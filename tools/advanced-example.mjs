@@ -19,20 +19,21 @@ function prepare(compiled, sources) {
   return folds.get(compiled)
 }
 
-// Synthetic host. `children` names the slots bound to workflows. These IDs and payload bytes are local to the example.
+// Synthetic host. `children` names the slots bound to workflows. `resume` is a
+// stored run to continue, with its history, admission and payloads. These IDs and payload bytes are local to the example.
 export function fixture(input, compiled = bundle, deployment = digest('example deployment'),
-  { record = false, sources = deps.sources, execution = 'example', parent, children } = {}) {
+  { record = false, sources = deps.sources, execution = 'example', parent, children, resume } = {}) {
   const fold = prepare(compiled,sources)
-  const payloads = new Map()
+  const payloads = resume?.payloads ?? new Map()
   function store(value) {
     const bytes = Buffer.from(JSON.stringify(value))
     const key = 'sha256-' + createHash('sha256').update(bytes).digest('hex')
     payloads.set(key,bytes)
     return key
   }
-  const admission = { execution, revision:compiled.revision, input:store(input), deployment,
+  const admission = resume?.admission ?? { execution, revision:compiled.revision, input:store(input), deployment,
     ...(parent && { parent }) }
-  const history = { schemaVersion:record || parent || children ? '1.1.0' : '1.0.0', ...admission, events:[] }
+  const history = resume?.history ?? { schemaVersion:record || parent || children ? '1.1.0' : '1.0.0', ...admission, events:[] }
   const read = () => fold(history,admission,payloads)
   // One commit holds the transitions since the last event and the next event.
   // Cancellation is committed alone, because it may overtake a computed edge.

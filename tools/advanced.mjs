@@ -61,9 +61,11 @@ const prepare = perLock(documents => {
   return schemas
 })
 
+export const lockedSchemas = (lock, sources) => prepare(lock,resolve(lock,sources))
+
 // Check a value against a locked schema, by the reference used in a contract.
 export function payloadValidator(lock, sources) {
-  const schemas = prepare(lock,resolve(lock,sources))
+  const schemas = lockedSchemas(lock,sources)
   return ({ $ref }, value) => schemas.validate($ref,value)
 }
 
@@ -79,7 +81,7 @@ function businessKey({ businessKey:pointer }, input) {
 export function advancedReplay({ plan, revision }, sources) {
   if (!['1.0.0','1.1.0','1.2.0'].includes(plan.schemaVersion) || digest(plan) !== revision) throw Error('WRONG_PLAN')
   plan = structuredClone(plan)
-  const schemas = prepare(plan.lock,resolve(plan.lock,sources))
+  const schemas = lockedSchemas(plan.lock,sources)
   function checked(ref, value, code = 'INVALID_PAYLOAD') {
     if (!ref || !schemas.validate(ref.$ref, value)) throw Error(code)
     return value
@@ -89,10 +91,14 @@ export function advancedReplay({ plan, revision }, sources) {
     if (operation?.effects === 'pure') verifyCheck(operation,plan.lock)
   const positional = !['1.0.0','1.1.0'].includes(plan.schemaVersion)
 
-  // `observe` receives each edge the workflow takes, in order. The second
-  // argument tells a recorder that it may still append this transition.
-  return function replay(history, admission, payloads, observe = () => {}) {
-    if (history.revision !== revision) throw Error('WRONG_PLAN')
+  // `onEdge` receives each edge the workflow takes, in order. `pending` tells a
+  // recorder that it may still append this transition. `outcome` is what later
+  // steps can read. `onBatch` receives the calls of a step when it begins.
+  // `started` then tells whether the record has claimed one of them.
+  return function replay(history, admission, payloads, { onEdge = () => {}, onBatch = () => {} } = {}) {
+    // The run keeps its identity when it moves to another plan.
+    const inForce = history.events?.findLast(event => event.kind === 'migrated')?.to ?? history.revision
+    if (inForce !== revision) throw Error('WRONG_PLAN')
     const state = replayHistory(history, admission, plan)
     function load(key) {
       const bytes = payloads.get(key)
@@ -107,10 +113,13 @@ export function advancedReplay({ plan, revision }, sources) {
     const onRead = (pointer, value) => reads.push({ pointer, value })
     const bind = b => readBinding(b, { input, steps, ...(entry && { entry }) }, undefined, onRead)
     let cursor = 0
-    const peek = () => history.events[cursor]
+    function peek() {
+      while (history.events[cursor]?.kind === 'migrated') cursor++
+      return history.events[cursor]
+    }
     // Recording may start and stop anywhere, but it has no gaps.
     let recording = 'none'
-    function leave(step, itemPath, edge) {
+    function leave(step, itemPath, edge, outcome) {
       const entry = { step, itemPath, edge, reads:reads.map(r => ({ ...r, digest:digest(r.value) })) }
       reads = []
       const event = peek()
@@ -121,7 +130,7 @@ export function advancedReplay({ plan, revision }, sources) {
         recording = 'active'
         cursor++
       } else if (event && recording === 'active') recording = 'ended'
-      observe(entry, !event && recording !== 'ended')
+      onEdge(entry, { pending:!event && recording !== 'ended', outcome })
     }
     const cancelled = () => ({ status:state.terminal ? 'cancelled' : 'cancelling', ready:[] })
     const seen = new Set()
@@ -135,7 +144,7 @@ export function advancedReplay({ plan, revision }, sources) {
       for (const member of members) {
         const { itemPath, operation } = member
         if (operation) checked(operation.input, member.input, 'INVALID_BINDING_RESULT')
-        const effect = digest([history.execution, revision, node.id, itemPath])
+        const effect = digest([history.execution, history.revision, node.id, itemPath])
         const key = operation?.businessKey && { businessKey:businessKey(operation,member.input) }
         // A pure operation is done at once. It is never claimed or delivered.
         const pure = operation?.effects === 'pure'
@@ -148,6 +157,8 @@ export function advancedReplay({ plan, revision }, sources) {
         while (from < ordered.length && ordered[from].phase !== 'pending') from++
         return from
       }
+      onBatch({ step:node.id, join:policy?.join, calls:ordered.map(row => row.request),
+        started:() => ordered.some(row => row.attempted) })
       let next = open(0)
       let active = 0
       // A failure stops the join at a position. Members before it still
@@ -186,6 +197,7 @@ export function advancedReplay({ plan, revision }, sources) {
           if (row.ordinal >= stoppedAt || active >= limit || row.phase !== 'pending' ||
               ordered[next] !== row) throw Error('INVALID_CLAIM')
           row.phase = 'claimed'
+          row.attempted = true
           next = open(next)
           active++
           continue
@@ -333,7 +345,7 @@ export function advancedReplay({ plan, revision }, sources) {
       if (outcome.value === undefined) delete outcome.value
       steps[id] = { outcome, ...(output !== undefined && { output }) }
       entry = { step:id, ...outcome }
-      leave(id,itemPath,edge)
+      leave(id,itemPath,edge,steps[id])
       id = target
     }
     throw Error('MISSING_EDGE')

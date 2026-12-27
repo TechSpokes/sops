@@ -24,7 +24,16 @@ export function replayHistory(history, admission, plan) {
   if (history.parent && history.execution !== childExecution(history.parent.effect)) throw Error('WRONG_CHILD')
   if (Object.hasOwn(admission, 'headVersion') && admission.headVersion !== history.events.length)
     throw Error('HEAD_MISMATCH')
-  if (plan && digest(plan) !== history.revision) throw Error('WRONG_PLAN')
+  // The plan in force. A migration replaces it, never the identity of the run.
+  let current = { revision:history.revision, deployment:history.deployment }
+  let migrated = false
+  for (const { kind, from, to, deployment } of history.events) if (kind === 'migrated') {
+    if (from !== current.revision || to === from) throw Error('WRONG_MIGRATION')
+    current = { revision:to, deployment }
+    migrated = true
+  }
+  if (!isDeepStrictEqual(admission.current, migrated ? current : undefined)) throw Error('ADMISSION_MISMATCH current')
+  if (plan && digest(plan) !== current.revision) throw Error('WRONG_PLAN')
   const joins = new Map()
   // A failed member stops its join at a position. Members before it still
   // finish. In 1.1 the first recorded failure stops every position.
@@ -49,8 +58,8 @@ export function replayHistory(history, admission, plan) {
     if (event.sequence !== index + 1) throw Error('OUT_OF_ORDER')
     if (terminal) throw Error('AFTER_TERMINAL')
     // The workflow fold recomputes transitions. They settle no delivery, and
-    // no edge is taken once cancellation stops the workflow.
-    if (event.kind === 'transition') {
+    // no edge is taken once cancellation stops the workflow. Nor is it migrated.
+    if (event.kind === 'transition' || event.kind === 'migrated') {
       if (cancelled) throw Error('CANCELLED')
       continue
     }

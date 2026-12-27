@@ -1,0 +1,117 @@
+// Decide whether a running execution can continue under another plan.
+// See docs/migration.md.
+import { isDeepStrictEqual } from 'node:util'
+import { advancedReplay, lockedSchemas, recordedTransition } from './advanced.mjs'
+import { digest } from './plan.mjs'
+
+// Every schema that a call refers to, with its content. An open call was sent
+// under the old lock, so its answer must mean the same under the new one.
+function referenced(schemas, call) {
+  const found = new Map()
+  function visit(node) {
+    if (!node || typeof node !== 'object') return
+    for (const [key, value] of Object.entries(node)) {
+      if (key !== '$ref' || typeof value !== 'string') visit(value)
+      else if (!found.has(value)) {
+        const schema = schemas.getSchema(value)?.schema ?? null
+        found.set(value, schema)
+        visit(schema)
+      }
+    }
+  }
+  visit(call)
+  return Object.fromEntries(found)
+}
+
+// Everything that has happened under one plan, in order, and where it waits.
+function observe(bundle, sources, { history, admission, payloads }) {
+  const facts = []
+  const schemas = lockedSchemas(bundle.plan.lock, sources)
+  let batch
+  // A request holds all that a provider or a person was given. The slot is
+  // only the name the author chose. A step without a claim is just a position.
+  function requests(open) {
+    if (!batch) return
+    const { step, join, calls, started } = batch
+    batch = undefined
+    const sent = calls.map(({ slot, ...call }) => call)
+    facts.push({ step, itemPath: [], ...(started() && { join, calls: sent.map(call => digest(call)),
+      ...(open && { contracts: sent.map(call => digest(referenced(schemas, call))) }) }) })
+  }
+  const hooks = {
+    onBatch: value => { batch = value },
+    onEdge(entry, { outcome }) {
+      requests(false)
+      facts.push({ ...recordedTransition(entry), ...(outcome && { outcome: digest(outcome) }) })
+    }
+  }
+  try {
+    const { status, outstanding = [] } = advancedReplay(bundle, sources)(history, admission, payloads, hooks)
+    requests(true)
+    return { status, facts, open: outstanding.map(({ effect }) => effect).sort() }
+  } catch (error) {
+    requests(false)
+    return { error: /^[A-Z][A-Z_]+/.exec(error.message)?.[0] ?? 'REPLAY_FAILED', facts }
+  }
+}
+
+// The first applicable reason wins. A different step or edge is another path.
+const reasons = [['join', 'CALLS_CHANGED'], ['calls', 'CALLS_CHANGED'], ['contracts', 'CONTRACT_CHANGED'],
+  ['reads', 'READS_CHANGED'], ['outcome', 'OUTCOME_CHANGED']]
+function divergence(before, after) {
+  const index = before.facts.findIndex((fact, i) => !isDeepStrictEqual(fact, after.facts[i]))
+  const fact = before.facts[index] ?? before.facts.at(-1)
+  const other = after.facts[index]
+  const { step, itemPath } = fact
+  // Without a difference in the facts, the new plan cannot read the record.
+  const unread = after.error ?? 'PATH_CHANGED'
+  if (!other) return { step, itemPath, reason: unread }
+  const samePath = ['step', 'itemPath', 'edge'].every(key => isDeepStrictEqual(fact[key], other[key])) && !fact.calls === !other.calls
+  if (!samePath) return { step, itemPath, reason: 'PATH_CHANGED' }
+  const [, reason] = reasons.find(([key]) => Object.hasOwn(other, key) && !isDeepStrictEqual(fact[key], other[key])) ?? []
+  return { step, itemPath, reason: reason ?? unread }
+}
+
+// The history after the move, and the admission a host must store with it.
+export function migrate(history, admission, { to, deployment, proof }) {
+  const sequence = history.events.length + 1
+  const from = admission.current?.revision ?? history.revision
+  return {
+    // History 1.1.0 contains 1.0.0, so earlier events are kept as they are.
+    history: { ...history, schemaVersion: '1.1.0',
+      events: [...history.events, { sequence, kind: 'migrated', from, to, deployment, proof }] },
+    admission: { ...admission, current: { revision: to, deployment },
+      ...(Object.hasOwn(admission, 'headVersion') && { headVersion: sequence }) }
+  }
+}
+
+// Drop recorded transitions, so both plans compute every edge themselves.
+function observations(history, admission) {
+  const events = history.events.filter(event => event.kind !== 'transition').map((event, i) => ({ ...event, sequence: i + 1 }))
+  const { headVersion, ...trusted } = admission
+  return { history: { ...history, events }, admission: trusted }
+}
+
+// `sources` resolves the lock of each plan. The result holds a proof and its
+// digest, or the first difference.
+export function checkMigration(history, admission, oldPlan, newPlan, { payloads, sources, newSources = sources }) {
+  const refuse = reason => ({ allowed: false, divergence: { reason } })
+  // The record itself has to be valid first.
+  const { status } = advancedReplay(oldPlan, sources)(history, admission, payloads)
+  if (status !== 'pending') return refuse(status.startsWith('cancel') ? 'CANCELLED' : 'CLOSED')
+  const from = oldPlan.revision
+  const to = newPlan.revision
+  if (from === to) return refuse('SAME_PLAN')
+  // The caller of this run relies on its contract.
+  if (!isDeepStrictEqual(oldPlan.plan.provides, newPlan.plan.provides)) return refuse('CONTRACT_CHANGED')
+  const stripped = observations(history, admission)
+  const before = observe(oldPlan, sources, { ...stripped, payloads })
+  // Replay the record as if the run had already moved.
+  const unused = digest('proposed')
+  const moved = migrate(stripped.history, stripped.admission, { to, deployment: unused, proof: unused })
+  const after = observe(newPlan, newSources, { ...moved, payloads })
+  if (!isDeepStrictEqual(before, after)) return { allowed: false, divergence: divergence(before, after) }
+  const transitions = before.facts.filter(fact => fact.edge).map(({ step, itemPath, edge, reads }) => ({ step, itemPath, edge, reads }))
+  const proof = { from, to, version: history.events.length, transitions, open: before.open }
+  return { allowed: true, proof, digest: digest(proof) }
+}

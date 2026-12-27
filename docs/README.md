@@ -19,6 +19,7 @@ with the results available on each incoming edge.
 | How does one workflow call another? | [Child workflows](children.md) | [Parent](../examples/orders/workflow.yaml) and [child](../examples/orders/review.yaml) |
 | Which parts of my workflow are weak? | [Checks before the first run](checking.md) | [Reports of the examples](../conformance/reports.json) |
 | How do I test the logic without providers? | [Scripted tests and exploration](testing.md) | [Example scripts](../examples/scripts) |
+| Can a running execution move to a corrected workflow? | [Moving a running execution](migration.md) | [Vectors](../conformance/migrations.json) |
 | Where does a diagram node come from? | [Diagram generation](diagrams.md) | [Advanced views and source links](advanced-views.md) |
 
 Use `schemaVersion` as a string. All workflow versions use explicit
