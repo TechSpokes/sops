@@ -12,10 +12,13 @@ const overlaps = (a,b) => fits(a,b) || fits(b,a)
 const types = schema => schema?.type ? [schema.type].flat() :
   schema && Object.hasOwn(schema,'const') ? [typeOf(schema.const)] :
   Array.isArray(schema?.enum) ? [...new Set(schema.enum.map(typeOf))] : []
-const containers = new Set(['object','array'])
 const own = (map, key) => map && Object.hasOwn(map, key) ? map[key] : undefined
-const notes = new Set(['$ref','title','description'])
-const simple = new Set(['$id','$schema','title','description','type'])
+// Keywords that say nothing about a value.
+export const annotations = ['$id','$schema','$anchor','$comment','$defs','title','description','default','deprecated','examples','readOnly','writeOnly']
+const notes = new Set([...annotations,'$ref'])
+const simple = new Set([...annotations,'type'])
+// No key exists beyond the ones in `properties`.
+const isClosed = schema => schema.additionalProperties === false && !schema.patternProperties
 // A value of `oneOf` also matches `anyOf`, so both list what can occur.
 const alternatives = schema => schema?.anyOf ?? schema?.oneOf
 
@@ -87,7 +90,7 @@ export function checker(resources) {
       } else if (a?.type === 'object' && a.properties && b?.type === 'object' &&
           Object.keys(b).every(k => simple.has(k) || ['properties','required'].includes(k) ||
             (k === 'additionalProperties' && typeof b[k] === 'boolean'))) {
-        const closed = a.additionalProperties === false
+        const closed = isClosed(a)
         for (const key of b.required ?? []) {
           if (own(a.properties, key) === undefined) report(...(closed ? [incompatible, at, 'MISSING_PROPERTY'] : [runtime, at, 'CHECK_PROPERTY']))
           else if (!a.required?.includes(key)) report(runtime, at, 'OPTIONAL_PROPERTY')
@@ -132,11 +135,11 @@ export function checker(resources) {
           unknown: present.some(option => option.unknown) } : { never: true }
       }
       const next = own(shape?.properties, part)
-      if (shape?.type === 'object' && next !== undefined)
-        return { schema: next, optional: !shape.required?.includes(part) }
       const known = types(shape)
-      if (known.length && (shape.additionalProperties === false ? shape.type === 'object' && !shape.patternProperties :
-        !known.some(type => containers.has(type)))) return { never: true }
+      if (next !== undefined && known.includes('object'))
+        return { schema: next, optional: known.length > 1 || !shape.required?.includes(part) }
+      // Only a list has other keys if the object is closed.
+      if (known.length && !known.includes('array') && (isClosed(shape) || !known.includes('object'))) return { never: true }
       return { schema: {}, unknown: true }
     }
     function infer(node, env, expected = true) {

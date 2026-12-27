@@ -72,6 +72,36 @@ taken, so after another decision it describes that decision. A handler that
 routes on `/entry/step` cannot read a step that some paths skip, even in a
 branch for that step. Give the error edge its own handler in that case.
 
+### Scope of a step
+
+The compiler checks bindings against the following schemas, so they are part
+of the format. Every object is closed and every listed field is required.
+
+- The scope is `{input, steps, entry}`. `input` is the input schema of the
+  workflow. `steps` has the steps that completed on every path. The start step
+  has no `entry`.
+- A step has `outcome`, and `output` where it is available on every path. Both
+  are an `anyOf` over the forms of the edges that lead to the reader. `/entry`
+  is the same over the edges into this step, with `step` as a constant.
+- `edge` is a constant. On `error` there is one form for each declared error,
+  with a constant `code` and its schema as `value`. A step without declared
+  errors has no `error` form.
+- On `fault`, `classification` is one of `refused`, `invalidOutput`,
+  `transient` and `permanent`, and `code` is any string.
+- `state` of a loop is `anyOf` of the input and output schema of the operation.
+  `iterations` is an integer.
+- The output of a `requireAll` join holds the output schema of each member. With
+  `collect` it holds `anyOf` the success form and one error form per declared
+  error. Progress adds the forms of `notStarted` and `fault`.
+- A decision has the strings `id`, `request`, `actor` and `subject`, the
+  integer `elapsedMs`, and the constants `kind` and `permission`.
+- `flattenOne` gives a list of any items. Other aggregates give their state
+  schema.
+
+[checking.json](../conformance/checking.json) has the exact schemas under
+`scopes`, each for one step of a plan in
+[outcomes.json](../conformance/outcomes.json).
+
 ## Route by key
 
 `route` selects the next step by an exact string.

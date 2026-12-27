@@ -3,16 +3,17 @@
 import { writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { lockedSchemas } from './advanced.mjs'
+import { annotations } from './compatibility.mjs'
 import { loadDependencies } from './plan-example.mjs'
 import { catalogDigest } from './plan.mjs'
 
 const primitives = { string: 'string', number: 'number', integer: 'number', boolean: 'boolean', null: 'null' }
 // These keywords describe the type, limit its values or are only notes.
-const known = new Set(['$ref', '$id', '$schema', '$anchor', '$defs', '$comment', 'title', 'description', 'examples', 'default', 'deprecated',
+const known = new Set([...annotations, '$ref',
   'type', 'const', 'enum', 'anyOf', 'oneOf', 'properties', 'required', 'additionalProperties', 'items',
   'minLength', 'maxLength', 'pattern', 'format', 'minimum', 'maximum', 'exclusiveMinimum', 'exclusiveMaximum', 'multipleOf',
   'minItems', 'maxItems', 'uniqueItems', 'minProperties', 'maxProperties'])
-const beside = new Set(['$ref', 'title', 'description'])
+const beside = new Set([...annotations, '$ref'])
 const pascal = text => text.split(/[^A-Za-z0-9]+/).filter(Boolean).map(part => part[0].toUpperCase() + part.slice(1)).join('')
 const quoted = key => /^[A-Za-z_$][\w$]*$/.test(key) ? key : JSON.stringify(key)
 const literal = value => JSON.stringify(value)

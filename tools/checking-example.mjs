@@ -4,6 +4,8 @@ import { createHash } from 'node:crypto'
 import { writeFileSync } from 'node:fs'
 import { checker } from './compatibility.mjs'
 import { compilePlan } from './plan.mjs'
+import { planGraph } from './step-shape.mjs'
+import { stepTypes } from './step-types.mjs'
 import { deps, document, documents } from './support-example.mjs'
 
 const dialect = 'https://json-schema.org/draft/2020-12/schema'
@@ -65,6 +67,17 @@ const pairs = {
   'path in an open object': [open({ a: text }), text, from('/b')],
   'path into a list': [list(text), text, from('/0')],
   'path in one alternative': [{ oneOf: [closed({ a: text }), closed({ b: text })] }, text, from('/a')],
+  'annotations in the target': [closed({ a: text }), { ...open({ a: text, b: text }), $comment: 'x', title: 'x', default: {}, examples: [{}], $defs: {} }],
+  'missing below an optional field': [closed({ o: closed({ a: text }) }, []), open({ o: open({ a: text, b: text }) }, [])],
+  'missing with a pattern in the source': [{ ...closed({ a: text }), patternProperties: { '^b$': text } }, open({ a: text, b: text })],
+  'extra field allowed by a pattern in the source': [{ ...closed({ a: text }), patternProperties: { '^b$': text } }, closed({ a: text })],
+  'path in a closed object or null': [{ ...closed({ a: text }), type: ['object', 'null'] }, text, from('/a')],
+  'path that no object or null has': [{ ...closed({ a: text }), type: ['object', 'null'] }, text, from('/b')],
+  'path in a closed object or list': [{ ...closed({ a: text }), type: ['object', 'array'] }, text, from('/b')],
+  'path in a closed schema without a type': [{ properties: { a: text }, additionalProperties: false }, text, from('/b')],
+  'path matched by a pattern': [{ ...closed({ a: text }), patternProperties: { '^b$': text } }, text, from('/b')],
+  'object or null as a source': [{ ...closed({ a: text }), type: ['object', 'null'] }, open({ a: text, b: text })],
+  'list with a limit in the target': [list(text), { ...list(integer), maxItems: 3 }],
   'literal': [{}, integer, literal(1)],
   'literal of another type': [{}, { type: 'boolean' }, literal('true')],
   'literal within limits': [{}, { ...integer, maximum: 10 }, literal(10)],
@@ -84,6 +97,11 @@ const sets = {
   'nested alternatives': { anyOf: [{ oneOf: [{ const: 'a' }, labels] }, { const: 'b' }] },
   text, 'one open alternative': { anyOf: [{ const: 'a' }, text] }, 'enum with a number': { enum: ['a', 1] }, 'number constant': { const: 1 }
 }
+
+// The scope of one step in a plan of outcomes.json, for each kind of step
+// before it. See docs/outcomes.md.
+const scopes = [['call', 'end'], ['loop', 'end'], ['requireAll', 'end'], ['collect', 'end'], ['parallel', 'end'], ['wait', 'end'],
+  ['approval', 'end'], ['decide', 'end'], ['aggregate', 'end'], ['route', 'a'], ['sharedHandler', 'handler']]
 
 // One wrong document for each code that rejects a workflow since 1.2.0.
 const change = (name, edit) => {
@@ -122,7 +140,12 @@ export function vectors() {
     }
     throw Error(name + ' was accepted')
   }))
+  const locked = deps()
   return { lock, resource, bindings, rejections,
+    scopes: scopes.map(([name, step]) => {
+      const { plan } = compilePlan(JSON.stringify(document(documents[name])), locked)
+      return { plan: name, step, schema: stepTypes(plan, planGraph(plan)).get(step) }
+    }),
     sets: Object.entries(sets).map(([name, schema]) => ({ name, schema, members: check.members(schema) ?? null })) }
 }
 

@@ -34,28 +34,42 @@ implementation must apply them as written. A stricter or a cleverer check
 would accept different documents. Whatever the rules do not call
 `incompatible` compiles, and is listed as `runtime` unless it is proven.
 
-**Reading a schema.** Follow `$ref` to any resource, anchor or JSON Pointer
-in the lock until a schema without `$ref` remains. `title` and `description`
-may stand next to it. With other keywords the schema counts as unknown. The
-types are the `type` keyword, or else the type of `const`, or else those of
-the `enum` values. A whole number is an integer, and an integer is a number.
-A source with `anyOf` or `oneOf` is compared once for each alternative. A
-finding is `incompatible` only if every alternative has one that is.
+**Reading a schema.** Follow `$ref` to any resource, anchor or JSON Pointer in
+the lock until a schema without `$ref` remains. Annotations may stand next to
+it. With other keywords the schema counts as unknown. The annotations are
+exactly `$id`, `$schema`, `$anchor`, `$comment`, `$defs`, `title`,
+`description`, `default`, `deprecated`, `examples`, `readOnly` and
+`writeOnly`. An object is closed if it has `additionalProperties: false` and
+no `patternProperties`. The types are the `type` keyword, or else the type of
+`const`, or else those of the `enum` values. A whole number is an integer, and
+an integer is a number. A source with `anyOf` or `oneOf` is compared once for
+each alternative. A finding is `incompatible` only if every alternative has
+one that is.
 
-**Reading a path.** Start from the scope of the step, where every object is
-closed. A key listed in `properties` of a schema with `type: object` exists,
-and is optional unless `required` names it. Any other key cannot exist if the
-object has `additionalProperties: false` without `patternProperties`, or if
-no type of the value is an object or array. Otherwise it is unknown, and so
-is an index into a list.
+**Reading a path.** Start from the [scope of the
+step](outcomes.md#scope-of-a-step), where every object is closed. Take the
+first rule that applies to the next key.
+
+1. With `anyOf` or `oneOf` read each alternative. The key cannot exist if it
+   cannot exist in any of them. It is optional if it cannot exist in some.
+2. A key in `properties` exists if the types include `object`. It is optional
+   unless `required` names it and `object` is the only type.
+3. Without any type the key is unknown.
+4. The key cannot exist if the types do not include `array`, and the object is
+   closed or the types do not include `object`.
+5. Otherwise the key is unknown. This covers every index into a list.
+
+Nothing further is checked below a key that is unknown or cannot exist.
 
 **Comparing with the target.** Take the first rule that applies.
 
 1. The same `$ref` on both sides is proven.
 2. A target of `false` or without a common type is a `TYPE_MISMATCH`.
-3. Two lists are compared by `items`. Any finding becomes one `CHECK_ITEMS`,
-   because the list may be empty. This needs a target with no keywords other
-   than `type`, `items` and annotations, and a source without `prefixItems`.
+3. Two lists are compared by `items`. In this rule and the next, `type` must
+   be exactly the string `array` or `object` on both sides. Any finding
+   becomes one `CHECK_ITEMS`, because the list may be empty. This needs a
+   target with no keywords other than `type`, `items` and annotations, and a
+   source without `prefixItems`.
 4. Two objects are compared by field. This needs `properties` in the source
    and a target with no keywords other than `type`, `properties`, `required`,
    a boolean `additionalProperties` and annotations.
@@ -64,17 +78,18 @@ is an index into a list.
    `maximum` from the target first if the source has a `const` or limits
    within them.
 
+A finding inside a field that the source may leave out is always `runtime`.
+
 A literal has exactly the fields and values that are written. An object in a
 binding is closed, all its fields are required, and each is compared at its
-own location. Both branches of a `choose` must
-fit.
+own location. Both branches of a `choose` must fit.
 
 | Code | `incompatible` | `runtime` |
 | --- | --- | --- |
-| `TYPE_MISMATCH` | No common type | In an optional field or in one alternative |
+| `TYPE_MISMATCH` | No common type | See above |
 | `MISSING_PATH` | The path cannot exist | |
 | `OPTIONAL_PATH`, `CHECK_PATH` | | The path is optional, or nothing describes it |
-| `MISSING_PROPERTY` | A closed source lacks a required field | In one alternative |
+| `MISSING_PROPERTY` | A closed source lacks a required field | See above |
 | `EXTRA_PROPERTY` | A closed target gets a field that is always present | The field is optional |
 | `OPTIONAL_PROPERTY`, `CHECK_PROPERTY` | | A required field is optional in the source, or an open source leaves it undescribed |
 | `CHECK_ITEMS`, `CHECK_SCHEMA` | | Rules 3 and 5 |
@@ -82,6 +97,7 @@ fit.
 | `CHECK_STATE` | | A loop result may not fit as the next input |
 | `MISSING_ERROR_EDGE` | A declared error has no `error` edge | |
 | `UNKNOWN_CASE`, `INCOMPLETE_ROUTE` | See below | |
+| `INVALID_BUSINESS_KEY`, `INVALID_RECONCILE` | A [write contract](writes.md) contradicts itself | As `CHECK_BUSINESS_KEY`, `CHECK_RECONCILE` |
 
 **Known sets.** A `route` knows its possible values if its schema, after
 following `$ref`, has a string `const`, an `enum` of strings only, or
@@ -89,8 +105,10 @@ following `$ref`, has a string `const`, an `enum` of strings only, or
 the set is an `UNKNOWN_CASE`. Without `else`, a set that is not known or not
 covered is an `INCOMPLETE_ROUTE`.
 
-[checking.json](../conformance/checking.json) has a case for each rule and a
-rejected document for each code. Regenerate it with
+[checking.json](../conformance/checking.json) has a case for each rule, a
+rejected document for each code and the scope after each kind of step. The
+codes for contracts are in [writes.json](../conformance/writes.json) and
+[checks.json](../conformance/checks.json). Regenerate it with
 `node tools/checking-example.mjs`.
 
 ## Warnings
