@@ -1,188 +1,69 @@
-# SOPs Language Specification
+# SOPs documentation
 
-## 1. Introduction
+For a first workflow, open [repeated review](../examples/workflows/repeated-review.yaml)
+next to its [compiled plan](../examples/plans/repeated-review.json).
+Follow `start` to `review`, then compare the bindings on `assemble`
+with the results available on each incoming edge.
 
-**SOPs** (Standard Operation Procedure standard) is a YAML-based language for defining executable workflows that can be understood equally by humans, applications, and AI. It combines the clarity of OpenAPI-style schemas with the familiar primitives of flowcharts to model actors, actions, data contexts, and step-by-step logic in a single, versioned format.
+## Authoring
 
-## 2. Goals
+| Question | Read | Inspect |
+| --- | --- | --- |
+| What can a workflow provide and call? | [Workflow 1.0](workflow.md) | [Schema](../schemas/workflow/1.0.0.schema.json) |
+| How do I read input, transform values and reference earlier outputs? | [Bindings and availability](bindings.md) | [Binding schema](../schemas/binding/1.0.0.schema.json) |
+| How do I branch, wait for a signal, request approval or collect partial results? | [Workflow 1.1](advanced.md) | [Schema](../schemas/workflow/1.1.0.schema.json) and [source](../examples/workflows/advanced.yaml) |
+| Where does a diagram node come from? | [Diagram generation](diagrams.md) | [Advanced views and source links](advanced-views.md) |
 
-1. **Human Readability**
-   Simple YAML syntax; minimal keywords; reserved fields prefixed with `_`.
+Use `schemaVersion` as a string. Both workflow versions use explicit
+`provides`, `requires`, `start` and `steps`. An actor label describes
+ownership. The host decides whether a caller can perform an operation.
+The outer graph is acyclic. Use a mapped call for array items or a bounded
+1.1 loop for successive states.
 
-2. **Machine Interpretability**
-   Strict, schema-driven definitions; JSON-Schema validation of inputs, outputs, and process structure.
+## From source to execution
 
-3. **Extensibility**
-   Versioning, namespacing, and `$ref`-style reuse for large enterprises or cross-team sharing.
+1. **Resolve resources.** Verify [identities and locks](resources.md)
+   against trusted local bytes. Distinguish a schema reference from a
+   binding that reads a value at runtime.
+2. **Compile.** Resolve required slots against the catalog and build a
+   [portable plan](plans.md). Keep the source map and plan revision.
+3. **Prepare a deployment.** Pin the [package](package.md), including
+   its [provider bindings](provider-bindings.md). Changing an implementation
+   can change the deployment while leaving the plan revision intact.
+4. **Admit the workflow.** Check the engine's [profiles](profiles.md)
+   and extension versions. A 1.1.0 plan requires the `org.sops.workflow`
+   extension at 1.1.0. Profiles, package, bindings, signals and history
+   still use 1.0.0. Verify grants and provider compatibility before dispatch.
+5. **Execute and recover.** Use the [checkpoint protocol](execution.md)
+   and [execution history](history.md). Commit a claim before dispatch.
+   Preserve occurrence identity across retries. Resume with the pinned plan
+   and deployment. The host supplies authenticated signals and receipts.
 
-4. **Interoperability**
-   Inspired by OpenAPI to leverage existing tools (validators, code generators, editors).
+Choose a runtime and storage adapter appropriate for your deployment.
+The [tested compatibility matrix](expanded.md#tested-compatibility-matrix)
+lists the profiles required by each synthetic package.
 
-## 3. File Layout
+## Verification
 
-```text
-<root>.sops
-  version: <semver>
-  namespace: <string>
-  extends:
-    - ./base.sops
+- [1.1.0 conformance distribution](expanded.md) covers deployment and
+  provider compatibility, recovery and replay. Verify the detached
+  [manifest pin](../conformance/expanded.lock.json) from a trusted checkout
+  before running the standalone consumer. The reference report has 120 cases.
+- [1.0.0 conformance distribution](distribution.md) preserves the original
+  28 members for existing consumers.
+- [Rust and TypeScript parity](../conformance/README.md) exercises a
+  narrower set of transition decisions. Its 13,600 cases do not establish
+  complete engine equivalence.
 
-  paths:      # Optional API-style entry points
-  concepts:   # Domain extensions (optional)
-  <Actor>…    # Actor and process definitions
-```
+## Earlier designs and interoperability experiments
 
-* **version**: language version (e.g. `1.0`)
-* **namespace**: logical grouping (e.g. `example.coffee_shop`)
-* **extends**: import base schema(s) before parsing
+The [original actor specification](https://github.com/TechSpokes/sops/blob/62c14d6bb26c9d366a64f645a7a9c13dc4a300f7/docs/README.md)
+describes the historical `.sops` syntax. Consult the [draft audit](baseline.md)
+and [migration example](workflow.md#migrating-the-examples) when reading
+those files. New workflows use the versioned schemas above.
 
-## 4. Core Concepts
-
-### 4.1 Concept
-
-Base type for all definitions. Properties:
-
-* `id` (string)
-* `name` (string)
-* `description` (string)
-
-### 4.2 Action
-
-Callable contract (atomic or process entry). Fields:
-
-* `_expects` (object) – JSON-Schema of input context.
-* `_returns` (object) – JSON-Schema of output context.
-* `_call` (array of strings) – `[actor, action, context]` delegate.
-* `_step` (array of strings) – `[self, step, context]` internal entry; takes precedence over `_call`.
-
-If neither `_call` nor `_step` is set and the actor defines `_steps`, the action begins at the first key in `_steps`.
-
-### 4.3 Actor
-
-Container for actions and optional workflow steps. Fields:
-
-* `_actions` (map of Action) – public entry points.
-* `_steps` (map of Step) – internal workflow steps.
-* `_default` (string) – fallback step when a decision flow omits a default.
-
-### 4.4 Context
-
-Runtime data and system state. Fields:
-
-* `_payload` (object) – business data.
-* `_requester` (string) – initiator identifier.
-* `_operations` (object) – intermediate results by step.
-* `_trace` (array of objects) – audit log of executions.
-* `_state` (object) – overall state flags.
-* `_debug` (object) – diagnostic messages.
-* `_meta` (object) – auxiliary metadata.
-
-Fields `_payload` and `_requester` are required.
-
-## 5. Step Primitives
-
-A **Step** extends Concept and must define exactly one of the following reserved keys:
-
-1. **_operation**
-   Invoke an action on any actor.
-
-    * `_call` (array)
-    * `_next`, `_on_success`, `_on_error` (strings)
-    * `_retry` (attempts, delay)
-    * `_timeout` (string)
-
-2. **_decision**
-   Conditional branching.
-
-    * `_inputs` (map from var to context pointer)
-    * `_cases` (array of objects with `_operator`, `_conditions`, `_value`, `_reference`, `_compare`, `_type`, `_next`)
-    * `_default` (string)
-
-3. **_transform**
-   Data transformation.
-
-    * `_from`, `_op`, `_to`, `_next` (strings)
-
-4. **_terminate**
-   End process and return.
-
-    * `_status` (string)
-    * `_result` (object)
-
-5. **_fork** / **_merge**
-   Parallel branch & join.
-
-    * `_branches` / `_from` (array of step names)
-    * `_op`, `_to`, `_next` (strings)
-
-6. **_wait**
-   Pause until time/event.
-
-    * `_until`, `_next` (strings)
-
-7. **_noop**
-   No operation placeholder.
-
-    * `_next` (string)
-
-## 6. Paths (Optional)
-
-You may declare API-style entry points under the `paths` key:
-
-```yaml
-paths:
-  /resource:
-    action_name:
-      _expects: { … }
-      _returns: { … }
-      _call: [Actor, action, $]
-```
-
-This maps HTTP-like routes to SOPs actions for integration with gateways or webhooks.
-
-## 7. Validation Rules
-
-* Every file must declare `version` and `namespace`.
-* The base schema (`base.sops`) must be imported via `extends`.
-* Actor IDs and step names must be unique within a namespace.
-* Steps must define exactly one reserved primitive.
-* Actions must supply at least `_call` or `_step`, or rely on `_steps`.
-* Decisions must list `_cases` and may specify `_default`.
-* Context requires `_payload` and `_requester`.
-
-## 8. Example
-
-A minimal coffee shop entry:
-
-```yaml
-version: 1.0
-namespace: example.coffee_shop
-extends:
-  - ./base.sops
-
-paths:
-  /order:
-    place:
-      _expects: { $ref: "#/concepts/OrderContext" }
-      _returns: { $ref: "#/concepts/OrderContext" }
-      _call: [Cashier, take_order, $]
-```
-
-See `examples/coffee-shop.sops` for the full end-to-end workflow.
-
-## 9. Roadmap
-
-* Implement reference CLI for validation and execution.
-* Develop editor plugins (VSCode).
-* Provide OpenAPI-SOPs converters.
-* Build visualization tools.
-
-## 10. Contribution
-
-This specification is production-ready. We welcome:
-
-* Feedback on edge cases or missing primitives
-* Pull requests for tooling or examples
-* Volunteers to help shape the next milestones
-
-Please open issues or pull requests against this repository.
+The [research roadmap](roadmap.md) links the initial studies of
+[ports](ports.md), [collections](collections.md), [write recovery](recovery.md)
+and [import fidelity](imports.md). Their intermediate representations and
+provisional syntax document design decisions. For supported source forms,
+use the workflow grammar for your chosen version.

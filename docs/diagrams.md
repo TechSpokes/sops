@@ -36,8 +36,14 @@ step fails because its return destination would be ambiguous.
 
 ## Verification
 
-Run `node tools/render-review.mjs` to refresh both pages and `npm test`
-to check snapshots, topology, escaping and source lines. The 1,000-way
+Run `node tools/render-review.mjs --check` to compare all three pages
+without writing. To regenerate them, omit `--check`. The
+[fixture adapters](../tools/example-graphs.mjs) read the original
+[coffee draft](../examples/coffee-shop.sops), the
+[review graph](../examples/graphs/review.json) and the
+[1.1 workflow](../examples/workflows/advanced.yaml). The 1.0 workflow
+files have separate compiled examples. Run `npm test` to check snapshots,
+topology, escaping and source lines. The 1,000-way
 fan-out test checks generation only. Renderer size limits vary.
 
 For an optional local visual check, install the following outside the checkout
