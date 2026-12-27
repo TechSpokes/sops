@@ -9,6 +9,7 @@ with the results available on each incoming edge.
 
 | Question | Read | Inspect |
 | --- | --- | --- |
+| Which rules shape the grammar, and what is not offered? | [Design rules](rules.md) | [Tested examples](../test/rules.test.mjs) |
 | What can a workflow provide and call? | [Workflow 1.0](workflow.md) | [Schema](../schemas/workflow/1.0.0.schema.json) |
 | How do I read input, transform values and reference earlier outputs? | [Bindings and availability](bindings.md) | [Binding schema](../schemas/binding/1.0.0.schema.json) |
 | How do I branch, wait for a signal, request approval or collect partial results? | [Workflow 1.1](advanced.md) | [Schema](../schemas/workflow/1.1.0.schema.json) and [source](../examples/workflows/advanced.yaml) |
