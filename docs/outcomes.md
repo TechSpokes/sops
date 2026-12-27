@@ -93,7 +93,8 @@ choose:
 - `else` can be left out only when the compiler knows every possible value
   and each has a case. Otherwise it reports `INCOMPLETE_ROUTE`. It knows the
   values of a string `enum` or `const`, declared error codes, edge names
-  and the names of preceding steps.
+  and the names of preceding steps. The [exact rule](checking.md#exact-rules)
+  is part of the format.
 - A case outside a known set is an error, `UNKNOWN_CASE`.
 
 In a trace and in `outcome`, the edge is the pointer inside the step, such
@@ -114,6 +115,17 @@ the edge the run is terminated, as in 1.1.
 - A fault says the call failed. It does not prove that nothing happened. To
   undo work, use an ordinary call on the `error` or `fault` route.
 - Errors in the workflow itself, such as a missing value, still end the run.
+
+The `error` edge can be left out when no declared error can take it. That is
+the case for an operation without declared errors and for a `collect` join.
+Otherwise the compiler reports `MISSING_ERROR_EDGE`.
+
+## Bindings that can never succeed
+
+Since 1.2.0 a binding whose value can never fit its target is a compile
+error, such as a `decide` on text. The [exact rules](checking.md#exact-rules)
+decide which documents compile, so they are the same for every
+implementation.
 
 ## Several failures in one join
 

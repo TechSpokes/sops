@@ -14,7 +14,10 @@ const types = schema => schema?.type ? [schema.type].flat() :
   Array.isArray(schema?.enum) ? [...new Set(schema.enum.map(typeOf))] : []
 const containers = new Set(['object','array'])
 const own = (map, key) => map && Object.hasOwn(map, key) ? map[key] : undefined
+const notes = new Set(['$ref','title','description'])
 const simple = new Set(['$id','$schema','title','description','type'])
+// A value of `oneOf` also matches `anyOf`, so both list what can occur.
+const alternatives = schema => schema?.anyOf ?? schema?.oneOf
 
 // A proof uses only a small structural subset. Unknown constraints stay dynamic.
 export function checker(resources) {
@@ -24,6 +27,23 @@ export function checker(resources) {
     const pkg = resolvePackage(resources.lock, resources.sources)
     identities = pkg.identities
     for (const doc of pkg.documents.values()) ajv.addSchema(doc)
+  }
+
+  // Follow references inside the locked resources to a schema without one. An
+  // identity is a resource or an anchor. A pointer may follow a resource.
+  function follow(schema) {
+    const seen = new Set()
+    while (schema?.$ref !== undefined) {
+      const ref = schema.$ref
+      const [resource, fragment = ''] = ref.split('#')
+      if (!identities?.has(fragment.startsWith('/') ? resource : ref)) return { target: {}, code: 'UNLOCKED_SCHEMA' }
+      if (seen.has(ref) || Object.keys(schema).some(key => !notes.has(key))) return { target: {}, code: 'CHECK_SCHEMA' }
+      seen.add(ref)
+      const resolved = ajv.getSchema(ref)
+      if (!resolved) return { target: {}, code: 'UNLOCKED_SCHEMA' }
+      schema = resolved.schema
+    }
+    return { target: schema }
   }
 
   function check(binding, source, target, location = '/binding') {
@@ -40,31 +60,24 @@ export function checker(resources) {
       return found
     }
     function report(status, at, code) {
-      if (status !== proven) diagnostics.push({ status, location: at, code })
+      if (!diagnostics.some(d => d.status === status && d.location === at && d.code === code))
+        diagnostics.push({ status, location: at, code })
     }
     function expand(schema, at) {
-      if (!schema?.$ref) return schema
-      if (!identities?.has(schema.$ref)) {
-        report(incompatible, at, 'UNLOCKED_SCHEMA')
-        return {}
-      }
-      if (Object.keys(schema).length !== 1) {
-        report(runtime, at, 'CHECK_SCHEMA')
-        return {}
-      }
-      const resolved = ajv.getSchema(schema.$ref)
-      if (!resolved) report(incompatible, at, 'UNLOCKED_SCHEMA')
-      return resolved?.schema ?? {}
+      const { target, code } = follow(schema)
+      if (code) report(code === 'UNLOCKED_SCHEMA' ? incompatible : runtime, at, code)
+      return target
     }
     // `fields` holds the source location of each field of an object binding.
     function compare(a, b, at, fields) {
-      if (a?.$ref && a.$ref === b?.$ref && identities?.has(a.$ref) && ajv.getSchema(a.$ref) &&
-          Object.keys(a).length === 1 && Object.keys(b).length === 1) return
+      if (a?.$ref && a.$ref === b?.$ref && !follow(a).code) return
       a = expand(a, at)
-      if (a?.anyOf) return some(a.anyOf, option => compare(option, b, at, fields))
+      if (alternatives(a)) return some(alternatives(a), option => compare(option, b, at, fields))
       b = expand(b, at)
       if (b === true) return
       const from = types(a), to = types(b)
+      const range = simplified(a, b)
+      if (range) b = range
       if (b === false || (from.length && to.length && !from.some(x => to.some(y => overlaps(x,y))))) {
         report(incompatible, at, 'TYPE_MISMATCH')
       } else if (a?.type === 'array' && b?.type === 'array' && a.items && b.items &&
@@ -76,7 +89,7 @@ export function checker(resources) {
             (k === 'additionalProperties' && typeof b[k] === 'boolean'))) {
         const closed = a.additionalProperties === false
         for (const key of b.required ?? []) {
-          if (own(a.properties, key) === undefined) report(closed ? incompatible : runtime, at, 'MISSING_PROPERTY')
+          if (own(a.properties, key) === undefined) report(...(closed ? [incompatible, at, 'MISSING_PROPERTY'] : [runtime, at, 'CHECK_PROPERTY']))
           else if (!a.required?.includes(key)) report(runtime, at, 'OPTIONAL_PROPERTY')
         }
         for (const [key, wanted] of Object.entries(b.properties ?? {})) {
@@ -111,8 +124,8 @@ export function checker(resources) {
     // The schema at one key, with whether it can be absent or can never exist.
     function descend(shape, part, at) {
       shape = expand(shape, at)
-      if (shape?.anyOf) {
-        const options = shape.anyOf.map(option => descend(option, part, at))
+      if (alternatives(shape)) {
+        const options = alternatives(shape).map(option => descend(option, part, at))
         const present = options.filter(option => !option.never)
         return present.length ? { schema: union(present.map(option => option.schema)),
           optional: present.length < options.length || present.some(option => option.optional),
@@ -135,7 +148,7 @@ export function checker(resources) {
         return union([yes, no])
       }
       let shape
-      if (kind === 'value') shape = scalar(node.value) ? { type: typeOf(node.value), const: node.value } : { type: typeOf(node.value) }
+      if (kind === 'value') shape = literal(node.value)
       if (kind === 'from') {
         shape = env
         for (const part of node.parts) {
@@ -144,7 +157,8 @@ export function checker(resources) {
           else if (next.unknown) report(runtime, at, 'CHECK_PATH')
           else if (next.optional) report(runtime, at, 'OPTIONAL_PATH')
           shape = next.schema ?? {}
-          if (next.never || next.unknown) break
+          // One finding is enough for a value that nothing describes.
+          if (next.never || next.unknown) return {}
         }
       }
       if (kind === 'project') {
@@ -169,12 +183,12 @@ export function checker(resources) {
   }
 
   // Every string a schema admits, or undefined if the set is not closed.
-  check.members = function members(schema) {
-    if (schema?.$ref && Object.keys(schema).length === 1 && identities?.has(schema.$ref))
-      schema = ajv.getSchema(schema.$ref)?.schema
-    const options = schema?.anyOf?.map(members)
+  check.members = function members(schema, depth = 0) {
+    const { target, code } = follow(schema)
+    if (code || depth > 64) return
+    const options = alternatives(target)?.map(option => members(option, depth + 1))
     if (options) return options.every(Boolean) ? [...new Set(options.flat())] : undefined
-    const list = schema && Object.hasOwn(schema,'const') ? [schema.const] : schema?.enum
+    const list = target && Object.hasOwn(target,'const') ? [target.const] : target?.enum
     return Array.isArray(list) && list.every(value => typeof value === 'string') ? list : undefined
   }
   return check
@@ -182,7 +196,20 @@ export function checker(resources) {
 
 const fieldsOf = node => node.kind === 'object' ?
   new Map(node.fields.map(([key, child]) => [key, { at: child.at, fields: fieldsOf(child) }])) : undefined
-const scalar = value => value === null || typeof value !== 'object'
+// The schema of a value written in the document. Every part of it is known.
+function literal(value) {
+  if (Array.isArray(value)) return { type: 'array', ...(value.length && { items: union(value.map(literal)) }) }
+  if (value && typeof value === 'object')
+    return record(Object.fromEntries(Object.entries(value).map(([key, part]) => [key, literal(part)])))
+  return { type: typeOf(value), const: value }
+}
+// Drop integer limits that every value of the source respects.
+function simplified(a, b) {
+  if (!b || typeof b !== 'object' || (b.minimum === undefined && b.maximum === undefined)) return
+  const { minimum, maximum, ...rest } = b
+  const [low, high] = Number.isInteger(a?.const) ? [a.const, a.const] : [a?.minimum, a?.maximum]
+  if ((minimum === undefined || low >= minimum) && (maximum === undefined || high <= maximum)) return rest
+}
 export const union = schemas => {
   const unique = [...new Map(schemas.map(schema => [JSON.stringify(schema), schema])).values()]
   return unique.length > 1 ? { anyOf: unique } : unique[0] ?? {}

@@ -201,7 +201,7 @@ export function run(bundle, { input, seed }, order) {
   const issued = []
   for (let step = 0; step < STEP_LIMIT; step++) {
     const { status, value, ready } = host.read()
-    if (status !== 'pending') return { terminal: JSON.stringify([status, value]), issued: issued.sort() }
+    if (status !== 'pending') return { terminal: JSON.stringify([status, value]), issued: issued.sort(), host }
     if (!ready.length && !open.length) throw Error('STUCK ' + seed + ' order ' + order)
     const claims = ready.length && (order < 2 || !open.length || rnd.below(open.length + 1) === open.length)
     if (claims) {

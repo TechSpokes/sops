@@ -15,9 +15,7 @@ the plan or its revision.
 
 The compiler compares every binding with the schema of its target. This
 covers call inputs, results, error payloads, decisions, loop conditions,
-wait keys and aggregates. It understands types, object fields, arrays, string
-enums and constants. Other constraints, such as a minimum length, are left to
-run time.
+wait keys and aggregates. A finding has one of two statuses.
 
 | Status | Meaning | From 1.2.0 | In 1.0.0 and 1.1.0 |
 | --- | --- | --- | --- |
@@ -25,20 +23,75 @@ run time.
 | `runtime` | Depends on the data | Listed | Listed |
 
 `compile` in [plan.mjs](../tools/plan.mjs) returns the list next to the
-bundle. `compilePlan` returns the bundle alone. A listed binding is not a
+bundle. `compilePlan` returns the bundle alone. A `runtime` finding is not a
 defect. It is a place where bad data ends a run after earlier calls may have
 completed, so tighten the schema where you can.
 
-| Code | Reason |
-| --- | --- |
-| `TYPE_MISMATCH` | The types do not match, such as text for a decision |
-| `MISSING_PATH` | The path cannot exist, such as `code` after `then` |
-| `MISSING_PROPERTY`, `EXTRA_PROPERTY` | A required field is absent or a field is not allowed |
-| `OPTIONAL_PATH`, `OPTIONAL_PROPERTY` | The value may be absent |
-| `CHECK_PATH`, `CHECK_PROPERTY` | The schema does not describe this field |
-| `CHECK_SCHEMA`, `CHECK_ITEMS` | The target has constraints that need the data |
-| `CHECK_STATE` | A loop result may not fit as the next input |
-| `INCOMPLETE_ROUTE`, `UNKNOWN_CASE` | See [routes](outcomes.md#route-by-key) |
+### Exact rules
+
+Since 1.2.0 these rules decide which workflows compile, so every
+implementation must apply them as written. A stricter or a cleverer check
+would accept different documents. Whatever the rules do not call
+`incompatible` compiles, and is listed as `runtime` unless it is proven.
+
+**Reading a schema.** Follow `$ref` to any resource, anchor or JSON Pointer
+in the lock until a schema without `$ref` remains. `title` and `description`
+may stand next to it. With other keywords the schema counts as unknown. The
+types are the `type` keyword, or else the type of `const`, or else those of
+the `enum` values. A whole number is an integer, and an integer is a number.
+A source with `anyOf` or `oneOf` is compared once for each alternative. A
+finding is `incompatible` only if every alternative has one that is.
+
+**Reading a path.** Start from the scope of the step, where every object is
+closed. A key listed in `properties` of a schema with `type: object` exists,
+and is optional unless `required` names it. Any other key cannot exist if the
+object has `additionalProperties: false` without `patternProperties`, or if
+no type of the value is an object or array. Otherwise it is unknown, and so
+is an index into a list.
+
+**Comparing with the target.** Take the first rule that applies.
+
+1. The same `$ref` on both sides is proven.
+2. A target of `false` or without a common type is a `TYPE_MISMATCH`.
+3. Two lists are compared by `items`. Any finding becomes one `CHECK_ITEMS`,
+   because the list may be empty. This needs a target with no keywords other
+   than `type`, `items` and annotations, and a source without `prefixItems`.
+4. Two objects are compared by field. This needs `properties` in the source
+   and a target with no keywords other than `type`, `properties`, `required`,
+   a boolean `additionalProperties` and annotations.
+5. Anything else is proven if the target only names types and they include
+   every type of the source. If not, it is `CHECK_SCHEMA`. Drop `minimum` and
+   `maximum` from the target first if the source has a `const` or limits
+   within them.
+
+A literal has exactly the fields and values that are written. An object in a
+binding is closed, all its fields are required, and each is compared at its
+own location. Both branches of a `choose` must
+fit.
+
+| Code | `incompatible` | `runtime` |
+| --- | --- | --- |
+| `TYPE_MISMATCH` | No common type | In an optional field or in one alternative |
+| `MISSING_PATH` | The path cannot exist | |
+| `OPTIONAL_PATH`, `CHECK_PATH` | | The path is optional, or nothing describes it |
+| `MISSING_PROPERTY` | A closed source lacks a required field | In one alternative |
+| `EXTRA_PROPERTY` | A closed target gets a field that is always present | The field is optional |
+| `OPTIONAL_PROPERTY`, `CHECK_PROPERTY` | | A required field is optional in the source, or an open source leaves it undescribed |
+| `CHECK_ITEMS`, `CHECK_SCHEMA` | | Rules 3 and 5 |
+| `UNLOCKED_SCHEMA` | The lock has no such schema | |
+| `CHECK_STATE` | | A loop result may not fit as the next input |
+| `MISSING_ERROR_EDGE` | A declared error has no `error` edge | |
+| `UNKNOWN_CASE`, `INCOMPLETE_ROUTE` | See below | |
+
+**Known sets.** A `route` knows its possible values if its schema, after
+following `$ref`, has a string `const`, an `enum` of strings only, or
+`anyOf` or `oneOf` in which every alternative is a known set. A case outside
+the set is an `UNKNOWN_CASE`. Without `else`, a set that is not known or not
+covered is an `INCOMPLETE_ROUTE`.
+
+[checking.json](../conformance/checking.json) has a case for each rule and a
+rejected document for each code. Regenerate it with
+`node tools/checking-example.mjs`.
 
 ## Warnings
 
@@ -49,6 +102,7 @@ completed, so tighten the schema where you can.
 | `UNCHECKED_COLLECT` | A `collect` result is returned or written although no decision looked for failed members | Check the members, then decide |
 | `APPROVAL_SUBJECT` | A result returned after an approval was not in its subject | Approve what you return |
 | `WRITE_IN_REQUIRE_ALL` | A stopped join over writes, where [timing decides which had started](outcomes.md#several-failures-in-one-join) | Read the member list and undo, or use `collect` |
+| `NO_BUSINESS_KEY` | A write in a 1.2.0 workflow without a [business key](writes.md) | Declare `businessKey` in the contract |
 | `UNREACHABLE_ELSE` | Every value of a route has a case | Remove `else`, so a new value is a compile error |
 
 `APPROVAL_SUBJECT` is a heuristic. It compares pointers and does not know

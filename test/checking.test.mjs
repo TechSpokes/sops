@@ -8,6 +8,7 @@ import { lint } from '../tools/lint.mjs'
 import { planExample } from '../tools/plan-example.mjs'
 import { readWorkflow } from '../tools/workflow.mjs'
 import { source as advanced } from '../tools/advanced-example.mjs'
+import { vectors as checking } from '../tools/checking-example.mjs'
 import { deps, document, documents, source } from '../tools/support-example.mjs'
 
 const reports = JSON.parse(readFileSync(new URL('../conformance/reports.json', import.meta.url)))
@@ -26,6 +27,10 @@ const changed = (name, edit) => {
 test('reports of all example workflows match the committed file', () => {
   assert.deepEqual(exampleReports(), reports)
   assert.deepEqual(reports['support/workflow.yaml'].diagnostics, [])
+})
+
+test('the vectors of the exact rules are up to date', () => {
+  assert.deepEqual(checking(), JSON.parse(readFileSync(new URL('../conformance/checking.json', import.meta.url))))
 })
 
 test('bindings that can never succeed are errors with a source line', () => {

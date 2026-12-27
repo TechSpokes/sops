@@ -1,6 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { cases, compile, examine, generate, random } from '../tools/generate-workflows.mjs'
+import Ajv from 'ajv/dist/2020.js'
+import { cases, compile, examine, generate, random, run } from '../tools/generate-workflows.mjs'
+import { resolve } from '../tools/offline-resources.mjs'
+import { planExample } from '../tools/plan-example.mjs'
+import { planGraph } from '../tools/step-shape.mjs'
+import { stepTypes } from '../tools/step-types.mjs'
 
 const generated = cases(500, 1, '1.2.0')
 let results
@@ -44,6 +49,35 @@ test('any order of several failures selects the same end', () => {
     edges.add(JSON.parse(terminals[0])[1].edge ?? 'terminated')
   }
   assert.deepEqual([...edges].sort(), ['error', 'fault', 'success', 'terminated'])
+})
+
+// The compiler rejects a document by these types, so they must hold in a run.
+test('every outcome a run reads has a form the compiler expects', () => {
+  const deps = planExample()
+  const ajv = new Ajv({ strict: false })
+  for (const resource of resolve(deps.lock, deps.sources).values()) ajv.addSchema(resource)
+  const flat = schema => schema.anyOf?.flatMap(flat) ?? [schema]
+  // The schemas a path can reach, or none if a locked payload begins there.
+  const reach = (schema, [part, ...rest]) => part === undefined ? flat(schema) :
+    flat(schema).flatMap(option => option.properties?.[part] ? reach(option.properties[part], rest) : [])
+  let reads = 0
+  for (const item of generated) {
+    const { bundle } = compile(item)
+    if (!bundle) continue
+    const scopes = stepTypes(bundle.plan, planGraph(bundle.plan))
+    const { host } = run(bundle, item, 1)
+    host.fold(host.history, host.admission, host.payloads, entry => {
+      for (const { pointer, value } of entry.reads) {
+        const path = pointer.split('/').slice(1)
+        if (path[0] !== 'entry' && path[2] !== 'outcome') continue
+        const options = reach(scopes.get(entry.step), path)
+        if (!options.length) continue
+        reads++
+        assert.ok(ajv.validate({ anyOf: options }, value), item.seed + ' ' + pointer)
+      }
+    })
+  }
+  assert.ok(reads > 50, 'only ' + reads)
 })
 
 test('a 1.2 case can be rebuilt from its seed alone', () => {
