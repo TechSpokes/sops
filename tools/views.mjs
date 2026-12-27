@@ -21,10 +21,10 @@ export function views(graph, { controlDirection = 'LR' } = {}) {
     const map = step.map ? ' (0..N, ' + label(step.map.join) + ')' : ''
     labels.set(id, label(step.actor) + ' : ' + label(step.label) + map)
     for (const exit of step.exits) edges.control.push([id, 's_' + exit.target, label(exit.label)])
-    if (step.port !== undefined) {
-      if (typeof step.port !== 'string' || !/^[a-z][A-Za-z0-9]*$/.test(step.port)) throw Error('INVALID_PORT')
-      labels.set('p_' + step.port, 'Port : ' + step.port)
-      edges.ports.push([id, 'p_' + step.port, 'requires'])
+    for (const port of new Set(step.ports ?? (step.port === undefined ? [] : [step.port]))) {
+      if (typeof port !== 'string' || !/^[a-z][A-Za-z0-9]*$/.test(port)) throw Error('INVALID_PORT')
+      labels.set('p_' + port, 'Port : ' + port)
+      edges.ports.push([id, 'p_' + port, 'requires'])
     }
   }
   for (const { consumer, parts } of reads) {

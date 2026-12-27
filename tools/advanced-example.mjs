@@ -1,0 +1,101 @@
+import { readFileSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { compilePlan, digest } from './plan.mjs'
+import { planExample } from './plan-example.mjs'
+import { advancedReplay, checkSignal } from './advanced.mjs'
+import { appendReceipt } from './history.mjs'
+
+export const source = readFileSync(new URL('../examples/workflows/advanced.yaml',import.meta.url),'utf8')
+const deps = planExample()
+export const bundle = compilePlan(source,deps)
+export const replay = advancedReplay(bundle,deps.sources)
+
+// Synthetic host. These IDs and payload bytes are local to the example.
+export function fixture(input, compiled = bundle) {
+  const fold = compiled === bundle ? replay : advancedReplay(compiled,deps.sources)
+  const payloads = new Map()
+  function store(value) {
+    const bytes = Buffer.from(JSON.stringify(value))
+    const key = 'sha256-' + createHash('sha256').update(bytes).digest('hex')
+    payloads.set(key,bytes)
+    return key
+  }
+  const admission = { execution:'example', revision:compiled.revision,
+    input:store(input), deployment:digest('example deployment') }
+  const history = { schemaVersion:'1.0.0', ...admission, events:[] }
+  const read = () => fold(history,admission,payloads)
+  function append(event) {
+    const proposed = { ...history, events:[...history.events,{ ...event, sequence:history.events.length + 1 }] }
+    fold(proposed,admission,payloads)
+    history.events = proposed.events
+  }
+  function claim(request = read().ready[0], attempt = 1) {
+    const { step, itemPath, effect } = request
+    const delivery = { schemaVersion:'1.0.0', execution:admission.execution, revision:admission.revision,
+      step, itemPath, effect, attempt, delivery:'d' + history.events.length }
+    append({ kind:'claimed', delivery })
+    return delivery
+  }
+  function settle(delivery, value, failure) {
+    const receipt = { delivery, payload:store(value), kind:failure ? 'failed' : 'succeeded', ...failure }
+    const result = appendReceipt(history,admission,receipt,compiled.plan)
+    if (result.changed) append(receipt)
+    return result.changed
+  }
+  function signal(fields, authorize) {
+    const request = read().ready[0]
+    const value = { request:request.effect, elapsedMs:5, id:request.step, ...fields }
+    checkSignal(request,value,authorize)
+    settle(claim(request),value)
+  }
+  function finish() {
+    const { status, value } = read()
+    if (status !== 'cancelled') append({ kind:status, payload:store(value) })
+    return { history, expected:read(), payloads:Object.fromEntries([...payloads].map(([k,b]) => [k,b.toString()])) }
+  }
+  return { history, admission, payloads, store, read, append, claim, settle, signal, finish }
+}
+
+export const reply = { kind:'reply', source:'https://example.org/events', type:'review.ready',
+  correlation:'batch', value:{ done:false } }
+export function vectors() {
+  const empty = fixture({ title:'batch', requirements:[], confirm:false })
+  const mixed = fixture({ title:'batch', requirements:[{},{}], confirm:true })
+  const first = mixed.claim()
+  const second = mixed.claim()
+  mixed.settle(second,{ reason:'missing' },{ classification:'declared', code:'unresolved' })
+  mixed.settle(first,{ index:0 })
+  mixed.signal(reply)
+  mixed.settle(mixed.claim(),{ done:false })
+  mixed.settle(mixed.claim(),{ done:true })
+  const left = mixed.claim()
+  const right = mixed.claim()
+  mixed.settle(right,{ side:'right' })
+  mixed.settle(left,{ side:'left' })
+  mixed.signal({ kind:'approved', actor:'reviewer', permission:'approve',
+    subject:mixed.read().ready[0].subject }, actor => actor === 'reviewer')
+  const expired = fixture({ title:'batch', requirements:[], confirm:true })
+  expired.signal({ kind:'timeout', elapsedMs:30000 })
+  const cancelled = fixture({ title:'batch', requirements:[], confirm:true })
+  const pending = cancelled.claim()
+  cancelled.append({kind:'cancelRequested'})
+  const late = {...reply, id:'late', request:pending.effect, elapsedMs:6}
+  cancelled.settle(pending,late)
+  if (cancelled.settle(pending,late)) throw Error('DUPLICATE_COMMITTED')
+  cancelled.append({kind:'cancelled'})
+  const stopped = fixture({ title:'batch', requirements:[], confirm:true })
+  stopped.signal({...reply,value:{done:true}})
+  const retry = stopped.claim()
+  const failed = stopped.claim()
+  stopped.append({kind:'uncertain',delivery:retry})
+  stopped.append({kind:'fencedNotStarted',delivery:retry,evidence:digest('verified')})
+  stopped.settle(failed,{}, {classification:'declared',code:'unresolved'})
+  return { empty:empty.finish(), mixed:mixed.finish(), expired:expired.finish(),
+    cancelled:cancelled.finish(), stopped:stopped.finish() }
+}
+
+if (import.meta.main) {
+  const save = (path, data) => writeFileSync(new URL('../' + path,import.meta.url), JSON.stringify(data,null,2) + '\n')
+  save('examples/plans/advanced.json',bundle)
+  save('conformance/advanced.json',vectors())
+}

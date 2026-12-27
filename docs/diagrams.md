@@ -1,6 +1,7 @@
 # Definition views
 
-See the [coffee shop](coffee-views.md) and [repeated review](review-views.md).
+See the [coffee shop](coffee-views.md), [repeated review](review-views.md)
+and [advanced workflow](advanced-views.md).
 Match owner and action in a diagram to the step table. Follow its source link
 in the same revision. The generator locates the actual key with the YAML
 parser for both YAML and JSON. This works without Mermaid click handlers.

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { LineCounter, parseDocument } from 'yaml'
+import { readWorkflow, workflowGraph } from './workflow.mjs'
 
 // Keep raw filenames and source text out of Mermaid. Link from Markdown instead.
 function source(file) {
@@ -12,7 +13,14 @@ function source(file) {
     const { key } = parent.items.find(pair => pair.key.value === path.at(-1))
     return '../examples/' + file + '#L' + lineCounter.linePos(key.range[0]).line
   }
-  return { data: doc.toJS(), link }
+  return { data: doc.toJS(), link, text }
+}
+
+export function advanced() {
+  const { text, link } = source('workflows/advanced.yaml')
+  const graph = workflowGraph(readWorkflow(text))
+  const links = Object.fromEntries(Object.keys(graph.steps).map(k => [k, link(['steps', k])]))
+  return { graph, links }
 }
 
 export function review() {

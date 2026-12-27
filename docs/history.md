@@ -58,6 +58,15 @@ Supply the independently stored `headVersion` alongside admission fields to
 reject truncated or extended streams. Never use an untrusted
 stream as a source of retry or publication authority.
 
+For [1.1 workflows](advanced.md), supply the authenticated compiled plan
+as the final argument to both `replayHistory` and `appendReceipt`. Its digest
+must match the admitted revision. A stopping failure and a verified fence
+on a sibling in the same join derive an S3 cancel transition on that pending
+occurrence in the commit of the second observation. This adds no journal
+event and leaves the run's cancellation flag clear. Never infer a stopped
+join from the step name alone. Without a plan the original fold still
+rejects terminal commits with pending checkpoints.
+
 Pin exact bytes with SHA-256. Store payloads, evidence and optional provenance
 separately under access and retention controls. Verify their hashes before
 use. Optional usage counts are nonnegative safe integers in the units defined
