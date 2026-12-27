@@ -7,7 +7,7 @@ import { contract, evaluateCheck, published } from '../tools/checks.mjs'
 import { hostTree } from '../tools/children-example.mjs'
 import { childAdmission, childOutcome, childRuns } from '../tools/children.mjs'
 import { childExecution, replayHistory } from '../tools/history.mjs'
-import { checkVectors, childVectors, deps, document, documents, order, writeVectors } from '../tools/orders-example.mjs'
+import { checkVectors, childVectors, deps, document, documents, order, withOperation as changed, writeVectors } from '../tools/orders-example.mjs'
 import { catalogDigest, compile, compilePlan, digest } from '../tools/plan.mjs'
 import { afterNotStarted } from '../tools/reconcile.mjs'
 
@@ -18,12 +18,7 @@ const build = (steps, dependencies = locked) => compilePlan(JSON.stringify(docum
 const bytes = payloads => new Map(Object.entries(payloads).map(([key, text]) => [key, Buffer.from(text)]))
 const admissionOf = ({ history: { events, schemaVersion, ...admission } }) => admission
 const replay = (bundle, run) => advancedReplay(bundle, locked.sources)(run.history, admissionOf(run), bytes(run.payloads))
-// Change one operation of the catalog and pin the result.
-function withOperation(name, change) {
-  const catalog = structuredClone(locked.catalog)
-  Object.assign(catalog.find(op => op.operation === name), change)
-  return { ...locked, catalog, catalogIntegrity: catalogDigest(catalog) }
-}
+const withOperation = (operation, set) => changed(locked, { operation, set })
 
 test('the committed vectors match the generator', () => {
   assert.deepEqual(checkVectors(), checks)
@@ -96,8 +91,8 @@ test('a contract with a wrong key or status operation is refused', () => {
 })
 
 test('an empty business key ends the run before anything is sent', () => {
-  const keyed = withOperation('notify', { input: { $ref: 'https://schemas.example.org/orders/key/1' }, businessKey: '/key' })
-  const start = key => fixture(order, build({ go: { call: 'desk', input: { object: { key: { value: key } } }, success: 'end' },
+  const keyed = withOperation('notify', { input: { $ref: 'https://schemas.example.org/orders/receipt/1' }, businessKey: '/receipt' })
+  const start = key => fixture(order, build({ go: { call: 'desk', input: { object: { receipt: { value: key } } }, success: 'end' },
     end: documents.charge.end }, keyed), digest('x'), { sources: locked.sources }).read()
   assert.equal(start('A1').ready[0].businessKey, 'A1')
   assert.deepEqual(start('').value, { fault: 'evaluation', step: 'go', code: 'INVALID_BUSINESS_KEY' })
@@ -108,10 +103,7 @@ test('runs with a settled effect replay, and altered evidence is rejected', () =
   const { expected, ...open } = writes.open.unknown
   const { status, ready, outstanding } = replay(writes.plan, open)
   assert.deepEqual([status, ready, outstanding.map(o => o.effect)], [expected.status, [], expected.outstanding.map(o => o.effect)])
-  const run = structuredClone(writes.runs.completed)
-  const settled = run.history.events.find(e => e.kind === 'succeeded')
-  settled.evidence = settled.payload
-  assert.throws(() => replay(writes.plan, run), /INVALID_EVIDENCE/)
+  for (const [name, { error, ...run }] of Object.entries(writes.forged)) assert.throws(() => replay(writes.plan, run), { message: error }, name)
 })
 
 test('a retry policy never permits an attempt on an uncertain effect', () => {
@@ -120,10 +112,20 @@ test('a retry policy never permits an attempt on an uncertain effect', () => {
   run.history.events.push({ sequence: 3, kind: 'claimed', delivery: { ...delivery, attempt: 2, delivery: 'again' } })
   assert.throws(() => replay(writes.plan, run), /DUPLICATE_CLAIM/)
   const { policy } = writes.retry
+  assert.equal(afterNotStarted({ maxAttempts: 999, backoff: { initialMs: 0, factor: 10, maxMs: 5 }, deadlineMs: 9 }, { attempt: 400, elapsedMs: 0 }).delayMs, 0)
   for (const { attempt, elapsedMs, expected } of writes.retry.cases) assert.deepEqual(afterNotStarted(policy, { attempt, elapsedMs }), expected)
 })
 
 const byRevision = new Map(Object.values(children.plans).map(bundle => [bundle.revision, bundle]))
+test('a start that was ruled out cannot create a child later', () => {
+  const tree = hostTree(children.plans.parent, { order: 'A1', amount: 300 }, { workflows: { review: children.plans.child }, sources: locked.sources })
+  const first = tree.parent.claim()
+  tree.parent.append({ kind: 'uncertain', delivery: first })
+  assert.equal(tree.lookup(first), false)
+  assert.throws(() => tree.start(first), /LATE_START/)
+  assert.equal(tree.start(tree.parent.claim(undefined, 2)).read().status, 'pending')
+})
+
 test('parent and child replay on their own and name each other', () => {
   for (const [name, { parent, children: runs }] of Object.entries(children.runs)) {
     assert.deepEqual(replay(children.plans.parent, parent), parent.expected, name)
@@ -142,8 +144,11 @@ test('parent and child replay on their own and name each other', () => {
 
 test('a forged link is rejected', () => {
   const [run] = structuredClone(children.runs.returned.children)
-  run.history.parent.effect = digest('other')
-  assert.throws(() => replay(children.plans.child, run), /WRONG_CHILD/)
+  for (const change of [{ effect: digest('other') }, { step: 'charge' }, { execution: 'order-A2' }]) {
+    const forged = structuredClone(run)
+    Object.assign(forged.history.parent, change)
+    assert.throws(() => replay(children.plans.child, forged), /WRONG_CHILD/)
+  }
   const { parent, ...admission } = admissionOf(children.runs.returned.children[0])
   assert.throws(() => replayHistory(children.runs.returned.children[0].history, admission), /ADMISSION_MISMATCH parent/)
   const { history } = structuredClone(children.runs.returned.parent)

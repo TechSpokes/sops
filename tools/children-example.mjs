@@ -12,10 +12,13 @@ export function hostTree(bundle, input, { workflows, sources, execution = 'order
   const slotOf = step => bundle.plan.nodes.find(node => node.id === step).slot
   const parent = fixture(input, bundle, deployment, { sources, execution, children })
   const runs = new Map()
+  const refused = new Map()
 
-  // Deliver a committed claim. A second delivery finds the same child.
+  // Deliver a committed claim. A second delivery finds the same child. One
+  // that a lookup has ruled out starts nothing.
   function start(delivery) {
     if (!runs.has(delivery.child)) {
+      if (delivery.attempt <= (refused.get(delivery.child) ?? 0)) throw Error('LATE_START')
       const request = parent.read().outstanding.find(({ effect }) => effect === delivery.effect)
       const child = workflows[slotOf(delivery.step)]
       const admission = childAdmission(delivery, { plan: child.revision, deployment })
@@ -29,10 +32,14 @@ export function hostTree(bundle, input, { workflows, sources, execution = 'order
     const { value, failure } = childOutcome(start(delivery).read())
     return parent.settle(delivery, value, failure)
   }
-  // An uncertain start is settled by looking for the child.
+  // An uncertain start is settled by looking for the child. The same commit
+  // that finds none refuses this attempt from now on.
   function lookup(delivery) {
     const found = runs.has(delivery.child)
-    if (!found) parent.append({ kind: 'fencedNotStarted', delivery, evidence: parent.store({ execution: delivery.child, found }) })
+    if (!found) {
+      refused.set(delivery.child, delivery.attempt)
+      parent.append({ kind: 'fencedNotStarted', delivery, evidence: parent.store({ execution: delivery.child, attempt: delivery.attempt, found }) })
+    }
     return found
   }
   function cancel() {

@@ -2,7 +2,7 @@
 import { escape } from './bindings.mjs'
 import { perLock } from './canonical.mjs'
 import { checker, record, union } from './compatibility.mjs'
-import { operations as calls, planGraph } from './step-shape.mjs'
+import { calls, operations, planGraph } from './step-shape.mjs'
 import { stepTypes } from './step-types.mjs'
 
 const list = items => ({ type: 'array', items })
@@ -18,8 +18,7 @@ export function checkBindings(plan, { lock, sources }) {
   const scopes = stepTypes(plan, graph)
   const findings = []
   const covered = []
-  const slots = new Map(plan.nodes.flatMap(node => node.parallel ? Object.values(node.parallel) : node.slot ? [node] : [])
-    .map(call => [call.slot, call]))
+  const slots = new Map(plan.nodes.flatMap(calls).map(call => [call.slot, call]))
   for (const [slot, call] of slots) findings.push(...checkWrite(check, slot, call))
   for (const node of plan.nodes) {
     const base = '/steps/' + node.id + '/'
@@ -33,7 +32,7 @@ export function checkBindings(plan, { lock, sources }) {
     }
     const { operation, loop, aggregate } = node
     // The error edge can be left out only if it can never be taken.
-    if (calls(node).some(op => Object.keys(op.errors).length) && !node.error && (node.map ?? node).join !== 'collect')
+    if (operations(node).some(op => Object.keys(op.errors).length) && !node.error && (node.map ?? node).join !== 'collect')
       report('incompatible', '/steps/' + node.id, 'MISSING_ERROR_EDGE')
     if (node.parallel) {
       for (const [name, member] of Object.entries(node.parallel))
@@ -81,5 +80,6 @@ function checkWrite(check, slot, { operation, reconcile }) {
   const found = (code, { status }) => status === 'proven' ? [] :
     [{ status, location: at, code: (status === 'runtime' ? 'CHECK_' : 'INVALID_') + code }]
   return [...found('BUSINESS_KEY', check({ from: businessKey }, operation.input, string)),
-    ...(reconcile ? found('RECONCILE', check({ object: { key: { from: businessKey } } }, operation.input, reconcile.input)) : [])]
+    ...(reconcile ? found('RECONCILE', check({ object: { key: { from: '/input' + businessKey }, effect: { from: '/effect' }, attempt: { from: '/attempt' } } },
+      record({ input: operation.input, effect: string, attempt: { type: 'integer', minimum: 1 } }), reconcile.input)) : [])]
 }

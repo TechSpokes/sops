@@ -18,11 +18,11 @@ export type SopsChecks100Integers = { value: number; than: number }
 /** https://example.org/sops/checks/1.0.0/strings */
 export type SopsChecks100Strings = { value: string; than: string }
 
+/** https://schemas.example.org/orders/attempt/1 */
+export type OrdersAttempt1 = { key: string; effect: string; attempt: number }
+
 /** https://schemas.example.org/orders/confirmation/1 */
 export type OrdersConfirmation1 = { receipt: string }
-
-/** https://schemas.example.org/orders/key/1 */
-export type OrdersKey1 = { key: string }
 
 /** https://schemas.example.org/orders/notice/1 */
 export type OrdersNotice1 = { ticket: string }
@@ -43,7 +43,7 @@ export type OrdersReceipt1 = { receipt: string }
 export type OrdersReview1 = { reviewer: string }
 
 /** https://schemas.example.org/orders/status/1 */
-export type OrdersStatus1 = { status: "completed"; output: OrdersReceipt1 } | { status: "notStarted" } | { status: "unknown" }
+export type OrdersStatus1 = { key: string; status: "completed"; output: OrdersReceipt1 } | { key: string; status: "failed"; code: "declined"; value: OrdersReason1 } | { key: string; status: "notStarted" } | { key: string; status: "unknown" }
 
 /** place of https://contracts.example.org/orders/service/1 */
 export type OrdersService1PlaceInput = OrdersOrder1
@@ -67,7 +67,7 @@ export type OrdersPayments1ChargeHandler = (input: OrdersPayments1ChargeInput, c
   Answer<OrdersPayments1ChargeOutput, OrdersPayments1ChargeError>
 
 /** chargeStatus of https://contracts.example.org/orders/payments/1 */
-export type OrdersPayments1ChargeStatusInput = OrdersKey1
+export type OrdersPayments1ChargeStatusInput = OrdersAttempt1
 export type OrdersPayments1ChargeStatusOutput = OrdersStatus1
 export type OrdersPayments1ChargeStatusError = never
 export type OrdersPayments1ChargeStatusHandler = (input: OrdersPayments1ChargeStatusInput, call: Call) =>

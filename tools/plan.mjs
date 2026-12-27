@@ -1,5 +1,6 @@
 import { openWorkflow } from './workflow.mjs'
 import { checkBindings } from './check-bindings.mjs'
+import { calls } from './step-shape.mjs'
 import { verifyCheck } from './checks.mjs'
 import { digest, ordered } from './canonical.mjs'
 export { digest }
@@ -88,7 +89,7 @@ export function compile(source, { catalog, catalogIntegrity, lock, sources }, fi
     for (const payload of [node.wait?.reply, node.aggregate?.state]) {
       if (payload && !identities.has(payload.$ref)) throw Error('UNLOCKED_PAYLOAD ' + payload.$ref)
     }
-    for (const call of node.parallel ? Object.values(node.parallel) : node.slot ? [node] : []) {
+    for (const call of calls(node)) {
       call.operation = operations.get(key(call.operation))
       if (call.operation.reconcile) call.reconcile = statusOf(call.operation)
     }

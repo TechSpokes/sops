@@ -32,8 +32,8 @@ Histories at 1.0.0 stay valid and are read by the same tools.
 
 - The event `transition` records an edge the workflow took. It settles no
   effect. See [explaining a run](trace.md).
-- `evidence` on `succeeded` is the digest of the status report that settled an
-  uncertain write. See [safe writes](writes.md#reconcile-operation).
+- `evidence` on `succeeded` or `failed` is the digest of the status report that
+  settled an uncertain write. See [safe writes](writes.md#reconcile-operation).
 - `child` in a delivery and `parent` in the header link the runs of a
   [child workflow](children.md). `parent` is part of the trusted admission.
 - The event `migrated` moves an open run to another plan. See

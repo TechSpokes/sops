@@ -225,6 +225,9 @@
         "code": {
           "type": "string",
           "minLength": 1
+        },
+        "evidence": {
+          "$ref": "https://example.org/sops/history/1.0.0#/$defs/digest"
         }
       }
     },

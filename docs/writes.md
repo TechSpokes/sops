@@ -42,25 +42,32 @@ one action and give the same answer.
 
 After a lost response the effect is `uncertain`, and history never permits a
 blind resend. `reconcile` names a read operation of the same contract that
-says what happened. The engine may call it for an uncertain effect. The input
-is `{ key }` with the business key.
+says what became of one attempt. The engine may call it for an uncertain
+effect. The input is `{ key, effect, attempt }` with the business key, the
+effect ID and the number of the uncertain attempt. Every report repeats `key`.
 
-| Report | Meaning | Recorded event |
-| --- | --- | --- |
-| `{ status: completed, output }` | The write was done | `succeeded` with `output` as payload and the report as `evidence` |
-| `{ status: notStarted }` | The provider knows of no such action | `fencedNotStarted` with the report as evidence |
-| `{ status: unknown }` | The provider cannot tell | None. The effect stays uncertain |
+| `status` | Other fields | Meaning | Recorded event |
+| --- | --- | --- | --- |
+| `completed` | `output` | The write was done | `succeeded` with `output` as payload |
+| `failed` | `code`, `value` | The write was refused with a declared error | `failed`, `declared`, with the code and `value` as payload |
+| `notStarted` | | Nothing was done, and this attempt will be refused | `fencedNotStarted` |
+| `unknown` | | The provider cannot tell | None. The effect stays uncertain |
 
-- Validate the report against the output schema of the reconcile operation,
-  and `output` against the output schema of the write. An invalid report
-  settles nothing.
-- Replay checks the evidence of a success again and rejects a mismatch with
-  `INVALID_EVIDENCE`.
-- `notStarted` allows a new attempt even if the first request is still under
-  way, because the provider treats both as one action. That is why
-  `reconcile` requires a business key.
-- The status call is a read outside the workflow. It has no event of its own
-  and may be repeated.
+`notStarted` is a promise, not only a lookup. The first request may still be
+under way. Once a provider has given this answer, it must refuse that attempt
+and any earlier one of the same effect if they arrive later. Otherwise a run
+could end as failed or cancelled and the write could still happen. A provider
+that cannot refuse a late request answers `unknown`.
+
+Each recorded event carries the digest of the report as `evidence`. The report
+must match the output schema of the reconcile operation, repeat the business
+key and hold a valid output or declared error of the write. An invalid report
+settles nothing.
+
+Replay checks the evidence again and rejects a mismatch with
+`INVALID_EVIDENCE`. For a write with a reconcile operation the evidence of
+every fence is such a report. An operator who settles an effect by hand
+supplies one as well. The status call itself has no event and may be repeated.
 
 The compiler pins the full reconcile operation in the plan next to the write.
 It reports `INVALID_RECONCILE` if the operation is missing, writes, or cannot
@@ -85,8 +92,8 @@ an effect.
    the delay does not exceed `deadlineMs`, record `fencedNotStarted` and claim
    again after the delay.
 3. Otherwise record `failed`, classified `transient`, with the code
-   `RETRY_EXHAUSTED` and the evidence as payload. The step then takes its
-   `fault` edge.
+   `RETRY_EXHAUSTED` and the `notStarted` report as payload and evidence. The
+   step then takes its `fault` edge. A delay too large to compute is `maxMs`.
 
 If a host finds an allowed attempt after the deadline has passed, it claims
 the attempt and settles it the same way without sending it. Without a policy
@@ -95,6 +102,6 @@ the host uses its own default.
 ## Vectors
 
 [writes.json](../conformance/writes.json) covers a restart under a new
-execution, each status report, invalid reports, the retry rule and the
-resulting runs. The functions are in [reconcile.mjs](../tools/reconcile.mjs).
+execution, each status report, invalid reports, the retry rule, the resulting
+runs, histories with forged evidence and contracts that must be rejected. The functions are in [reconcile.mjs](../tools/reconcile.mjs).
 Regenerate the file with `node tools/orders-example.mjs`.

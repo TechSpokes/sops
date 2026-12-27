@@ -104,16 +104,25 @@
         }
       }
     },
-    "key": {
-      "$id": "https://schemas.example.org/orders/key/1",
+    "attempt": {
+      "$id": "https://schemas.example.org/orders/attempt/1",
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "key"
+        "key",
+        "effect",
+        "attempt"
       ],
       "properties": {
         "key": {
           "type": "string"
+        },
+        "effect": {
+          "type": "string"
+        },
+        "attempt": {
+          "type": "integer",
+          "minimum": 1
         }
       }
     },
@@ -124,10 +133,14 @@
           "type": "object",
           "additionalProperties": false,
           "required": [
+            "key",
             "status",
             "output"
           ],
           "properties": {
+            "key": {
+              "type": "string"
+            },
             "status": {
               "const": "completed"
             },
@@ -140,9 +153,37 @@
           "type": "object",
           "additionalProperties": false,
           "required": [
+            "key",
+            "status",
+            "code",
+            "value"
+          ],
+          "properties": {
+            "key": {
+              "type": "string"
+            },
+            "status": {
+              "const": "failed"
+            },
+            "code": {
+              "const": "declined"
+            },
+            "value": {
+              "$ref": "https://schemas.example.org/orders/reason/1"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "key",
             "status"
           ],
           "properties": {
+            "key": {
+              "type": "string"
+            },
             "status": {
               "const": "notStarted"
             }
@@ -152,9 +193,13 @@
           "type": "object",
           "additionalProperties": false,
           "required": [
+            "key",
             "status"
           ],
           "properties": {
+            "key": {
+              "type": "string"
+            },
             "status": {
               "const": "unknown"
             }

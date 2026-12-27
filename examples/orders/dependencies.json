@@ -12,7 +12,7 @@
         "imports": [
           "org.example.sops.checks"
         ],
-        "integrity": "sha256-d03f5cc6f1465420ddc5851f445716e20d91e6fb3fefaafaf812a46daf7df710"
+        "integrity": "sha256-d441ade6c292ce88ef41ef43455012073fc405f5fe30d950b74bfe4f1d8257aa"
       },
       {
         "alias": "org.example.sops.checks",
@@ -25,5 +25,5 @@
       }
     ]
   },
-  "catalogIntegrity": "sha256-b734d88dfe7b83b97ef01f05a98252db21b3f1bfbeb0c647ea498d7a03ec85fd"
+  "catalogIntegrity": "sha256-d35eb92594fab25cba6c224fd36af73078bd0139e9d9ea178196e76235c5349a"
 }

@@ -75,7 +75,7 @@
     "contract": "https://contracts.example.org/orders/payments/1",
     "operation": "chargeStatus",
     "input": {
-      "$ref": "https://schemas.example.org/orders/key/1"
+      "$ref": "https://schemas.example.org/orders/attempt/1"
     },
     "output": {
       "$ref": "https://schemas.example.org/orders/status/1"

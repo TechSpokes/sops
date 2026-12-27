@@ -63,9 +63,10 @@ export function compose(catalog, application, resources) {
       visit(provider)
       const offers = wanted => components[provider].provides.some(op => identity(op) === identity(wanted))
       if (!offers(target)) throw Error('WRONG_PORT ' + name + '.' + slot)
-      // The provider of a write also answers for its status.
+      // The provider of a write also answers for its status. A workflow does
+      // not, because its run can be looked up.
       const { contract, reconcile } = contracts.get(identity(target))
-      if (reconcile && !offers({ contract, operation: reconcile })) throw Error('MISSING_RECONCILE ' + name + '.' + slot)
+      if (reconcile && components[provider].kind !== 'workflow' && !offers({ contract, operation: reconcile })) throw Error('MISSING_RECONCILE ' + name + '.' + slot)
     }
     active.delete(name)
     done.add(name)

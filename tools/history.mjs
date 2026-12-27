@@ -21,7 +21,10 @@ export function replayHistory(history, admission, plan) {
     if (history[key] !== admission[key]) throw Error('ADMISSION_MISMATCH ' + key)
   }
   if (!isDeepStrictEqual(history.parent, admission.parent)) throw Error('ADMISSION_MISMATCH parent')
-  if (history.parent && history.execution !== childExecution(history.parent.effect)) throw Error('WRONG_CHILD')
+  if (history.parent) {
+    const { execution, revision, step, itemPath, effect } = history.parent
+    if (effect !== digest([execution, revision, step, itemPath]) || history.execution !== childExecution(effect)) throw Error('WRONG_CHILD')
+  }
   if (Object.hasOwn(admission, 'headVersion') && admission.headVersion !== history.events.length)
     throw Error('HEAD_MISMATCH')
   // The plan in force. A migration replaces it, never the identity of the run.

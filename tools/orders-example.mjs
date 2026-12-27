@@ -6,6 +6,8 @@ import { fixture } from './advanced-example.mjs'
 import { payloadValidator } from './advanced.mjs'
 import { contract, evaluateCheck, published } from './checks.mjs'
 import { hostTree } from './children-example.mjs'
+import { compose } from './compose.mjs'
+import { checkComposition } from './package.mjs'
 import { catalogDigest, compilePlan, digest } from './plan.mjs'
 import { planExample } from './plan-example.mjs'
 import { afterNotStarted, settlement, statusRequest } from './reconcile.mjs'
@@ -79,6 +81,25 @@ function open({ history, payloads, read }) {
     expected: { status, ready: names(ready), outstanding: names(outstanding) } }
 }
 
+// Change one catalog entry, pin the result and expect the compiler to refuse.
+export function withOperation(locked, { operation, set }) {
+  const catalog = structuredClone(locked.catalog)
+  Object.assign(catalog.find(op => op.operation === operation), set)
+  return { ...locked, catalog, catalogIntegrity: catalogDigest(catalog) }
+}
+function rejected(cases, steps) {
+  const doc = document(steps)
+  return Object.fromEntries(Object.entries(cases).map(([name, [change, error]]) => {
+    try {
+      compilePlan(JSON.stringify(doc), withOperation(deps(), change))
+    } catch ({ message }) {
+      if (message.startsWith(error)) return [name, { document: doc, change, error }]
+      throw Error(name + ': ' + message)
+    }
+    throw Error(name + ' was accepted')
+  }))
+}
+
 // ---- Checks
 const safe = Number.MAX_SAFE_INTEGER
 const checkInputs = {
@@ -115,7 +136,11 @@ export function checkVectors() {
       equal: run('equality', order),
       different: run('equality', { ...order, order: 'a1' }),
       'beside-a-call': run('mixed', order, f => f.settle(f.claim(), { ticket: 'T1' }))
-    }
+    },
+    rejections: rejected({
+      'unpublished operation': [{ operation: 'chargeStatus', set: { effects: 'pure' } }, 'UNKNOWN_PURE_OPERATION chargeStatus'],
+      'altered operation': [{ operation: 'stringEquals', set: { permissions: ['other'] } }, 'UNKNOWN_PURE_OPERATION stringEquals']
+    }, documents.mixed)
   }
 }
 
@@ -136,25 +161,41 @@ export function writeVectors() {
     f.append({ kind: 'uncertain', delivery })
     return { f, delivery }
   }
+  const key = order.order
+  const done = { key, status: 'completed', output: receipt }
+  const declined = { key, status: 'failed', code: 'declined', value: { reason: 'no funds' } }
+  const notStarted = { key, status: 'notStarted' }
+  const unknown = { key, status: 'unknown' }
   function apply(f, delivery, report) {
     const event = settlement(request, report, valid)
-    if (event?.kind === 'succeeded') f.settle(delivery, event.value, undefined, event.evidence)
-    else if (event) f.append({ kind: event.kind, delivery, evidence: f.store(event.evidence) })
+    if (!event) return
+    const { kind, value, evidence, ...failure } = event
+    if (kind === 'fencedNotStarted') f.append({ kind, delivery, evidence: f.store(evidence) })
+    else f.settle(delivery, value, kind === 'failed' ? failure : undefined, evidence)
   }
-  const completed = uncertain()
-  apply(completed.f, completed.delivery, { status: 'completed', output: receipt })
-  const again = uncertain()
-  apply(again.f, again.delivery, { status: 'notStarted' })
-  again.f.settle(again.f.claim(undefined, 2), receipt)
-  const unknown = uncertain()
-  apply(unknown.f, unknown.delivery, { status: 'unknown' })
+  const settled = report => {
+    const run = uncertain()
+    apply(run.f, run.delivery, report)
+    return run.f
+  }
+  const again = settled(notStarted)
+  again.settle(again.claim(undefined, 2), receipt)
   // The last allowed attempt is proven not to have started.
   const exhausted = uncertain()
   const { kind, ...failure } = afterNotStarted({ ...policy, maxAttempts: 1 }, { attempt: 1, elapsedMs: 0 })
-  exhausted.f.settle(exhausted.delivery, { status: 'notStarted' }, failure)
+  exhausted.f.settle(exhausted.delivery, notStarted, failure, notStarted)
 
-  const reports = [{ status: 'completed', output: receipt }, { status: 'notStarted' }, { status: 'unknown' },
-    { status: 'completed' }, { status: 'completed', output: { ticket: 'T1' } }, { status: 'maybe' }, {}]
+  const reports = [done, declined, notStarted, unknown,
+    { key, status: 'completed' }, { ...done, output: { ticket: 'T1' } }, { ...declined, code: 'unavailable' }, { ...declined, value: {} },
+    { ...done, key: 'A2' }, { ...notStarted, key: 'A2' }, { status: 'notStarted' }, { key, status: 'maybe' }, {}]
+  // Replace the evidence of one event. A replay must reject each of these.
+  const forged = (run, kind, evidence) => {
+    const { history, payloads } = structuredClone(finished(run))
+    const event = history.events.find(e => e.kind === kind)
+    const text = JSON.stringify(evidence)
+    event.evidence = 'sha256-' + createHash('sha256').update(text).digest('hex')
+    return { history, payloads: { ...payloads, [event.evidence]: text }, error: 'INVALID_EVIDENCE' }
+  }
   return {
     plan: compiled.charge,
     // A new run of the same order has another effect and the same key.
@@ -162,7 +203,7 @@ export function writeVectors() {
       const { effect, businessKey } = start(execution).read().ready[0]
       return { execution, effect, businessKey }
     }),
-    status: { operation: request.reconcile.operation, input: statusRequest(request).input },
+    status: { operation: request.reconcile.operation, input: statusRequest(request, { attempt: 1 }).input },
     reports: reports.map(report => {
       try {
         return { report, event: settlement(request, report, valid)?.kind ?? null }
@@ -172,8 +213,25 @@ export function writeVectors() {
     }),
     retry: { policy, cases: [[1, 0], [2, 0], [3, 0], [1, 900], [1, 901]].map(([attempt, elapsedMs]) =>
       ({ attempt, elapsedMs, expected: afterNotStarted(policy, { attempt, elapsedMs }) })) },
-    runs: { completed: finished(completed.f), 'not-started': finished(again.f), 'retry-exhausted': finished(exhausted.f) },
-    open: { unknown: open(unknown.f) }
+    runs: { completed: finished(settled(done)), failed: finished(settled(declined)), 'not-started': finished(again), 'retry-exhausted': finished(exhausted.f) },
+    open: { unknown: open(settled(unknown)) },
+    forged: {
+      'fence with a completed report': forged(again, 'fencedNotStarted', done),
+      'fence with an unknown report': forged(again, 'fencedNotStarted', unknown),
+      'fence for another key': forged(again, 'fencedNotStarted', { ...notStarted, key: 'A2' }),
+      'success with another output': forged(settled(done), 'succeeded', { ...done, output: { receipt: 'R2' } }),
+      'success for another key': forged(settled(done), 'succeeded', { ...done, key: 'A2' }),
+      'refusal without one': forged(settled(declined), 'failed', notStarted),
+      'exhausted without a fence': forged(exhausted.f, 'failed', unknown)
+    },
+    rejections: rejected({
+      'key of another type': [{ operation: 'charge', set: { businessKey: '/amount' } }, 'INVALID_BUSINESS_KEY /requires/payments'],
+      'key that cannot exist': [{ operation: 'charge', set: { businessKey: '/other' } }, 'INVALID_BUSINESS_KEY /requires/payments'],
+      'status operation that writes': [{ operation: 'charge', set: { reconcile: 'charge' } }, 'INVALID_RECONCILE charge'],
+      'status operation that is missing': [{ operation: 'charge', set: { reconcile: 'other' } }, 'INVALID_RECONCILE charge'],
+      'status operation with another input': [{ operation: 'chargeStatus', set: { input: { $ref: 'https://schemas.example.org/orders/order/1' } } },
+        'INVALID_RECONCILE /requires/payments']
+    }, documents.charge)
   }
 }
 
@@ -247,7 +305,38 @@ export function childVectors() {
   notify(waiting.start(waiting.parent.claim()))
   const [review] = waiting.runs.values()
   review.claim()
-  return { plans: { parent, child }, runs, open: { waiting: { parent: open(waiting.parent), children: [open(review)] } } }
+  return { plans: { parent, child }, compositions: compositions(locked, { orders: parent, review: child }), runs, open: { waiting: { parent: open(waiting.parent), children: [open(review)] } } }
+}
+
+// One change to the committed composition for each code.
+function compositions(locked, bundles) {
+  const manifest = { entry: 'orders', workflows: Object.fromEntries(Object.entries(bundles).map(([name, { revision }]) => [name, revision])) }
+  const bindings = bundle => ({ bindings: bundle.plan.nodes.filter(node => node.slot)
+    .map(({ slot }) => ({ slot, ...(slot === 'review' && { workflow: bundles.review.revision }) })) })
+  const workflows = new Map(Object.entries(bundles).map(([name, bundle]) => [name, { bundle, bindings: bindings(bundle) }]))
+  const cases = {
+    valid: [() => {}],
+    'status operation not offered': [app => { app.components.payments.provides.pop() }, 'MISSING_RECONCILE orders.payments'],
+    'workflow described as remote': [app => { app.components.review.kind = 'remote' }, 'COMPOSITION_MISMATCH components'],
+    'another entry': [app => {
+      app.entry = 'review'
+      for (const name of ['orders', 'payments']) delete app.components[name]
+      delete app.bindings.orders
+    }, 'COMPOSITION_MISMATCH entry']
+  }
+  return Object.entries(cases).map(([name, [edit, error]]) => {
+    const application = composition()
+    edit(application)
+    let found
+    try {
+      compose(locked.catalog, application, locked)
+      checkComposition(manifest, application, workflows)
+    } catch ({ message }) {
+      found = message
+    }
+    if (found !== error) throw Error(name + ': ' + found)
+    return { name, composition: application, ...(error && { error }) }
+  })
 }
 
 export function composition() {

@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { compose } from './compose.mjs'
+import { calls } from './step-shape.mjs'
 
 const read = version => JSON.parse(readFileSync(new URL('../schemas/package/' + version + '.schema.json', import.meta.url)))
 const ajv = new Ajv({ ownProperties: true }).addSchema(read('1.0.0')).addSchema(read('1.1.0'))
@@ -149,17 +150,17 @@ export function preparePackage({ manifest, files }, trustedRevision, engine) {
 }
 
 // The composition must describe the compiled workflows and their bindings.
-function checkComposition({ entry, workflows: revisions }, { entry: root, components, bindings }, workflows) {
+export function checkComposition({ entry, workflows: revisions }, { entry: root, components, bindings }, workflows) {
   if (entry !== root) throw Error('COMPOSITION_MISMATCH entry')
   const isWorkflow = name => components[name].kind === 'workflow'
   const described = Object.keys(components).filter(isWorkflow).sort()
   if (!isDeepStrictEqual(described, Object.keys(revisions).sort())) throw Error('COMPOSITION_MISMATCH components')
   for (const [name, { bundle: { plan }, bindings: { bindings: choices } }] of workflows) {
     const { provides, requires } = components[name]
-    const calls = plan.nodes.flatMap(node => node.parallel ? Object.values(node.parallel) : node.slot ? [node] : [])
+    const required = plan.nodes.flatMap(calls)
       .filter(({ operation }) => operation.effects !== 'pure')
       .map(({ slot, operation }) => [slot, { contract: operation.contract, operation: operation.operation }])
-    if (!isDeepStrictEqual(provides, [plan.provides]) || !isDeepStrictEqual(requires, Object.fromEntries(calls)))
+    if (!isDeepStrictEqual(provides, [plan.provides]) || !isDeepStrictEqual(requires, Object.fromEntries(required)))
       throw Error('COMPOSITION_MISMATCH ' + name)
     for (const [slot, target] of Object.entries(bindings[name] ?? {})) {
       const choice = choices.find(binding => binding.slot === slot)

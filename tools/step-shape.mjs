@@ -49,9 +49,9 @@ export function stepShape(step) {
   return { bindings, locals, exits, terminal: !exits.length }
 }
 
-// Operations called by a compiled node, in position order.
-export const operations = node => node.parallel ?
-  Object.keys(node.parallel).sort().map(name => node.parallel[name].operation) : node.slot ? [node.operation] : []
+// The calls of a compiled node and their operations, in position order.
+export const calls = node => node.parallel ? Object.keys(node.parallel).sort().map(name => node.parallel[name]) : node.slot ? [node] : []
+export const operations = node => calls(node).map(call => call.operation)
 
 export const planGraph = plan => ({ start: plan.start,
   steps: Object.fromEntries(plan.nodes.map(node => [node.id, stepShape(node)])) })

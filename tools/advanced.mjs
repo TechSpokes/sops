@@ -10,6 +10,8 @@ import { replayHistory } from './history.mjs'
 import { digest } from './plan.mjs'
 import { perLock } from './canonical.mjs'
 import { evaluateCheck, verifyCheck } from './checks.mjs'
+import { proves } from './reconcile.mjs'
+import { operations } from './step-shape.mjs'
 
 const hash = bytes => 'sha256-' + createHash('sha256').update(bytes).digest('hex')
 const signalValid = new Ajv({ ownProperties:true }).compile(
@@ -87,8 +89,7 @@ export function advancedReplay({ plan, revision }, sources) {
     return value
   }
   const nodes = new Map(plan.nodes.map(n => [n.id,n]))
-  for (const node of plan.nodes) for (const { operation } of node.parallel ? Object.values(node.parallel) : [node])
-    if (operation?.effects === 'pure') verifyCheck(operation,plan.lock)
+  for (const operation of plan.nodes.flatMap(operations)) if (operation.effects === 'pure') verifyCheck(operation,plan.lock)
   const positional = !['1.0.0','1.1.0'].includes(plan.schemaVersion)
 
   // `onEdge` receives each edge the workflow takes, in order. `pending` tells a
@@ -203,14 +204,22 @@ export function advancedReplay({ plan, revision }, sources) {
           continue
         }
         if (event.kind === 'uncertain') continue
+        const { operation, reconcile } = row.request
+        // A status report settles the call it was asked about. A call to a
+        // workflow is settled by looking up the child instead.
+        function evidence(value) {
+          if (!proves(row.request,{ ...event, value },load(event.evidence),({ $ref },data) => schemas.validate($ref,data)))
+            throw Error('INVALID_EVIDENCE')
+        }
         if (event.kind === 'fencedNotStarted') {
+          if (reconcile && !d.child) evidence()
           next = Math.min(next,row.ordinal)
           row.phase = 'pending'
           active--
           continue
         }
         const value = load(event.payload)
-        const { operation } = row.request
+        if (event.evidence) evidence(value)
         if (event.kind === 'failed') {
           const { code, classification } = event
           const fault = classification !== 'declared'
@@ -228,11 +237,6 @@ export function advancedReplay({ plan, revision }, sources) {
           }
         } else if (operation) {
           checked(operation.output, value)
-          if (event.evidence) {
-            const { reconcile } = row.request
-            const report = reconcile && checked(reconcile.output,load(event.evidence),'INVALID_EVIDENCE')
-            if (report?.status !== 'completed' || !isDeepStrictEqual(report.output,value)) throw Error('INVALID_EVIDENCE')
-          }
           row.slot = { kind:'success', value }
         } else {
           const edge = signalEdge(row.request, value)

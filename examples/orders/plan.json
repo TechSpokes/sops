@@ -1,6 +1,6 @@
 {
   "plan": {
-    "catalogIntegrity": "sha256-b734d88dfe7b83b97ef01f05a98252db21b3f1bfbeb0c647ea498d7a03ec85fd",
+    "catalogIntegrity": "sha256-d35eb92594fab25cba6c224fd36af73078bd0139e9d9ea178196e76235c5349a",
     "lock": {
       "entry": "org.example.orders",
       "lockVersion": "1.0.0",
@@ -12,7 +12,7 @@
           "imports": [
             "org.example.sops.checks"
           ],
-          "integrity": "sha256-d03f5cc6f1465420ddc5851f445716e20d91e6fb3fefaafaf812a46daf7df710",
+          "integrity": "sha256-d441ade6c292ce88ef41ef43455012073fc405f5fe30d950b74bfe4f1d8257aa",
           "retrieval": "https://schemas.example.org/orders/payloads/1",
           "version": "1.0.0"
         },
@@ -64,7 +64,7 @@
           "errors": {},
           "idempotency": "natural",
           "input": {
-            "$ref": "https://schemas.example.org/orders/key/1"
+            "$ref": "https://schemas.example.org/orders/attempt/1"
           },
           "interaction": "requestReply",
           "operation": "chargeStatus",
@@ -214,7 +214,7 @@
     "start": "compare",
     "workflow": "https://example.org/workflows/orders/1"
   },
-  "revision": "sha256-e7761ff18e669ce47704909d5a55d666a581a55f26c3050947be5649269f1f58",
+  "revision": "sha256-148a028390c8af651357fc703fb605be493c48d324e70ccea6c3b3d22ddee62a",
   "sourceMap": {
     "charge": {
       "pointer": "/steps/charge"

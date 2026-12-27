@@ -47,9 +47,22 @@ it ends, like any other member.
 - A claimed call with a child is not uncertain merely because the host
   restarted. Look up the child and wait for it, or deliver its result.
 - If the start itself is uncertain, look up the child ID. If the child exists,
-  adopt it and keep waiting. If it does not, record `fencedNotStarted` with
+  adopt it and keep waiting. If it does not, refuse this attempt from now on,
+  in the same commit that found nothing. Then record `fencedNotStarted` with
   the lookup result as evidence and claim again. No person is needed. A late
-  first request finds the child already there.
+  start of a refused attempt creates nothing, even if the parent has ended.
+
+## Business keys
+
+The ID of a child follows from the effect, so a new run of the parent starts a
+new child, even for the same [business key](writes.md). It does not find the
+old one. The writes inside the child still reach their providers with the same
+keys and are recognized there, but a person would be asked again. If a
+business action must have one review, give the parent execution an ID that
+follows from the action.
+
+A workflow can take the place of a write that names a reconcile operation. It
+does not have to provide that operation, because its run can be looked up.
 
 ## Cancel
 
@@ -78,7 +91,8 @@ child or choose a child at run time.
 
 [children.json](../conformance/children.json) has both histories for each
 outcome, a cancellation during the wait, and an uncertain start that is
-resolved both ways. `open` holds a pair in the middle of the wait, from which
+resolved both ways. `compositions` has one that fits the plans and some that
+do not. `open` holds a pair in the middle of the wait, from which
 both sides can be replayed. The functions are in
 [children.mjs](../tools/children.mjs), and a synthetic host in
 [children-example.mjs](../tools/children-example.mjs).
