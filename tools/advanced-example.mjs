@@ -10,10 +10,16 @@ export const source = readFileSync(new URL('../examples/workflows/advanced.yaml'
 const deps = planExample()
 export const bundle = compilePlan(source,deps)
 export const replay = advancedReplay(bundle,deps.sources)
+// Preparing a fold compiles every locked schema, so prepare each bundle once.
+const folds = new WeakMap([[bundle,replay]])
+function prepare(compiled) {
+  if (!folds.has(compiled)) folds.set(compiled,advancedReplay(compiled,deps.sources))
+  return folds.get(compiled)
+}
 
 // Synthetic host. These IDs and payload bytes are local to the example.
 export function fixture(input, compiled = bundle, deployment = digest('example deployment')) {
-  const fold = compiled === bundle ? replay : advancedReplay(compiled,deps.sources)
+  const fold = prepare(compiled)
   const payloads = new Map()
   function store(value) {
     const bytes = Buffer.from(JSON.stringify(value))

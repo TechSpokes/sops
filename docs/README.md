@@ -50,6 +50,8 @@ lists the profiles required by each synthetic package.
   provider compatibility, recovery and replay. Verify the detached
   [manifest pin](../conformance/expanded.lock.json) from a trusted checkout
   before running the standalone consumer. The reference report has 120 cases.
+- [Generated workflows](generated.md) run random documents under several
+  completion orders. Another implementation can run the same cases.
 - [1.0.0 conformance distribution](distribution.md) preserves the original
   28 members for existing consumers.
 - [Rust and TypeScript parity](../conformance/README.md) exercises a
