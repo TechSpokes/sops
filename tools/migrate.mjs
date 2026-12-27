@@ -32,11 +32,11 @@ function observe(bundle, sources, { history, admission, payloads }) {
   // only the name the author chose. A step without a claim is just a position.
   function requests(open) {
     if (!batch) return
-    const { step, join, calls, started } = batch
+    const { step, join, calls, started, stopRule } = batch
     batch = undefined
     const sent = calls.map(({ slot, ...call }) => call)
     facts.push({ step, itemPath: [], ...(started() && { join, calls: sent.map(call => digest(call)),
-      ...(open && { contracts: sent.map(call => digest(referenced(schemas, call))) }) }) })
+      ...(open && { stopRule: stopRule(), contracts: sent.map(call => digest(referenced(schemas, call))) }) }) })
   }
   const hooks = {
     onBatch: value => { batch = value },
@@ -56,7 +56,7 @@ function observe(bundle, sources, { history, admission, payloads }) {
 }
 
 // The first applicable reason wins. A different step or edge is another path.
-const reasons = [['join', 'CALLS_CHANGED'], ['calls', 'CALLS_CHANGED'], ['contracts', 'CONTRACT_CHANGED'],
+const reasons = [['join', 'JOIN_CHANGED'], ['stopRule', 'JOIN_CHANGED'], ['calls', 'CALLS_CHANGED'], ['contracts', 'CONTRACT_CHANGED'],
   ['reads', 'READS_CHANGED'], ['outcome', 'OUTCOME_CHANGED']]
 function divergence(before, after) {
   const index = before.facts.findIndex((fact, i) => !isDeepStrictEqual(fact, after.facts[i]))
@@ -102,8 +102,9 @@ export function checkMigration(history, admission, oldPlan, newPlan, { payloads,
   const from = oldPlan.revision
   const to = newPlan.revision
   if (from === to) return refuse('SAME_PLAN')
-  // The caller of this run relies on its contract.
-  if (!isDeepStrictEqual(oldPlan.plan.provides, newPlan.plan.provides)) return refuse('CONTRACT_CHANGED')
+  // The caller of this run relies on its contract, down to the schemas.
+  const contract = ({ plan }, bytes) => [plan.provides, referenced(lockedSchemas(plan.lock, bytes), plan.provides)]
+  if (!isDeepStrictEqual(contract(oldPlan, sources), contract(newPlan, newSources))) return refuse('CONTRACT_CHANGED')
   const stripped = observations(history, admission)
   const before = observe(oldPlan, sources, { ...stripped, payloads })
   // Replay the record as if the run had already moved.
@@ -114,4 +115,22 @@ export function checkMigration(history, admission, oldPlan, newPlan, { payloads,
   const transitions = before.facts.filter(fact => fact.edge).map(({ step, itemPath, edge, reads }) => ({ step, itemPath, edge, reads }))
   const proof = { from, to, version: history.events.length, transitions, open: before.open }
   return { allowed: true, proof, digest: digest(proof) }
+}
+
+// Run the check again for every move in a record. Replay trusts the admission
+// for the plan in force, so this is how an auditor finds a move without a valid
+// proof. `plans` and `sources` give both by plan revision.
+export function auditMigrations(history, admission, { payloads, plans, sources }) {
+  const { headVersion, current, ...original } = admission
+  let trusted = original
+  for (const [index, event] of history.events.entries()) {
+    if (event.kind !== 'migrated') continue
+    const { from, to, deployment, proof, sequence } = event
+    const [oldPlan, newPlan] = [from, to].map(revision => plans.get(revision))
+    if (!oldPlan || !newPlan) throw Error('UNKNOWN_PLAN')
+    const { digest } = checkMigration({ ...history, events: history.events.slice(0, index) }, trusted, oldPlan, newPlan,
+      { payloads, sources: sources(from), newSources: sources(to) })
+    if (digest !== proof) throw Error('INVALID_PROOF ' + sequence)
+    trusted = { ...original, current: { revision: to, deployment } }
+  }
 }

@@ -95,7 +95,8 @@ export function advancedReplay({ plan, revision }, sources) {
   // `onEdge` receives each edge the workflow takes, in order. `pending` tells a
   // recorder that it may still append this transition. `outcome` is what later
   // steps can read. `onBatch` receives the calls of a step when it begins.
-  // `started` then tells whether the record has claimed one of them.
+  // `started` then tells whether the record has claimed one of them, and
+  // `stopRule` how a recorded failure has stopped the join.
   return function replay(history, admission, payloads, { onEdge = () => {}, onBatch = () => {} } = {}) {
     // The run keeps its identity when it moves to another plan.
     const inForce = history.events?.findLast(event => event.kind === 'migrated')?.to ?? history.revision
@@ -159,7 +160,8 @@ export function advancedReplay({ plan, revision }, sources) {
         return from
       }
       onBatch({ step:node.id, join:policy?.join, calls:ordered.map(row => row.request),
-        started:() => ordered.some(row => row.attempted) })
+        started:() => ordered.some(row => row.attempted),
+        stopRule:() => failure && (positional ? 'lowestPosition' : 'firstRecorded') })
       let next = open(0)
       let active = 0
       // A failure stops the join at a position. Members before it still

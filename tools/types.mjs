@@ -44,7 +44,7 @@ export function types({ catalog, catalogIntegrity, lock, sources }) {
       names.set(ref, unique(ref))
       const { schema } = schemas.getSchema(ref)
       const body = render(schema, ref + (ref.includes('#') ? '' : '#'))
-      declarations.set(ref, '/** ' + ref + ' */\nexport type ' + names.get(ref) + ' = ' + body + '\n')
+      declarations.set(ref, '/** ' + ref.replaceAll('*/', '* /') + ' */\nexport type ' + names.get(ref) + ' = ' + body + '\n')
     }
     return names.get(ref)
   }

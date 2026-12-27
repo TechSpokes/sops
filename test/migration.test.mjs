@@ -1,13 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { coffee, fixture } from '../tools/advanced-example.mjs'
 import { advancedReplay } from '../tools/advanced.mjs'
 import { appendReceipt, replayHistory } from '../tools/history.mjs'
-import { checkMigration, migrate } from '../tools/migrate.mjs'
-import { plans, variants, vectors } from '../tools/migration-example.mjs'
-import { deps, document, order } from '../tools/orders-example.mjs'
+import { auditMigrations, checkMigration, migrate } from '../tools/migrate.mjs'
+import { plans, vectors } from '../tools/migration-example.mjs'
+import { deps, order } from '../tools/orders-example.mjs'
 import { compilePlan, digest } from '../tools/plan.mjs'
 import { planExample } from '../tools/plan-example.mjs'
 import { readWorkflow } from '../tools/workflow.mjs'
@@ -17,7 +16,6 @@ const locked = deps()
 const { sources } = locked
 const deployment = digest('new deployment')
 const bytes = payloads => new Map(Object.entries(payloads).map(([key, text]) => [key, Buffer.from(text)]))
-const build = steps => compilePlan(JSON.stringify(document(steps)), locked)
 const check = (run, from, to, options) =>
   checkMigration(run.history, run.admission, from, to, { payloads: run.payloads, sources, ...options })
 const move = (run, { proof, digest }) => ({ payloads: run.payloads,
@@ -26,15 +24,16 @@ const move = (run, { proof, digest }) => ({ payloads: run.payloads,
 test('the committed vectors match the generator', () => assert.deepEqual(vectors(), committed))
 
 test('an allowed run replays under the new plan and not under the old one', () => {
-  for (const { name, from, to, history, admission, payloads, expected } of committed.cases) {
+  for (const { name, from, to, plan = committed.plans[to], resources = {}, history, admission, payloads, expected } of committed.cases) {
     if (!expected.allowed) continue
     const run = { history, admission, payloads: bytes(payloads) }
     const before = structuredClone(history)
     const moved = move(run, expected)
     assert.deepEqual(history, before)
-    const read = plan => advancedReplay(plan, sources)(moved.history, moved.admission, moved.payloads)
-    const { status, outstanding } = read(committed.plans[to])
-    assert.deepEqual([status, outstanding.map(o => o.effect)], ['pending', expected.proof.open], name)
+    const example = from.startsWith('advanced') ? planExample().sources : sources
+    const read = (bundle, more = {}) => advancedReplay(bundle, new Map([...example, ...bytes(more)]))(moved.history, moved.admission, moved.payloads)
+    const { status, outstanding } = read(plan, resources)
+    assert.deepEqual([status, outstanding.map(o => o.effect).sort()], ['pending', expected.proof.open], name)
     assert.throws(() => read(committed.plans[from]), /WRONG_PLAN/)
     assert.equal(digest(expected.proof), expected.digest)
   }
@@ -66,6 +65,22 @@ test('a finished migrated run keeps its identity and effect IDs', () => {
   assert.throws(() => replayHistory(forged, admission), /WRONG_MIGRATION/)
 })
 
+test('an audit repeats every check and finds a move without a valid proof', () => {
+  const { from, to, history, admission, payloads } = committed.moved
+  const plans = new Map([from, to].map(name => [committed.plans[name].revision, committed.plans[name]]))
+  const audit = record => auditMigrations(record, admission, { payloads: bytes(payloads), plans, sources: () => sources })
+  audit(history)
+  const altered = structuredClone(history)
+  altered.events.find(event => event.kind === 'migrated').proof = digest('other')
+  assert.throws(() => audit(altered), /INVALID_PROOF 5/)
+  // The event may not be placed at another point of the record either.
+  const shifted = structuredClone(history)
+  const [event] = shifted.events.splice(4, 1)
+  shifted.events.splice(1, 0, event)
+  shifted.events.forEach((e, i) => { e.sequence = i + 1 })
+  assert.throws(() => audit(shifted), /INVALID_PROOF 2/)
+})
+
 test('a run can move more than once and take a receipt in between', () => {
   const compiled = plans()
   const f = fixture(order, compiled.first, digest('old'), { sources })
@@ -81,47 +96,6 @@ test('a run can move more than once and take a receipt in between', () => {
   const { changed, history } = appendReceipt(two.history, two.admission, receipt, compiled['route-case-added'].plan)
   assert.ok(changed)
   assert.equal(advancedReplay(compiled['route-case-added'], sources)(history, two.admission, two.payloads).status, 'returned')
-})
-
-test('a change that an open call cannot see is allowed, any other is not', () => {
-  const unavailable = variants.first.unavailable
-  const parallel = (maxConcurrency, join, b) => build({
-    go: { parallel: { a: { call: 'desk', input: { from: '/input' } }, b }, join, maxConcurrency, success: 'end', fault: 'unavailable' },
-    end: { return: { value: { receipt: 'done' } } }, unavailable })
-  const desk = { call: 'desk', input: { from: '/input' } }
-  const from = parallel(2, 'requireAll', desk)
-  const f = fixture(order, from, digest('old'), { sources })
-  f.claim()
-  f.claim()
-  assert.equal(check(f, from, parallel(3, 'requireAll', desk)).allowed, true)
-  assert.equal(check(f, from, parallel(1, 'requireAll', desk)).divergence.reason, 'INVALID_CLAIM')
-  assert.equal(check(f, from, parallel(2, 'collect', desk)).divergence.reason, 'CALLS_CHANGED')
-  assert.equal(check(f, from, parallel(2, 'requireAll', { ...desk, input: { value: { order: 'B', amount: 1 } } })).divergence.reason, 'CALLS_CHANGED')
-})
-
-test('the contract of the caller and of an open call must stay', () => {
-  const compiled = plans()
-  const f = fixture(order, compiled.first, digest('old'), { sources })
-  f.claim()
-  const doc = document(variants.first)
-  doc.provides.permissions = ['other']
-  assert.equal(check(f, compiled.first, compilePlan(JSON.stringify(doc), locked)).divergence.reason, 'CONTRACT_CHANGED')
-
-  // The same schema name with other content in the new lock.
-  const entry = locked.lock.resources.find(resource => sources.get(resource.retrieval).includes('orders/notice/1'))
-  function relock(edit) {
-    const file = JSON.parse(sources.get(entry.retrieval))
-    edit(file.$defs)
-    const data = Buffer.from(JSON.stringify(file))
-    const lock = structuredClone(locked.lock)
-    lock.resources.find(({ id }) => id === entry.id).integrity = 'sha256-' + createHash('sha256').update(data).digest('hex')
-    const newSources = new Map([...sources, [entry.retrieval, data]])
-    const plan = compilePlan(JSON.stringify(document(variants.first)), { ...locked, lock, sources: newSources })
-    return check(f, compiled.first, plan, { newSources })
-  }
-  assert.deepEqual(relock(defs => { defs.notice.properties.ticket = { type: 'integer' } }).divergence,
-    { step: 'notify', itemPath: [], reason: 'CONTRACT_CHANGED' })
-  assert.equal(relock(defs => { defs.receipt.description = 'Not used by the open call' }).allowed, true)
 })
 
 test('a 1.0.0 run continues as history 1.1.0', () => {

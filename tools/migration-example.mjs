@@ -1,10 +1,13 @@
 // The migration vectors. See docs/migration.md.
 // node tools/migration-example.mjs writes them.
-import { writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { fixture } from './advanced-example.mjs'
 import { checkMigration, migrate } from './migrate.mjs'
 import { deps, document, order } from './orders-example.mjs'
 import { compilePlan, digest } from './plan.mjs'
+import { planExample } from './plan-example.mjs'
+import { readWorkflow } from './workflow.mjs'
 
 const from = pointer => ({ from: pointer })
 const literal = value => ({ value })
@@ -38,6 +41,25 @@ export const variants = {
 export const plans = () => {
   const locked = deps()
   return Object.fromEntries(Object.entries(variants).map(([name, steps]) => [name, compilePlan(JSON.stringify(document(steps)), locked)]))
+}
+
+// Steps in progress. The first of each group is where the run starts, and the
+// others are one change to it.
+const desk = { call: 'desk', input: from('/input') }
+const parallel = (join, maxConcurrency, b = desk) => ({ go: { parallel: { a: desk, b }, join, maxConcurrency, success: 'end', fault: 'unavailable' },
+  end: { return: literal({ receipt: 'done' }) }, unavailable: first.unavailable })
+const approval = (subject, permission = 'approve') => ({ go: { approval: { subject, permission, timeoutMs: 100 }, approved: 'end', rejected: 'end', timeout: 'end' },
+  end: { return: literal({ receipt: 'done' }) } })
+const pure = than => ({ go: { call: 'integerAtLeast', input: { object: { value: from('/input/amount'), than: literal(than) } }, success: 'which' },
+  which: { decide: from('/steps/go/output/result'), then: 'send', else: 'other' },
+  send: { ...desk, success: 'end', fault: 'unavailable' }, end: { return: literal({ receipt: 'done' }) }, other: first.other, unavailable: first.unavailable })
+const open = {
+  parallel: [f => { f.claim(); f.claim() }, { start: parallel('requireAll', 2), 'more-at-once': parallel('requireAll', 3),
+    'fewer-at-once': parallel('requireAll', 1), 'other-join': parallel('collect', 2),
+    'other-member': parallel('requireAll', 2, { ...desk, input: { object: { order: from('/input/order'), amount: literal(7) } } }) }],
+  approval: [f => f.claim(), { start: approval(from('/input')), 'other-subject': approval(from('/input/order')), 'other-permission': approval(from('/input'), 'sign') }],
+  'approval-due': [() => {}, { start: approval(from('/input')), 'other-subject': approval(from('/input/order')) }],
+  check: [f => f.claim(), { start: pure(30), 'same-answer': pure(29), 'other-answer': pure(31) }]
 }
 
 const deployments = { old: digest('old deployment'), new: digest('new deployment') }
@@ -77,7 +99,76 @@ export function vectors() {
   add('stopping', 'step-added-after')
   add('closed', 'step-added-after')
 
+  for (const [group, [script, steps]] of Object.entries(open)) {
+    const names = Object.keys(steps)
+    for (const name of names) compiled[group + ' ' + name] = compilePlan(JSON.stringify(document(steps[name])), deps())
+    const run = fixture(order, compiled[group + ' start'], deployments.old, { sources })
+    script(run)
+    for (const name of names.slice(1)) {
+      const [source, to] = [group + ' start', group + ' ' + name]
+      cases.push({ name: to, from: source, to, ...copy(run),
+        expected: checkMigration(run.history, run.admission, compiled[source], compiled[to], { payloads: run.payloads, sources }) })
+    }
+  }
+  const versions = versionCases()
+  Object.assign(compiled, versions.plans)
+  cases.push(...versions.cases, ...relocked(compiled.first))
   return { plans: compiled, cases, moved: moved(positions(compiled.first, sources, true).charging, compiled, sources) }
+}
+
+// A map in progress, moved from 1.1.0 to 1.2.0. Join failures are
+// chosen differently there, see docs/outcomes.md.
+function versionCases() {
+  const example = planExample()
+  const { sources } = example
+  const text = readFileSync(new URL('../examples/workflows/advanced.yaml', import.meta.url), 'utf8')
+  const versions = ['1.1.0', '1.2.0'].map(version => {
+    const doc = { ...readWorkflow(text), schemaVersion: version }
+    doc.steps.review.map = { ...doc.steps.review.map, join: 'requireAll', maxConcurrency: 3 }
+    doc.steps.review.error = 'unresolved'
+    return compilePlan(JSON.stringify(doc), example)
+  })
+  const [from, to] = versions
+  const input = { title: 'batch', requirements: [{}, {}, {}], confirm: true }
+  const scripts = {
+    'join without a failure': f => { f.claim(); f.settle(f.claim(), {}) },
+    'join stopped by a failure': f => {
+      const [, second] = [f.claim(), f.claim(), f.claim()]
+      f.settle(second, {}, { classification: 'permanent', code: 'DOWN' })
+    }
+  }
+  const cases = Object.entries(scripts).map(([name, script]) => {
+    const run = fixture(input, from, deployments.old, { sources })
+    script(run)
+    return { name: name + ' to 1.2.0', from: 'advanced 1.1.0', to: 'advanced 1.2.0', ...copy(run),
+      expected: checkMigration(run.history, run.admission, from, to, { payloads: run.payloads, sources }) }
+  })
+  return { plans: { 'advanced 1.1.0': from, 'advanced 1.2.0': to }, cases }
+}
+
+// The same workflow under a lock where one schema has other content. The case
+// holds the plan and the new bytes.
+function relocked(bundle) {
+  const locked = deps()
+  const { sources } = locked
+  const [entry] = locked.lock.resources
+  const edits = {
+    'schema of the open call changed': defs => { defs.receipt.properties.receipt = { type: 'string', maxLength: 5 } },
+    'schema of the caller changed': defs => { defs.confirmation.properties.receipt = { type: 'string', maxLength: 5 } },
+    'unrelated schema changed': defs => { defs.notice.description = 'No longer used by an open call' }
+  }
+  return Object.entries(edits).map(([name, edit]) => {
+    const file = JSON.parse(sources.get(entry.retrieval))
+    edit(file.$defs)
+    const text = JSON.stringify(file)
+    const lock = structuredClone(locked.lock)
+    lock.resources[0].integrity = 'sha256-' + createHash('sha256').update(text).digest('hex')
+    const newSources = new Map([...sources, [entry.retrieval, Buffer.from(text)]])
+    const to = compilePlan(JSON.stringify(document(first)), { ...locked, lock, sources: newSources })
+    const run = positions(bundle, sources, false).charging
+    return { name, from: 'first', plan: to, resources: { [entry.retrieval]: text }, ...copy(run),
+      expected: checkMigration(run.history, run.admission, bundle, to, { payloads: run.payloads, sources, newSources }) }
+  })
 }
 
 // Move a run with an open call and finish it under the new plan.
