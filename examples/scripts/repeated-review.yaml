@@ -1,0 +1,22 @@
+# See docs/testing.md.
+schemaVersion: 1.0.0
+workflow: ../workflows/repeated-review.yaml
+dependencies: ../plans
+cases:
+  - name: findings keep the order of the input
+    input: { title: Launch, requirements: [{ id: 1 }, { id: 2 }] }
+    answers:
+      review/0: { ok: { finding: first } }
+      review/1: { ok: { finding: second } }
+      assemble: { ok: { pages: 2 } }
+    order: [review/1, review/0]
+    expect: { status: returned, step: complete, value: { pages: 2 } }
+  - name: one requirement stays unresolved
+    input: { title: Launch, requirements: [{ id: 1 }, { id: 2 }] }
+    answers:
+      review: { ok: {} }
+      review/1: { error: { code: unresolved, value: { reason: unclear } } }
+    expect: { status: terminated, step: unresolved, code: unresolved }
+samples:
+  review: { ok: {}, errors: { unresolved: { reason: unclear } } }
+  assemble: { ok: {}, errors: { unresolved: { reason: missing } } }

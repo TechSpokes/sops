@@ -15,6 +15,7 @@ with the results available on each incoming edge.
 | How do I branch, wait for a signal, request approval or collect partial results? | [Workflow 1.1](advanced.md) | [Schema](../schemas/workflow/1.1.0.schema.json) and [source](../examples/workflows/advanced.yaml) |
 | How do I read an error, route by a key or react to a provider fault? | [Workflow 1.2](outcomes.md) | [Schema](../schemas/workflow/1.2.0.schema.json) and [source](../examples/support/workflow.yaml) |
 | Which parts of my workflow are weak? | [Checks before the first run](checking.md) | [Reports of the examples](../conformance/reports.json) |
+| How do I test the logic without providers? | [Scripted tests and exploration](testing.md) | [Example scripts](../examples/scripts) |
 | Where does a diagram node come from? | [Diagram generation](diagrams.md) | [Advanced views and source links](advanced-views.md) |
 
 Use `schemaVersion` as a string. All workflow versions use explicit
