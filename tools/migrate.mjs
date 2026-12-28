@@ -2,6 +2,7 @@
 // See docs/migration.md.
 import { isDeepStrictEqual } from 'node:util'
 import { advancedReplay, recordedTransition } from './advanced.mjs'
+import { replayHistory } from './history.mjs'
 import { lockedDocuments } from './locked-schemas.mjs'
 import { digest } from './plan.mjs'
 
@@ -24,35 +25,84 @@ function referenced(document, call) {
   return Object.fromEntries(found)
 }
 
+const code = ({ message }) => /^[A-Z][A-Z_]+/.exec(message)?.[0] ?? 'REPLAY_FAILED'
+
+// The journal of a plan reads every event before the first step is read.
+// This is the first event that it refuses, with the record before it. A
+// move stays in that record, because the admission names it.
+function refusal(plan, history, admission) {
+  const before = count => ({ ...history,
+    events: history.events.filter((event, i) => i < count || event.kind === 'migrated').map((event, i) => ({ ...event, sequence: i + 1 })) })
+  const refuses = count => {
+    try {
+      replayHistory(before(count), admission, plan)
+    } catch (error) {
+      return error
+    }
+  }
+  const error = refuses(history.events.length)
+  if (!error) return
+  // Not an event: nothing of the record can be read.
+  if (refuses(0)) return { code: code(error) }
+  // The journal goes through the events in order, so a longer record is
+  // refused as well.
+  let [read, refused] = [0, history.events.length]
+  while (refused - read > 1) {
+    const middle = (read + refused) >> 1
+    if (refuses(middle)) refused = middle
+    else read = middle
+  }
+  return { code: code(error), history: before(read), effect: history.events[read].delivery?.effect }
+}
+
 // Everything that has happened under one plan, in order, and where it waits.
 function observe(bundle, sources, { history, admission, payloads }) {
   const facts = []
   const schemas = lockedDocuments(bundle.plan.lock, sources)
+  const replay = advancedReplay(bundle, sources)
+  // The record says which requests were claimed, however far a plan reads.
+  const claimed = new Set(history.events.filter(event => event.kind === 'claimed').map(event => event.delivery.effect))
   let batch
   // A request holds all that a provider or a person was given. The slot is
   // only the name the author chose. A step without a claim is just a position.
+  // `open` is the step where the run waits. A step where the plan stops
+  // reading the record is not, so it has neither a stop rule nor contracts.
   function requests(open) {
     if (!batch) return
-    const { step, join, calls, started, stopRule } = batch
+    const { step, join, calls, stopRule } = batch
     batch = undefined
     const sent = calls.map(({ slot, ...call }) => call)
-    facts.push({ step, itemPath: [], ...(started() && { join, calls: sent.map(call => digest(call)),
+    facts.push({ step, itemPath: [], ...(sent.some(call => claimed.has(call.effect)) && { join, calls: sent.map(call => digest(call)),
       ...(open && { stopRule: stopRule(), contracts: sent.map(call => digest(referenced(schemas, call))) }) }) })
   }
-  const hooks = {
-    onBatch: value => { batch = value },
+  // The reading stops at the request with the effect `last`.
+  const halt = {}
+  const hooks = last => ({
+    onBatch(value) {
+      batch = value
+      if (value.calls.some(call => call.effect === last)) throw halt
+    },
     onEdge(entry, { outcome }) {
       requests(false)
       facts.push({ ...recordedTransition(entry), ...(outcome && { outcome: digest(outcome) }) })
     }
-  }
+  })
+  // If the journal refuses an event, the steps are read from the events
+  // before it, up to the request of that event. The plan stops there as it
+  // does at an error of a step.
+  const refused = refusal(bundle.plan, history, admission)
   try {
-    const { status, outstanding = [] } = advancedReplay(bundle, sources)(history, admission, payloads, hooks)
+    if (refused) {
+      if (refused.history) replay(refused.history, admission, payloads, hooks(refused.effect))
+      requests(false)
+      return { error: refused.code, facts }
+    }
+    const { status, outstanding = [] } = replay(history, admission, payloads, hooks())
     requests(true)
     return { status, facts, open: outstanding.map(({ effect }) => effect).sort() }
   } catch (error) {
     requests(false)
-    return { error: /^[A-Z][A-Z_]+/.exec(error.message)?.[0] ?? 'REPLAY_FAILED', facts }
+    return { error: error === halt ? refused.code : code(error), facts }
   }
 }
 

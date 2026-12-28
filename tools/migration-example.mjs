@@ -46,7 +46,14 @@ export const plans = () => {
 // Steps in progress. The first of each group is where the run starts, and the
 // others are one change to it.
 const desk = { call: 'desk', input: from('/input') }
-const parallel = (join, maxConcurrency, b = desk) => ({ go: { parallel: { a: desk, b }, join, maxConcurrency, success: 'end', fault: 'unavailable' },
+const parallel = (join, maxConcurrency, b = desk, second = 'b') => ({
+  go: { parallel: { a: desk, [second]: b }, join, maxConcurrency, success: 'end', fault: 'unavailable' },
+  end: { return: literal({ receipt: 'done' }) }, unavailable: first.unavailable })
+// A charge and a notice after a first step. A declined charge stops the
+// join only if it requires all members.
+const charged = join => ({ notify: { ...desk, success: 'go', fault: 'unavailable' },
+  go: { parallel: { a: { call: 'payments', input: from('/input') }, b: desk }, join, maxConcurrency: 1, success: 'end',
+    ...(join === 'requireAll' && { error: 'end' }), fault: 'unavailable' },
   end: { return: literal({ receipt: 'done' }) }, unavailable: first.unavailable })
 const approval = (subject, permission = 'approve') => ({ go: { approval: { subject, permission, timeoutMs: 100 }, approved: 'end', rejected: 'end', timeout: 'end' },
   end: { return: literal({ receipt: 'done' }) } })
@@ -56,7 +63,17 @@ const pure = than => ({ go: { call: 'integerAtLeast', input: { object: { value: 
 const open = {
   parallel: [f => { f.claim(); f.claim() }, { start: parallel('requireAll', 2), 'more-at-once': parallel('requireAll', 3),
     'fewer-at-once': parallel('requireAll', 1), 'other-join': parallel('collect', 2),
-    'other-member': parallel('requireAll', 2, { ...desk, input: { object: { order: from('/input/order'), amount: literal(7) } } }) }],
+    'other-member': parallel('requireAll', 2, { ...desk, input: { object: { order: from('/input/order'), amount: literal(7) } } }),
+    // The name of a member is part of its request.
+    'other-name': parallel('requireAll', 2, desk, 'c') }],
+  'parallel-due': [() => {}, { start: parallel('requireAll', 2), 'other-name': parallel('requireAll', 2, desk, 'c') }],
+  // The new plan refuses the claim of `b`, because its join has stopped. The
+  // difference is at the join and not at the first step of the run.
+  'claim-after-error': [f => {
+    f.settle(f.claim(), { ticket: 'T1' })
+    f.settle(f.claim(), { reason: 'no funds' }, { classification: 'declared', code: 'declined' })
+    f.claim()
+  }, { start: charged('collect'), 'require-all': charged('requireAll') }],
   approval: [f => f.claim(), { start: approval(from('/input')), 'other-subject': approval(from('/input/order')), 'other-permission': approval(from('/input'), 'sign') }],
   'approval-due': [() => {}, { start: approval(from('/input')), 'other-subject': approval(from('/input/order')) }],
   check: [f => f.claim(), { start: pure(30), 'same-answer': pure(29), 'other-answer': pure(31) }]
@@ -128,22 +145,36 @@ function versionCases() {
     doc.steps.review.error = 'unresolved'
     return compilePlan(JSON.stringify(doc), example)
   })
-  const [from, to] = versions
   const input = { title: 'batch', requirements: [{}, {}, {}], confirm: true }
+  const down = { classification: 'permanent', code: 'DOWN' }
   const scripts = {
-    'join without a failure': f => { f.claim(); f.settle(f.claim(), {}) },
-    'join stopped by a failure': f => {
+    'join without a failure to 1.2.0': f => { f.claim(); f.settle(f.claim(), {}) },
+    'join stopped by a failure to 1.2.0': f => {
       const [, second] = [f.claim(), f.claim(), f.claim()]
-      f.settle(second, {}, { classification: 'permanent', code: 'DOWN' })
+      f.settle(second, {}, down)
+    },
+    // The first member was fenced and is claimed again after the second has
+    // failed. In 1.2.0 the join has stopped from the second member on, in
+    // 1.1.0 for all, so only the 1.1.0 plan refuses that claim. Join and
+    // calls are the same, and the verdict is the code of the replay.
+    'claim below a failure to 1.1.0': f => {
+      const [first, second] = [f.claim(), f.claim()]
+      f.append({ kind: 'uncertain', delivery: first })
+      f.append({ kind: 'fencedNotStarted', delivery: first, evidence: f.store({ fenced: first.delivery }) })
+      f.settle(second, {}, down)
+      f.claim(f.read().ready[0], 2)
     }
   }
+  const named = { 'advanced 1.1.0': versions[0], 'advanced 1.2.0': versions[1] }
   const cases = Object.entries(scripts).map(([name, script]) => {
-    const run = fixture(input, from, deployments.old, { sources })
+    const to = 'advanced ' + name.slice(-5)
+    const from = Object.keys(named).find(other => other !== to)
+    const run = fixture(input, named[from], deployments.old, { sources })
     script(run)
-    return { name: name + ' to 1.2.0', from: 'advanced 1.1.0', to: 'advanced 1.2.0', ...copy(run),
-      expected: checkMigration(run.history, run.admission, from, to, { payloads: run.payloads, sources }) }
+    return { name, from, to, ...copy(run),
+      expected: checkMigration(run.history, run.admission, named[from], named[to], { payloads: run.payloads, sources }) }
   })
-  return { plans: { 'advanced 1.1.0': from, 'advanced 1.2.0': to }, cases }
+  return { plans: named, cases }
 }
 
 // The same workflow under a lock where one schema has other content. The case

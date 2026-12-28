@@ -65,6 +65,88 @@ test('a finished migrated run keeps its identity and effect IDs', () => {
   assert.throws(() => replayHistory(forged, admission), /WRONG_MIGRATION/)
 })
 
+test('the calls of a step cover every field of a request except the name of the slot', () => {
+  const { plan, revision } = committed.plans['parallel start']
+  const run = { ...committed.cases.find(vector => vector.name === 'parallel other-name') }
+  run.payloads = bytes(run.payloads)
+  // A member has its position among the sorted names, and its effect ID
+  // follows from the header of the record.
+  const { history } = run
+  assert.equal(history.revision, revision)
+  assert.deepEqual(Object.keys(plan.nodes.find(node => node.id === 'go').parallel).sort().map((branch, i) =>
+    digest([history.execution, history.revision, 'go', [i]])), history.events.map(event => event.delivery.effect))
+  const moved = edit => {
+    const steps = structuredClone(plan)
+    edit(steps.nodes.find(node => node.id === 'go'))
+    return { plan: steps, revision: digest(steps) }
+  }
+  const verdict = to => check(run, committed.plans['parallel start'], to).divergence?.reason ?? 'allowed'
+  // Another name of the slot is no difference. Every other field is one.
+  assert.equal(verdict(moved(node => { for (const member of Object.values(node.parallel)) member.slot = 'other' })), 'allowed')
+  assert.equal(verdict(moved(node => { node.parallel = { a: node.parallel.a, c: node.parallel.b } })), 'CALLS_CHANGED')
+  assert.equal(verdict(moved(node => { node.parallel.b.operation = { ...node.parallel.b.operation, permissions: ['other'] } })), 'CALLS_CHANGED')
+  assert.equal(verdict(moved(node => { node.parallel.b.reconcile = node.parallel.b.operation })), 'CALLS_CHANGED')
+  assert.equal(verdict(moved(node => { node.parallel.b.input = { value: { order: 'A1', amount: 31 } } })), 'CALLS_CHANGED')
+  // The input is the value that was sent, whatever binding builds it.
+  assert.equal(verdict(moved(node => { node.parallel.b.input = { value: order } })), 'allowed')
+  // Without a claim none of them is a difference.
+  const due = { ...committed.cases.find(vector => vector.name === 'parallel-due other-name') }
+  due.payloads = bytes(due.payloads)
+  assert.equal(check(due, committed.plans['parallel start'], moved(node => { node.parallel.b.input = { value: { order: 'A1', amount: 31 } } })).allowed, true)
+})
+
+test('two plans that differ only in the name of a parallel member', () => {
+  const [from, to] = ['parallel start', 'parallel other-name'].map(name => committed.plans[name].plan)
+  const renamed = structuredClone(to)
+  const node = renamed.nodes.find(node => node.id === 'go')
+  assert.deepEqual(Object.keys(node.parallel), ['a', 'c'])
+  node.parallel = { a: node.parallel.a, b: node.parallel.c }
+  assert.deepEqual(renamed, from)
+  assert.deepEqual(committed.plans['parallel-due start'], committed.plans['parallel start'])
+  const expected = name => committed.cases.find(vector => vector.name === name).expected
+  // With a claim the name is part of what was sent. Without one the step is
+  // only a position.
+  assert.deepEqual(expected('parallel other-name').divergence, { step: 'go', itemPath: [], reason: 'CALLS_CHANGED' })
+  assert.equal(expected('parallel-due other-name').allowed, true)
+  assert.deepEqual(expected('parallel-due other-name').proof.transitions, [])
+})
+
+test('a claim that only the new plan refuses is found at its step', () => {
+  const vector = name => committed.cases.find(vector => vector.name === name)
+  // The journal of the new plan refuses the last claim of each record.
+  for (const name of ['claim-after-error require-all', 'claim below a failure to 1.1.0']) {
+    const { from, to, history, admission, payloads } = vector(name)
+    assert.equal(history.events.at(-1).kind, 'claimed', name)
+    assert.doesNotThrow(() => replayHistory(history, admission, committed.plans[from].plan), name)
+    const moved = migrate(history, admission, { to: committed.plans[to].revision, deployment, proof: digest('none') })
+    assert.throws(() => replayHistory(moved.history, moved.admission, committed.plans[to].plan), { message: 'JOIN_STOPPED' }, name)
+  }
+  // With another join the difference is the join, at the step of the join
+  // and not at the first step of the run.
+  const other = vector('claim-after-error require-all')
+  assert.equal(other.history.events[0].delivery.step, 'notify')
+  assert.deepEqual(other.expected, { allowed: false, divergence: { step: 'go', itemPath: [], reason: 'JOIN_CHANGED' } })
+  // With the same join and the same calls it is the code of the journal.
+  const same = vector('claim below a failure to 1.1.0')
+  const join = name => committed.plans[name].plan.nodes.find(node => node.id === 'review').map.join
+  assert.deepEqual([same.from, same.to].map(join), ['requireAll', 'requireAll'])
+  assert.deepEqual(same.expected, { allowed: false, divergence: { step: 'review', itemPath: [], reason: 'JOIN_STOPPED' } })
+  // An earlier difference comes first, and so does another step in place
+  // of the join.
+  const run = { ...other, payloads: bytes(other.payloads) }
+  const changed = edit => {
+    const plan = structuredClone(committed.plans[other.to].plan)
+    edit(Object.fromEntries(plan.nodes.map(node => [node.id, node])))
+    return { plan, revision: digest(plan) }
+  }
+  const verdict = to => check(run, committed.plans[other.from], to).divergence
+  assert.deepEqual(verdict(changed(nodes => { nodes.notify.input = { value: { order: 'A1', amount: 31 } } })),
+    { step: 'notify', itemPath: [], reason: 'CALLS_CHANGED' })
+  assert.deepEqual(verdict(changed(nodes => { nodes.go.parallel.b.input = { value: { order: 'A1', amount: 31 } } })),
+    { step: 'go', itemPath: [], reason: 'JOIN_CHANGED' })
+  assert.deepEqual(verdict(changed(nodes => { nodes.notify.success = 'end' })), { step: 'go', itemPath: [], reason: 'PATH_CHANGED' })
+})
+
 test('an audit repeats every check and finds a move without a valid proof', () => {
   const { from, to, history, admission, payloads } = committed.moved
   const plans = new Map([from, to].map(name => [committed.plans[name].revision, committed.plans[name]]))

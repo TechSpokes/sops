@@ -28,12 +28,12 @@ replay order. A history without them therefore gives the same verdict.
 
 - **A step with calls, a wait or an approval** gives one fact when it begins,
   before the fact of its edge. A loop gives one for each iteration. The fact
-  has the `step`. Once a member was claimed it also has:
+  has the `step` and the item path `[]`, also in a loop. Once the record has
+  a claim for one of its members it also has:
   - `join`, the join of a map or parallel step
-  - `calls`, one digest for each member in position order. It covers the whole
-    request that the host receives except the name of the slot: input,
-    operation, reconcile operation, business key, wait or approval with its
-    subject, item path and effect ID
+  - `calls`, one digest for each member in position order, also for a member
+    that is a [check](checks.md). It covers [the request](#the-request) that
+    the host receives, without the name of the slot
   - for the step where the run waits, `stopRule`, if a recorded failure has
     stopped the join. It is `firstRecorded` before 1.2.0 and
     `lowestPosition` since, see [several failures](outcomes.md#several-failures-in-one-join)
@@ -52,6 +52,43 @@ plan still applies [the rules of that plan](checking.md#exact-rules).
 
 The move is allowed if both lists and the open effect IDs are equal and the
 new plan can replay the record.
+
+If the new plan cannot read the record to its end, its list ends with the
+fact of the step where it stops. That fact has no `stopRule` and no
+`contracts`. A plan reads the record twice: every event by the rules of the
+[journal](history.md), then the steps. If the journal of the new plan
+refuses an event, the steps are read from the events before it, and the
+list ends with the step that the event belongs to. `JOIN_STOPPED` is such a
+refusal: the record has a claim in a join that has stopped under the new
+plan.
+
+### The request
+
+The digest in `calls` is the [plan digest](plans.md) of an object with
+exactly these fields. The digest sorts them, so they have no order. A
+verdict depends only on whether two such digests are equal, so an
+implementation may compare the fields instead.
+
+| Field | Content | Present |
+| --- | --- | --- |
+| `step` | ID of the step | Always |
+| `itemPath` | `[]`, or the position in a map or a parallel step, or the iteration of a loop, as `[i]` | Always |
+| `effect` | [Effect ID](advanced.md#occurrences-signals-and-restart) of the member | Always |
+| `branch` | Name of the member | In a parallel step |
+| `input` | The input value | For a call |
+| `operation` | `operation` of the step or the member, as the plan has it | For a call |
+| `reconcile` | `reconcile` of the step or the member, as the plan has it | If the plan has one there |
+| `businessKey` | Value of the [business key](writes.md) in the input | If the operation declares one |
+| `wait` | `wait` of the step, as the plan has it | For a wait |
+| `correlation` | The correlation value | For a wait |
+| `approval` | `approval` of the step, as the plan has it | For an approval |
+| `subject` | Plan digest of the subject value | For an approval |
+
+The name of a parallel member is covered. It is part of the request, and
+the result of the member is kept under it. A plan that renames a member of a
+step with a claim therefore gives `CALLS_CHANGED`. The name of the slot is
+not covered. It says which requirement the member uses, and the operation
+behind it is covered.
 
 ## The verdict
 
@@ -78,6 +115,14 @@ old plan that differs, and the first reason that applies to it.
 6. `OUTCOME_CHANGED`: `outcome` differs.
 7. The code of the replay error, if the new plan stops reading the record
    here. For example `INVALID_CLAIM` if fewer calls may now be open.
+
+A refusal of the journal comes last as well, at the step of the refused
+event and not at the first step of the run. `JOIN_STOPPED` is the verdict
+only if `join` and `calls` of that step are the same in both plans, so that
+only the version of the new plan stops the join earlier. An example is a
+move from 1.2.0 to 1.1.0, where the first recorded failure stops the whole
+join, with a record that claims a member below the failed one. With another
+`join` the verdict is `JOIN_CHANGED`.
 
 If an edge now leads to another step, the difference shows at the step that
 the old plan went to.
@@ -118,5 +163,9 @@ recognized as the same effect, and [child runs](children.md) keep their ID.
 
 [migrations.json](../conformance/migrations.json) has allowed and rejected
 changes to completed, open and due steps, with and without recorded
-transitions, moves from 1.1.0 to 1.2.0 and changed schemas. `moved` is a run
-that finished after its move. Regenerate it with `node tools/migration-example.mjs`.
+transitions, moves between 1.1.0 and 1.2.0 and changed schemas. Two plans
+there differ only in the name of a parallel member, once with claims and
+once without. Two records have a claim that only the new plan refuses with
+`JOIN_STOPPED`, once with another join and once with the same. `moved` is a
+run that finished after its move. Regenerate it with
+`node tools/migration-example.mjs`.
