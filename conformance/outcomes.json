@@ -6356,7 +6356,7 @@
         "events": [
           {
             "kind": "terminated",
-            "payload": "sha256-c1211c3aa8c7b0dc0b9cbace333a1b4716feab5fa42633e8191140fad874cbb3",
+            "payload": "sha256-4cdbf466e9d09318e150adc46a50985a44efa93a3c0d9a98488581906924050c",
             "sequence": 1
           }
         ]
@@ -6366,13 +6366,19 @@
         "value": {
           "fault": "evaluation",
           "step": "choose",
-          "code": "EXPECTED_STRING"
+          "code": "EXPECTED_STRING",
+          "findings": [
+            {
+              "location": "/steps/choose/route/from",
+              "code": "EXPECTED_STRING"
+            }
+          ]
         },
         "ready": []
       },
       "payloads": {
         "sha256-149e19ceb934fe2c331162c42f2e7c1f0ce1dfd718c86175c4b314c46e792e5e": "{\"order\":\"A1\",\"amount\":3,\"message\":\"Please help\",\"items\":[{\"id\":1},{\"id\":2},{\"id\":3}]}",
-        "sha256-c1211c3aa8c7b0dc0b9cbace333a1b4716feab5fa42633e8191140fad874cbb3": "{\"fault\":\"evaluation\",\"step\":\"choose\",\"code\":\"EXPECTED_STRING\"}"
+        "sha256-4cdbf466e9d09318e150adc46a50985a44efa93a3c0d9a98488581906924050c": "{\"fault\":\"evaluation\",\"step\":\"choose\",\"code\":\"EXPECTED_STRING\",\"findings\":[{\"location\":\"/steps/choose/route/from\",\"code\":\"EXPECTED_STRING\"}]}"
       },
       "trace": "choose -> terminated /input/items/0/id=sha256-6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b\n"
     },

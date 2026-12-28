@@ -72,6 +72,17 @@ export function payloadValidator(lock, sources) {
   return ({ $ref }, value) => schemas.validate($ref,value)
 }
 
+const isBoolean = value => typeof value === 'boolean'
+const isString = value => typeof value === 'string'
+// Whether an input holds the business key of its operation.
+function keyed({ businessKey:pointer }, input) {
+  let key
+  try {
+    key = readBinding({ from:pointer },input)
+  } catch {}
+  return nonempty(key)
+}
+
 // The authored key of one business action. It stays the same in every run.
 function businessKey({ businessKey:pointer }, input) {
   const key = readBinding({ from:pointer },input)
@@ -134,6 +145,23 @@ export function advancedReplay({ plan, revision }, sources) {
     // A binding with a scope of its own is read and settled alone.
     const local = (b, scope, field, onRead) => thorough ? settled(readBinding(b, scope, at(field), onRead, wrong)) :
       readBinding(b, scope, undefined, onRead)
+    // Since 1.2.0 a value that a binding built is checked as a whole before
+    // the step goes on, and what is wrong with it joins the wrong fields. The
+    // place of a binding is its first key. `checks` are pairs of a code and
+    // what must hold. The first that fails is the finding of this value. A
+    // value with a wrong field in it has no value and is not checked.
+    const placeOf = (b, field) => at(field) + '/' + Object.keys(b)[0]
+    function whole(value, location, ...checks) {
+      if (!thorough || value === undefined) return value
+      const code = checks.find(([, holds]) => !holds(value))?.[0]
+      if (code && !wrong.some(field => field.location === location && field.code === code)) wrong.push({ location, code })
+      return value
+    }
+    const accepted = ref => value => schemas.validate(ref.$ref, value)
+    // What a call needs of its input: the schema accepts it, and then its
+    // business key is a string that is not empty.
+    const sendable = operation => [['INVALID_BINDING_RESULT', accepted(operation.input)],
+      ...(operation.businessKey ? [['INVALID_BUSINESS_KEY', input => keyed(operation, input)]] : [])]
     let cursor = 0
     function peek() {
       while (history.events[cursor]?.kind === 'migrated') cursor++
@@ -283,15 +311,19 @@ export function advancedReplay({ plan, revision }, sources) {
     }
 
     function evaluate(node) {
-      if (node.decide) return { edge:boolean(settled(bind(node.decide,'decide'))) ? 'then' : 'else' }
+      if (node.decide) return { edge:boolean(settled(whole(bind(node.decide,'decide'),placeOf(node.decide,'decide'),
+        ['EXPECTED_BOOLEAN',isBoolean]))) ? 'then' : 'else' }
       if (node.select) {
-        const key = settled(bind(node.select,node.type === 'boolean' ? 'decide' : 'route'))
+        const field = node.type === 'boolean' ? 'decide' : 'route'
+        const key = settled(whole(bind(node.select,field),placeOf(node.select,field),
+          node.type === 'boolean' ? ['EXPECTED_BOOLEAN',isBoolean] : ['EXPECTED_STRING',isString]))
         if (node.type === 'boolean') return { edge:boolean(key) ? 'then' : 'else', target:node.cases[key] }
         if (typeof key !== 'string') throw Error('EXPECTED_STRING')
         return Object.hasOwn(node.cases,key) ? { edge:'cases/' + escape(key), target:node.cases[key] } : { edge:'else' }
       }
       if (node.wait) {
-        const correlation = settled(bind(node.wait.correlation,'wait/correlation'))
+        const correlation = settled(whole(bind(node.wait.correlation,'wait/correlation'),
+          placeOf(node.wait.correlation,'wait/correlation'),['INVALID_CORRELATION',nonempty]))
         if (!nonempty(correlation)) throw Error('INVALID_CORRELATION')
         return batch(node,[{ itemPath:[], wait:node.wait, correlation }])
       }
@@ -302,21 +334,30 @@ export function advancedReplay({ plan, revision }, sources) {
       if (node.parallel) {
         const members = Object.keys(node.parallel).sort().map((branch,i) => {
           const { input, ...call } = node.parallel[branch]
-          return { branch, itemPath:[i], ...call, input:bind(input,'parallel/' + branch + '/input') }
+          const field = 'parallel/' + branch + '/input'
+          return { branch, itemPath:[i], ...call, input:whole(bind(input,field),placeOf(input,field),...sendable(call.operation)) }
         })
         return batch(node,settled(members),node)
       }
       const value = bind(node.input,'input')
+      const here = placeOf(node.input,'input')
       if (node.aggregate) {
         const a = node.aggregate
+        if (a === 'flattenOne') whole(value,here,['EXPECTED_LISTS',lists => Array.isArray(lists) && lists.every(Array.isArray)])
+        else whole(value,here,['EXPECTED_LIST',Array.isArray])
         const output = a === 'flattenOne' ? flattenOne(settled(value)) :
-          reduceOrdered(value, settled(bind(a.seed,'aggregate/seed')),
-            (state,item,index) => local(a.combine,{state,item,index},'aggregate/combine'),
-            value => schemas.validate(a.state.$ref,value))
+          reduceOrdered(value, settled(whole(bind(a.seed,'aggregate/seed'),placeOf(a.seed,'aggregate/seed'),['INVALID_STATE',accepted(a.state)])),
+            (state,item,index) => settled(whole(local(a.combine,{state,item,index},'aggregate/combine'),
+              placeOf(a.combine,'aggregate/combine'),['INVALID_STATE',accepted(a.state)])),
+            accepted(a.state))
         return { edge:'success', output, value:output }
       }
-      settled()
       const { slot, operation, reconcile } = node
+      // The input of a map is one value: the list of the inputs of its calls.
+      if (node.map) whole(value,here,['EXPECTED_ARRAY',Array.isArray],
+        ...sendable(operation).map(([code,holds]) => [code,items => items.every(holds)]))
+      else whole(value,here,...sendable(operation))
+      settled()
       const call = (input,itemPath) => ({ input, itemPath, slot, operation, ...(reconcile && { reconcile }) })
       if (node.map) {
         if (!Array.isArray(value)) throw Error('EXPECTED_ARRAY')
@@ -326,10 +367,13 @@ export function advancedReplay({ plan, revision }, sources) {
         let state = checked(node.operation.input,value,'INVALID_BINDING_RESULT')
         for (let index=0; ; index++) {
           const itemPath = position = [index]
-          if (boolean(local(node.loop.done,{state,index},'loop/done',onRead)))
+          if (boolean(settled(whole(local(node.loop.done,{state,index},'loop/done',onRead),placeOf(node.loop.done,'loop/done'),
+            ['EXPECTED_BOOLEAN',isBoolean]))))
             return { edge:'success', output:state, value:state, itemPath }
           if (index === node.loop.maxIterations) return { edge:'exhausted', output:state, value:state, itemPath }
           leave(node.id,itemPath,'repeat')
+          // A result that becomes the next input is a value of the loop.
+          if (index) settled(whole(state,at('loop'),...sendable(operation)))
           const result = batch(node,[call(state,itemPath)])
           if (result.status) return result
           if (result.edge !== 'success') return { ...result, itemPath, value:{ state, iterations:index,
@@ -357,10 +401,11 @@ export function advancedReplay({ plan, revision }, sources) {
       let result
       position = []
       try {
-        if (node.return) return finish(id,[],'returned',
-          checked(plan.provides.output, settled(bind(node.return,'return')),'INVALID_BINDING_RESULT'))
+        const built = (b, field, ref) => checked(ref,settled(whole(bind(b,field),placeOf(b,field),
+          ['INVALID_BINDING_RESULT',value => ref !== undefined && accepted(ref)(value)])),'INVALID_BINDING_RESULT')
+        if (node.return) return finish(id,[],'returned',built(node.return,'return',plan.provides.output))
         if (node.fail) return finish(id,[],'terminated',{ code:node.fail,
-          value:checked(plan.provides.errors[node.fail],settled(bind(node.payload,'payload')),'INVALID_BINDING_RESULT') })
+          value:built(node.payload,'payload',plan.provides.errors[node.fail]) })
         result = evaluate(node)
       } catch (error) {
         // A bad downstream binding cannot erase an already verified receipt.

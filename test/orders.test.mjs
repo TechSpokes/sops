@@ -98,7 +98,8 @@ test('an empty business key ends the run before anything is sent', () => {
   const start = key => fixture(order, build({ go: { call: 'desk', input: { object: { receipt: { value: key } } }, success: 'end' },
     end: documents.charge.end }, keyed), digest('x'), { sources: locked.sources }).read()
   assert.equal(start('A1').ready[0].businessKey, 'A1')
-  assert.deepEqual(start('').value, { fault: 'evaluation', step: 'go', code: 'INVALID_BUSINESS_KEY' })
+  assert.deepEqual(start('').value, { fault: 'evaluation', step: 'go', code: 'INVALID_BUSINESS_KEY',
+    findings: [{ location: '/steps/go/input/object', code: 'INVALID_BUSINESS_KEY' }] })
 })
 
 test('runs with a settled effect replay, and altered evidence is rejected', () => {

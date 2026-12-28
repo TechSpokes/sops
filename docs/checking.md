@@ -59,8 +59,8 @@ TYPE_MISMATCH /steps/go/input/value at flow.yaml:7:14, field /order, expected st
 1.1.0 are frozen. They still compile and only list their findings, in the
 form they always had: one entry of `status`, `location` and `code` for each
 location and code, in the order the bindings are read. A
-[run](outcomes.md#evaluation-faults) names its wrong fields in `findings`
-with `location` and `code` as well.
+[run](outcomes.md#evaluation-faults) names every problem of a step in
+`findings` with `location` and `code` as well.
 
 | Code | `expected` | `found` |
 | --- | --- | --- |
@@ -281,7 +281,9 @@ a row at one value, or that returns to itself there, is not a known set.
 rejected document for each code with every finding. Each case in `bindings`
 has the same result on a checker of its own and after any other case.
 `schemas` has a workflow for each schema that is refused, and for schemas
-that compile and run. The codes for contracts are in
+that compile and run. `faults` has runs that end with an
+[evaluation fault](outcomes.md#evaluation-faults), over the operations in
+`catalog`. The codes for contracts are in
 [writes.json](../conformance/writes.json) and
 [checks.json](../conformance/checks.json). Regenerate it with
 `node tools/checking-example.mjs`.

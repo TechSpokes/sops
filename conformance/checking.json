@@ -15,6 +15,57 @@
     ]
   },
   "resource": "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://schemas.example.org/checking/1\",\"$defs\":{\"itemPayload\":{\"$id\":\"https://schemas.example.org/checking/item/1\",\"$ref\":\"https://schemas.example.org/checking/1#/$defs/item\"},\"textPayload\":{\"$id\":\"https://schemas.example.org/checking/text/1\",\"$ref\":\"https://schemas.example.org/checking/1#/$defs/text\"},\"limitPayload\":{\"$id\":\"https://schemas.example.org/checking/limit/1\",\"$ref\":\"https://schemas.example.org/checking/1#/$defs/limit\"},\"shortPayload\":{\"$id\":\"https://schemas.example.org/checking/short/1\",\"$ref\":\"https://schemas.example.org/checking/1#/$defs/short\"},\"treePayload\":{\"$id\":\"https://schemas.example.org/checking/tree/1\",\"$ref\":\"https://schemas.example.org/checking/1#/$defs/tree\"},\"deep0Payload\":{\"$id\":\"https://schemas.example.org/checking/deep0/1\",\"$ref\":\"https://schemas.example.org/checking/1#/$defs/deep0\"},\"wheel0Payload\":{\"$id\":\"https://schemas.example.org/checking/wheel0/1\",\"$ref\":\"https://schemas.example.org/checking/1#/$defs/wheel0\"},\"typoPayload\":{\"$id\":\"https://schemas.example.org/checking/typo/1\",\"$ref\":\"https://schemas.example.org/checking/1#/$defs/typo\"},\"echoPayload\":{\"$id\":\"https://schemas.example.org/checking/echo/1\",\"$ref\":\"https://schemas.example.org/checking/1#/$defs/echo\"},\"therePayload\":{\"$id\":\"https://schemas.example.org/checking/there/1\",\"$ref\":\"https://schemas.example.org/checking/1#/$defs/there\"},\"alwaysPayload\":{\"$id\":\"https://schemas.example.org/checking/always/1\",\"$ref\":\"https://schemas.example.org/checking/1#/$defs/always\"},\"steep0Payload\":{\"$id\":\"https://schemas.example.org/checking/steep0/1\",\"$ref\":\"https://schemas.example.org/checking/1#/$defs/steep0\"},\"wide0Payload\":{\"$id\":\"https://schemas.example.org/checking/wide0/1\",\"$ref\":\"https://schemas.example.org/checking/1#/$defs/wide0\"},\"almostPayload\":{\"$id\":\"https://schemas.example.org/checking/almost/1\",\"$ref\":\"https://schemas.example.org/checking/1#/$defs/almost\"},\"anyPayload\":{\"$id\":\"https://schemas.example.org/checking/any/1\",\"$ref\":\"https://schemas.example.org/checking/1#/$defs/any\"},\"round0Payload\":{\"$id\":\"https://schemas.example.org/checking/round0/1\",\"$ref\":\"https://schemas.example.org/checking/1#/$defs/round0\"},\"text\":{\"type\":\"string\"},\"labels\":{\"type\":\"string\",\"enum\":[\"refund\",\"question\"]},\"again\":{\"$ref\":\"#/$defs/labels\"},\"item\":{\"$anchor\":\"item\",\"type\":\"integer\"},\"order\":{\"$id\":\"https://schemas.example.org/checking/order/1\",\"type\":\"object\",\"required\":[\"id\"],\"properties\":{\"id\":{\"$ref\":\"https://schemas.example.org/checking/1#/$defs/text\"}},\"additionalProperties\":false},\"orders\":{\"type\":\"array\",\"items\":{\"$ref\":\"https://schemas.example.org/checking/order/1\"}},\"share0\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/share1\"},\"b\":{\"$ref\":\"#/$defs/share1\"}},\"additionalProperties\":false},\"share1\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/share2\"},\"b\":{\"$ref\":\"#/$defs/share2\"}},\"additionalProperties\":false},\"share2\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/share3\"},\"b\":{\"$ref\":\"#/$defs/share3\"}},\"additionalProperties\":false},\"share3\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/share4\"},\"b\":{\"$ref\":\"#/$defs/share4\"}},\"additionalProperties\":false},\"share4\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/share5\"},\"b\":{\"$ref\":\"#/$defs/share5\"}},\"additionalProperties\":false},\"share5\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/share6\"},\"b\":{\"$ref\":\"#/$defs/share6\"}},\"additionalProperties\":false},\"share6\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/share7\"},\"b\":{\"$ref\":\"#/$defs/share7\"}},\"additionalProperties\":false},\"share7\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/share8\"},\"b\":{\"$ref\":\"#/$defs/share8\"}},\"additionalProperties\":false},\"share8\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/share9\"},\"b\":{\"$ref\":\"#/$defs/share9\"}},\"additionalProperties\":false},\"share9\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/share10\"},\"b\":{\"$ref\":\"#/$defs/share10\"}},\"additionalProperties\":false},\"share10\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/share11\"},\"b\":{\"$ref\":\"#/$defs/share11\"}},\"additionalProperties\":false},\"share11\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/share12\"},\"b\":{\"$ref\":\"#/$defs/share12\"}},\"additionalProperties\":false},\"share12\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/share13\"},\"b\":{\"$ref\":\"#/$defs/share13\"}},\"additionalProperties\":false},\"share13\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/share14\"},\"b\":{\"$ref\":\"#/$defs/share14\"}},\"additionalProperties\":false},\"share14\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/share15\"},\"b\":{\"$ref\":\"#/$defs/share15\"}},\"additionalProperties\":false},\"share15\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/share16\"},\"b\":{\"$ref\":\"#/$defs/share16\"}},\"additionalProperties\":false},\"share16\":{\"type\":\"integer\"},\"split0\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/split1\"},\"b\":{\"$ref\":\"#/$defs/split1\"}},\"additionalProperties\":false},\"split1\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/split2\"},\"b\":{\"$ref\":\"#/$defs/split2\"}},\"additionalProperties\":false},\"split2\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/split3\"},\"b\":{\"$ref\":\"#/$defs/split3\"}},\"additionalProperties\":false},\"split3\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/split4\"},\"b\":{\"$ref\":\"#/$defs/split4\"}},\"additionalProperties\":false},\"split4\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/split5\"},\"b\":{\"$ref\":\"#/$defs/split5\"}},\"additionalProperties\":false},\"split5\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/split6\"},\"b\":{\"$ref\":\"#/$defs/split6\"}},\"additionalProperties\":false},\"split6\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/split7\"},\"b\":{\"$ref\":\"#/$defs/split7\"}},\"additionalProperties\":false},\"split7\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/split8\"},\"b\":{\"$ref\":\"#/$defs/split8\"}},\"additionalProperties\":false},\"split8\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/split9\"},\"b\":{\"$ref\":\"#/$defs/split9\"}},\"additionalProperties\":false},\"split9\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/split10\"},\"b\":{\"$ref\":\"#/$defs/split10\"}},\"additionalProperties\":false},\"split10\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/split11\"},\"b\":{\"$ref\":\"#/$defs/split11\"}},\"additionalProperties\":false},\"split11\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/split12\"},\"b\":{\"$ref\":\"#/$defs/split12\"}},\"additionalProperties\":false},\"split12\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/split13\"},\"b\":{\"$ref\":\"#/$defs/split13\"}},\"additionalProperties\":false},\"split13\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/split14\"},\"b\":{\"$ref\":\"#/$defs/split14\"}},\"additionalProperties\":false},\"split14\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/split15\"},\"b\":{\"$ref\":\"#/$defs/split15\"}},\"additionalProperties\":false},\"split15\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/split16\"},\"b\":{\"$ref\":\"#/$defs/split16\"}},\"additionalProperties\":false},\"split16\":{\"type\":\"number\"},\"pick0\":{\"anyOf\":[{\"$ref\":\"#/$defs/pick1\"},{\"$ref\":\"#/$defs/pick1\"}]},\"pick1\":{\"anyOf\":[{\"$ref\":\"#/$defs/pick2\"},{\"$ref\":\"#/$defs/pick2\"}]},\"pick2\":{\"anyOf\":[{\"$ref\":\"#/$defs/pick3\"},{\"$ref\":\"#/$defs/pick3\"}]},\"pick3\":{\"anyOf\":[{\"$ref\":\"#/$defs/pick4\"},{\"$ref\":\"#/$defs/pick4\"}]},\"pick4\":{\"anyOf\":[{\"$ref\":\"#/$defs/pick5\"},{\"$ref\":\"#/$defs/pick5\"}]},\"pick5\":{\"anyOf\":[{\"$ref\":\"#/$defs/pick6\"},{\"$ref\":\"#/$defs/pick6\"}]},\"pick6\":{\"anyOf\":[{\"$ref\":\"#/$defs/pick7\"},{\"$ref\":\"#/$defs/pick7\"}]},\"pick7\":{\"anyOf\":[{\"$ref\":\"#/$defs/pick8\"},{\"$ref\":\"#/$defs/pick8\"}]},\"pick8\":{\"anyOf\":[{\"$ref\":\"#/$defs/pick9\"},{\"$ref\":\"#/$defs/pick9\"}]},\"pick9\":{\"anyOf\":[{\"$ref\":\"#/$defs/pick10\"},{\"$ref\":\"#/$defs/pick10\"}]},\"pick10\":{\"anyOf\":[{\"$ref\":\"#/$defs/pick11\"},{\"$ref\":\"#/$defs/pick11\"}]},\"pick11\":{\"anyOf\":[{\"$ref\":\"#/$defs/pick12\"},{\"$ref\":\"#/$defs/pick12\"}]},\"pick12\":{\"anyOf\":[{\"$ref\":\"#/$defs/pick13\"},{\"$ref\":\"#/$defs/pick13\"}]},\"pick13\":{\"anyOf\":[{\"$ref\":\"#/$defs/pick14\"},{\"$ref\":\"#/$defs/pick14\"}]},\"pick14\":{\"anyOf\":[{\"$ref\":\"#/$defs/pick15\"},{\"$ref\":\"#/$defs/pick15\"}]},\"pick15\":{\"anyOf\":[{\"$ref\":\"#/$defs/pick16\"},{\"$ref\":\"#/$defs/pick16\"}]},\"pick16\":{\"type\":\"object\",\"required\":[\"a\"],\"properties\":{\"a\":{\"type\":\"string\"}},\"additionalProperties\":false},\"kind0\":{\"anyOf\":[{\"$ref\":\"#/$defs/kind1\"},{\"$ref\":\"#/$defs/kind1\"}]},\"kind1\":{\"anyOf\":[{\"$ref\":\"#/$defs/kind2\"},{\"$ref\":\"#/$defs/kind2\"}]},\"kind2\":{\"anyOf\":[{\"$ref\":\"#/$defs/kind3\"},{\"$ref\":\"#/$defs/kind3\"}]},\"kind3\":{\"anyOf\":[{\"$ref\":\"#/$defs/kind4\"},{\"$ref\":\"#/$defs/kind4\"}]},\"kind4\":{\"anyOf\":[{\"$ref\":\"#/$defs/kind5\"},{\"$ref\":\"#/$defs/kind5\"}]},\"kind5\":{\"anyOf\":[{\"$ref\":\"#/$defs/kind6\"},{\"$ref\":\"#/$defs/kind6\"}]},\"kind6\":{\"anyOf\":[{\"$ref\":\"#/$defs/kind7\"},{\"$ref\":\"#/$defs/kind7\"}]},\"kind7\":{\"anyOf\":[{\"$ref\":\"#/$defs/kind8\"},{\"$ref\":\"#/$defs/kind8\"}]},\"kind8\":{\"anyOf\":[{\"$ref\":\"#/$defs/kind9\"},{\"$ref\":\"#/$defs/kind9\"}]},\"kind9\":{\"anyOf\":[{\"$ref\":\"#/$defs/kind10\"},{\"$ref\":\"#/$defs/kind10\"}]},\"kind10\":{\"anyOf\":[{\"$ref\":\"#/$defs/kind11\"},{\"$ref\":\"#/$defs/kind11\"}]},\"kind11\":{\"anyOf\":[{\"$ref\":\"#/$defs/kind12\"},{\"$ref\":\"#/$defs/kind12\"}]},\"kind12\":{\"anyOf\":[{\"$ref\":\"#/$defs/kind13\"},{\"$ref\":\"#/$defs/kind13\"}]},\"kind13\":{\"anyOf\":[{\"$ref\":\"#/$defs/kind14\"},{\"$ref\":\"#/$defs/kind14\"}]},\"kind14\":{\"anyOf\":[{\"$ref\":\"#/$defs/kind15\"},{\"$ref\":\"#/$defs/kind15\"}]},\"kind15\":{\"anyOf\":[{\"$ref\":\"#/$defs/kind16\"},{\"$ref\":\"#/$defs/kind16\"}]},\"kind16\":{\"type\":\"string\",\"enum\":[\"refund\",\"question\"]},\"self\":{\"$ref\":\"#/$defs/self\"},\"there\":{\"$ref\":\"#/$defs/back\"},\"back\":{\"$ref\":\"#/$defs/there\"},\"ring\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/ring\"}},\"loop\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/loop\"}},\"tree\":{\"type\":\"object\",\"required\":[\"value\"],\"properties\":{\"value\":{\"type\":\"integer\"},\"left\":{\"$ref\":\"#/$defs/tree\"},\"right\":{\"$ref\":\"#/$defs/tree\"}},\"additionalProperties\":false},\"bush\":{\"type\":\"object\",\"required\":[\"value\"],\"properties\":{\"value\":{\"type\":\"number\"},\"left\":{\"$ref\":\"#/$defs/bush\"},\"right\":{\"$ref\":\"#/$defs/bush\"}},\"additionalProperties\":false},\"reed\":{\"type\":\"object\",\"required\":[\"value\"],\"properties\":{\"value\":{\"type\":\"string\"},\"left\":{\"$ref\":\"#/$defs/reed\"},\"right\":{\"$ref\":\"#/$defs/reed\"}},\"additionalProperties\":false},\"odd\":{\"type\":\"object\",\"required\":[\"n\"],\"properties\":{\"n\":{\"type\":\"integer\"},\"even\":{\"$ref\":\"#/$defs/even\"}},\"additionalProperties\":false},\"even\":{\"type\":\"object\",\"required\":[\"odd\"],\"properties\":{\"odd\":{\"$ref\":\"#/$defs/odd\"}},\"additionalProperties\":false},\"first\":{\"type\":\"object\",\"required\":[\"n\"],\"properties\":{\"n\":{\"type\":\"string\"},\"even\":{\"$ref\":\"#/$defs/second\"}},\"additionalProperties\":false},\"second\":{\"type\":\"object\",\"required\":[\"odd\"],\"properties\":{\"odd\":{\"$ref\":\"#/$defs/first\"}},\"additionalProperties\":false},\"either\":{\"anyOf\":[{\"$ref\":\"#/$defs/either\"},{\"type\":\"object\",\"required\":[\"a\"],\"properties\":{\"a\":{\"type\":\"string\"}},\"additionalProperties\":false}]},\"echo\":{\"anyOf\":[{\"const\":\"a\"},{\"$ref\":\"#/$defs/echo\"}]},\"limit\":{\"minimum\":0},\"short\":{\"$ref\":\"#/$defs/text\",\"minLength\":1},\"ping\":{\"type\":\"object\",\"required\":[\"x\",\"y\"],\"properties\":{\"x\":{\"$ref\":\"#/$defs/pong\"},\"y\":{\"$ref\":\"#/$defs/pong\"}},\"additionalProperties\":false},\"pong\":{\"type\":\"object\",\"required\":[\"back\",\"n\"],\"properties\":{\"back\":{\"$ref\":\"#/$defs/ping\"},\"n\":{\"type\":\"integer\"}},\"additionalProperties\":false},\"tick\":{\"type\":\"object\",\"required\":[\"x\",\"y\"],\"properties\":{\"x\":{\"$ref\":\"#/$defs/tock\"},\"y\":{\"$ref\":\"#/$defs/tock\"}},\"additionalProperties\":false},\"tock\":{\"type\":\"object\",\"required\":[\"back\",\"n\"],\"properties\":{\"back\":{\"$ref\":\"#/$defs/tick\"},\"n\":{\"type\":\"string\"}},\"additionalProperties\":false},\"rock\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/paper\"}},\"additionalProperties\":false},\"paper\":{\"type\":\"object\",\"required\":[\"next\",\"n\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/shears\"},\"n\":{\"type\":\"integer\"}},\"additionalProperties\":false},\"shears\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/rock\"}},\"additionalProperties\":false},\"gold\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/silver\"}},\"additionalProperties\":false},\"silver\":{\"type\":\"object\",\"required\":[\"next\",\"n\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/bronze\"},\"n\":{\"type\":\"string\"}},\"additionalProperties\":false},\"bronze\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/gold\"}},\"additionalProperties\":false},\"door\":{\"type\":\"object\",\"required\":[\"in\"],\"properties\":{\"in\":{\"$ref\":\"#/$defs/paper\"}},\"additionalProperties\":false},\"gate\":{\"type\":\"object\",\"required\":[\"in\"],\"properties\":{\"in\":{\"$ref\":\"#/$defs/silver\"}},\"additionalProperties\":false},\"fork0\":{\"anyOf\":[{\"$ref\":\"#/$defs/fork1\"},{\"$ref\":\"#/$defs/turn1\"}]},\"turn0\":{\"anyOf\":[{\"$ref\":\"#/$defs/turn1\"},{\"$ref\":\"#/$defs/fork1\"}]},\"fork1\":{\"anyOf\":[{\"$ref\":\"#/$defs/fork2\"},{\"$ref\":\"#/$defs/turn2\"}]},\"turn1\":{\"anyOf\":[{\"$ref\":\"#/$defs/turn2\"},{\"$ref\":\"#/$defs/fork2\"}]},\"fork2\":{\"anyOf\":[{\"$ref\":\"#/$defs/fork3\"},{\"$ref\":\"#/$defs/turn3\"}]},\"turn2\":{\"anyOf\":[{\"$ref\":\"#/$defs/turn3\"},{\"$ref\":\"#/$defs/fork3\"}]},\"fork3\":{\"anyOf\":[{\"$ref\":\"#/$defs/fork4\"},{\"$ref\":\"#/$defs/turn4\"}]},\"turn3\":{\"anyOf\":[{\"$ref\":\"#/$defs/turn4\"},{\"$ref\":\"#/$defs/fork4\"}]},\"fork4\":{\"anyOf\":[{\"$ref\":\"#/$defs/fork5\"},{\"$ref\":\"#/$defs/turn5\"}]},\"turn4\":{\"anyOf\":[{\"$ref\":\"#/$defs/turn5\"},{\"$ref\":\"#/$defs/fork5\"}]},\"fork5\":{\"anyOf\":[{\"$ref\":\"#/$defs/fork6\"},{\"$ref\":\"#/$defs/turn6\"}]},\"turn5\":{\"anyOf\":[{\"$ref\":\"#/$defs/turn6\"},{\"$ref\":\"#/$defs/fork6\"}]},\"fork6\":{\"anyOf\":[{\"$ref\":\"#/$defs/fork7\"},{\"$ref\":\"#/$defs/turn7\"}]},\"turn6\":{\"anyOf\":[{\"$ref\":\"#/$defs/turn7\"},{\"$ref\":\"#/$defs/fork7\"}]},\"fork7\":{\"anyOf\":[{\"$ref\":\"#/$defs/fork8\"},{\"$ref\":\"#/$defs/turn8\"}]},\"turn7\":{\"anyOf\":[{\"$ref\":\"#/$defs/turn8\"},{\"$ref\":\"#/$defs/fork8\"}]},\"fork8\":{\"anyOf\":[{\"$ref\":\"#/$defs/fork9\"},{\"$ref\":\"#/$defs/turn9\"}]},\"turn8\":{\"anyOf\":[{\"$ref\":\"#/$defs/turn9\"},{\"$ref\":\"#/$defs/fork9\"}]},\"fork9\":{\"anyOf\":[{\"$ref\":\"#/$defs/fork10\"},{\"$ref\":\"#/$defs/turn10\"}]},\"turn9\":{\"anyOf\":[{\"$ref\":\"#/$defs/turn10\"},{\"$ref\":\"#/$defs/fork10\"}]},\"fork10\":{\"anyOf\":[{\"$ref\":\"#/$defs/fork11\"},{\"$ref\":\"#/$defs/turn11\"}]},\"turn10\":{\"anyOf\":[{\"$ref\":\"#/$defs/turn11\"},{\"$ref\":\"#/$defs/fork11\"}]},\"fork11\":{\"anyOf\":[{\"$ref\":\"#/$defs/fork12\"},{\"$ref\":\"#/$defs/turn12\"}]},\"turn11\":{\"anyOf\":[{\"$ref\":\"#/$defs/turn12\"},{\"$ref\":\"#/$defs/fork12\"}]},\"fork12\":{\"anyOf\":[{\"$ref\":\"#/$defs/fork13\"},{\"$ref\":\"#/$defs/turn13\"}]},\"turn12\":{\"anyOf\":[{\"$ref\":\"#/$defs/turn13\"},{\"$ref\":\"#/$defs/fork13\"}]},\"fork13\":{\"anyOf\":[{\"$ref\":\"#/$defs/fork14\"},{\"$ref\":\"#/$defs/turn14\"}]},\"turn13\":{\"anyOf\":[{\"$ref\":\"#/$defs/turn14\"},{\"$ref\":\"#/$defs/fork14\"}]},\"fork14\":{\"anyOf\":[{\"$ref\":\"#/$defs/fork15\"},{\"$ref\":\"#/$defs/turn15\"}]},\"turn14\":{\"anyOf\":[{\"$ref\":\"#/$defs/turn15\"},{\"$ref\":\"#/$defs/fork15\"}]},\"fork15\":{\"anyOf\":[{\"$ref\":\"#/$defs/fork16\"},{\"$ref\":\"#/$defs/turn16\"}]},\"turn15\":{\"anyOf\":[{\"$ref\":\"#/$defs/turn16\"},{\"$ref\":\"#/$defs/fork16\"}]},\"fork16\":{\"anyOf\":[{\"$ref\":\"#/$defs/fork17\"},{\"$ref\":\"#/$defs/turn17\"}]},\"turn16\":{\"anyOf\":[{\"$ref\":\"#/$defs/turn17\"},{\"$ref\":\"#/$defs/fork17\"}]},\"fork17\":{\"anyOf\":[{\"$ref\":\"#/$defs/fork18\"},{\"$ref\":\"#/$defs/turn18\"}]},\"turn17\":{\"anyOf\":[{\"$ref\":\"#/$defs/turn18\"},{\"$ref\":\"#/$defs/fork18\"}]},\"fork18\":{\"anyOf\":[{\"$ref\":\"#/$defs/fork19\"},{\"$ref\":\"#/$defs/turn19\"}]},\"turn18\":{\"anyOf\":[{\"$ref\":\"#/$defs/turn19\"},{\"$ref\":\"#/$defs/fork19\"}]},\"fork19\":{\"anyOf\":[{\"$ref\":\"#/$defs/fork20\"},{\"$ref\":\"#/$defs/turn20\"}]},\"turn19\":{\"anyOf\":[{\"$ref\":\"#/$defs/turn20\"},{\"$ref\":\"#/$defs/fork20\"}]},\"fork20\":{\"anyOf\":[{\"$ref\":\"#/$defs/fork21\"},{\"$ref\":\"#/$defs/turn21\"}]},\"turn20\":{\"anyOf\":[{\"$ref\":\"#/$defs/turn21\"},{\"$ref\":\"#/$defs/fork21\"}]},\"fork21\":{\"anyOf\":[{\"$ref\":\"#/$defs/fork22\"},{\"$ref\":\"#/$defs/turn22\"}]},\"turn21\":{\"anyOf\":[{\"$ref\":\"#/$defs/turn22\"},{\"$ref\":\"#/$defs/fork22\"}]},\"fork22\":{\"anyOf\":[{\"$ref\":\"#/$defs/fork23\"},{\"$ref\":\"#/$defs/turn23\"}]},\"turn22\":{\"anyOf\":[{\"$ref\":\"#/$defs/turn23\"},{\"$ref\":\"#/$defs/fork23\"}]},\"fork23\":{\"anyOf\":[{\"$ref\":\"#/$defs/fork24\"},{\"$ref\":\"#/$defs/turn24\"}]},\"turn23\":{\"anyOf\":[{\"$ref\":\"#/$defs/turn24\"},{\"$ref\":\"#/$defs/fork24\"}]},\"fork24\":{\"type\":\"object\",\"required\":[\"a\"],\"properties\":{\"a\":{\"type\":\"string\"}},\"additionalProperties\":false},\"turn24\":{\"type\":\"object\",\"required\":[\"a\"],\"properties\":{\"a\":{\"type\":\"integer\"}},\"additionalProperties\":false},\"spoil0\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/spoil1\"},\"b\":{\"$ref\":\"#/$defs/spoil1\"}},\"additionalProperties\":false},\"spoil1\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/spoil2\"},\"b\":{\"$ref\":\"#/$defs/spoil2\"}},\"additionalProperties\":false},\"spoil2\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/spoil3\"},\"b\":{\"$ref\":\"#/$defs/spoil3\"}},\"additionalProperties\":false},\"spoil3\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/spoil4\"},\"b\":{\"$ref\":\"#/$defs/spoil4\"}},\"additionalProperties\":false},\"spoil4\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/spoil5\"},\"b\":{\"$ref\":\"#/$defs/spoil5\"}},\"additionalProperties\":false},\"spoil5\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/spoil6\"},\"b\":{\"$ref\":\"#/$defs/spoil6\"}},\"additionalProperties\":false},\"spoil6\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/spoil7\"},\"b\":{\"$ref\":\"#/$defs/spoil7\"}},\"additionalProperties\":false},\"spoil7\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/spoil8\"},\"b\":{\"$ref\":\"#/$defs/spoil8\"}},\"additionalProperties\":false},\"spoil8\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/spoil9\"},\"b\":{\"$ref\":\"#/$defs/spoil9\"}},\"additionalProperties\":false},\"spoil9\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/spoil10\"},\"b\":{\"$ref\":\"#/$defs/spoil10\"}},\"additionalProperties\":false},\"spoil10\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/spoil11\"},\"b\":{\"$ref\":\"#/$defs/spoil11\"}},\"additionalProperties\":false},\"spoil11\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/spoil12\"},\"b\":{\"$ref\":\"#/$defs/spoil12\"}},\"additionalProperties\":false},\"spoil12\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/spoil13\"},\"b\":{\"$ref\":\"#/$defs/spoil13\"}},\"additionalProperties\":false},\"spoil13\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/spoil14\"},\"b\":{\"$ref\":\"#/$defs/spoil14\"}},\"additionalProperties\":false},\"spoil14\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/spoil15\"},\"b\":{\"$ref\":\"#/$defs/spoil15\"}},\"additionalProperties\":false},\"spoil15\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/spoil16\"},\"b\":{\"$ref\":\"#/$defs/spoil16\"}},\"additionalProperties\":false},\"spoil16\":{\"type\":\"string\"},\"stay\":{\"type\":\"object\",\"required\":[\"zip\"],\"properties\":{\"zip\":{\"type\":\"integer\"}},\"additionalProperties\":false},\"stop\":{\"type\":\"object\",\"required\":[\"zip\"],\"properties\":{\"zip\":{\"type\":\"string\"}},\"additionalProperties\":false},\"brief\":{\"type\":\"string\",\"maxLength\":5},\"twice\":{\"anyOf\":[{\"type\":\"object\",\"required\":[\"v\"],\"properties\":{\"v\":{\"$ref\":\"#/$defs/brief\"}},\"additionalProperties\":false},{\"type\":\"object\",\"required\":[\"v\"],\"properties\":{\"v\":{\"$ref\":\"#/$defs/brief\"}},\"additionalProperties\":false}]},\"twins\":{\"anyOf\":[{\"type\":\"object\",\"required\":[\"v\"],\"properties\":{\"v\":{\"type\":\"string\",\"maxLength\":5}},\"additionalProperties\":false},{\"type\":\"object\",\"required\":[\"v\"],\"properties\":{\"v\":{\"type\":\"string\",\"maxLength\":5}},\"additionalProperties\":false}]},\"mixed\":{\"anyOf\":[{\"type\":\"object\",\"required\":[\"v\"],\"properties\":{\"v\":{\"maxLength\":5,\"type\":\"string\"}},\"additionalProperties\":false},{\"type\":\"object\",\"required\":[\"v\"],\"properties\":{\"v\":{\"type\":\"string\",\"maxLength\":5}},\"additionalProperties\":false}]},\"any\":{},\"typo\":{\"type\":\"object\",\"properties\":{\"n\":{\"type\":\"integer\",\"minimun\":0}},\"titel\":\"x\"},\"deep0\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/deep1\"}},\"additionalProperties\":false},\"deep1\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/deep2\"}},\"additionalProperties\":false},\"deep2\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/deep3\"}},\"additionalProperties\":false},\"deep3\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/deep4\"}},\"additionalProperties\":false},\"deep4\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/deep5\"}},\"additionalProperties\":false},\"deep5\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/deep6\"}},\"additionalProperties\":false},\"deep6\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/deep7\"}},\"additionalProperties\":false},\"deep7\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/deep8\"}},\"additionalProperties\":false},\"deep8\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/deep9\"}},\"additionalProperties\":false},\"deep9\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/deep10\"}},\"additionalProperties\":false},\"deep10\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/deep11\"}},\"additionalProperties\":false},\"deep11\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/deep12\"}},\"additionalProperties\":false},\"deep12\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/deep13\"}},\"additionalProperties\":false},\"deep13\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/deep14\"}},\"additionalProperties\":false},\"deep14\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/deep15\"}},\"additionalProperties\":false},\"deep15\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/deep16\"}},\"additionalProperties\":false},\"deep16\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/deep17\"}},\"additionalProperties\":false},\"deep17\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/deep18\"}},\"additionalProperties\":false},\"deep18\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/deep19\"}},\"additionalProperties\":false},\"deep19\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/deep20\"}},\"additionalProperties\":false},\"deep20\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/deep21\"}},\"additionalProperties\":false},\"deep21\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/deep22\"}},\"additionalProperties\":false},\"deep22\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/deep23\"}},\"additionalProperties\":false},\"deep23\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/deep24\"}},\"additionalProperties\":false},\"deep24\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/deep25\"}},\"additionalProperties\":false},\"deep25\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/deep26\"}},\"additionalProperties\":false},\"deep26\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/deep27\"}},\"additionalProperties\":false},\"deep27\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/deep28\"}},\"additionalProperties\":false},\"deep28\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/deep29\"}},\"additionalProperties\":false},\"deep29\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/deep30\"}},\"additionalProperties\":false},\"deep30\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/deep31\"}},\"additionalProperties\":false},\"deep31\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"type\":\"integer\"}},\"additionalProperties\":false},\"steep0\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/steep1\"}},\"additionalProperties\":false},\"steep1\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/steep2\"}},\"additionalProperties\":false},\"steep2\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/steep3\"}},\"additionalProperties\":false},\"steep3\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/steep4\"}},\"additionalProperties\":false},\"steep4\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/steep5\"}},\"additionalProperties\":false},\"steep5\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/steep6\"}},\"additionalProperties\":false},\"steep6\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/steep7\"}},\"additionalProperties\":false},\"steep7\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/steep8\"}},\"additionalProperties\":false},\"steep8\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/steep9\"}},\"additionalProperties\":false},\"steep9\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/steep10\"}},\"additionalProperties\":false},\"steep10\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/steep11\"}},\"additionalProperties\":false},\"steep11\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/steep12\"}},\"additionalProperties\":false},\"steep12\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/steep13\"}},\"additionalProperties\":false},\"steep13\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/steep14\"}},\"additionalProperties\":false},\"steep14\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/steep15\"}},\"additionalProperties\":false},\"steep15\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/steep16\"}},\"additionalProperties\":false},\"steep16\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/steep17\"}},\"additionalProperties\":false},\"steep17\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/steep18\"}},\"additionalProperties\":false},\"steep18\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/steep19\"}},\"additionalProperties\":false},\"steep19\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/steep20\"}},\"additionalProperties\":false},\"steep20\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/steep21\"}},\"additionalProperties\":false},\"steep21\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/steep22\"}},\"additionalProperties\":false},\"steep22\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/steep23\"}},\"additionalProperties\":false},\"steep23\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/steep24\"}},\"additionalProperties\":false},\"steep24\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/steep25\"}},\"additionalProperties\":false},\"steep25\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/steep26\"}},\"additionalProperties\":false},\"steep26\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/steep27\"}},\"additionalProperties\":false},\"steep27\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/steep28\"}},\"additionalProperties\":false},\"steep28\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/steep29\"}},\"additionalProperties\":false},\"steep29\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/steep30\"}},\"additionalProperties\":false},\"steep30\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"$ref\":\"#/$defs/steep31\"}},\"additionalProperties\":false},\"steep31\":{\"type\":\"object\",\"required\":[\"next\"],\"properties\":{\"next\":{\"type\":\"object\",\"required\":[\"last\"],\"properties\":{\"last\":{\"type\":\"integer\"}},\"additionalProperties\":false}},\"additionalProperties\":false},\"wide0\":{\"anyOf\":[{\"$ref\":\"#/$defs/wide1\"}]},\"wide1\":{\"anyOf\":[{\"$ref\":\"#/$defs/wide2\"}]},\"wide2\":{\"anyOf\":[{\"$ref\":\"#/$defs/wide3\"}]},\"wide3\":{\"anyOf\":[{\"$ref\":\"#/$defs/wide4\"}]},\"wide4\":{\"anyOf\":[{\"$ref\":\"#/$defs/wide5\"}]},\"wide5\":{\"anyOf\":[{\"$ref\":\"#/$defs/wide6\"}]},\"wide6\":{\"anyOf\":[{\"$ref\":\"#/$defs/wide7\"}]},\"wide7\":{\"anyOf\":[{\"$ref\":\"#/$defs/wide8\"}]},\"wide8\":{\"anyOf\":[{\"$ref\":\"#/$defs/wide9\"}]},\"wide9\":{\"anyOf\":[{\"$ref\":\"#/$defs/wide10\"}]},\"wide10\":{\"anyOf\":[{\"$ref\":\"#/$defs/wide11\"}]},\"wide11\":{\"anyOf\":[{\"$ref\":\"#/$defs/wide12\"}]},\"wide12\":{\"anyOf\":[{\"$ref\":\"#/$defs/wide13\"}]},\"wide13\":{\"anyOf\":[{\"$ref\":\"#/$defs/wide14\"}]},\"wide14\":{\"anyOf\":[{\"$ref\":\"#/$defs/wide15\"}]},\"wide15\":{\"anyOf\":[{\"$ref\":\"#/$defs/wide16\"}]},\"wide16\":{\"anyOf\":[{\"$ref\":\"#/$defs/wide17\"}]},\"wide17\":{\"anyOf\":[{\"$ref\":\"#/$defs/wide18\"}]},\"wide18\":{\"anyOf\":[{\"$ref\":\"#/$defs/wide19\"}]},\"wide19\":{\"anyOf\":[{\"$ref\":\"#/$defs/wide20\"}]},\"wide20\":{\"anyOf\":[{\"$ref\":\"#/$defs/wide21\"}]},\"wide21\":{\"anyOf\":[{\"$ref\":\"#/$defs/wide22\"}]},\"wide22\":{\"anyOf\":[{\"$ref\":\"#/$defs/wide23\"}]},\"wide23\":{\"anyOf\":[{\"$ref\":\"#/$defs/wide24\"}]},\"wide24\":{\"anyOf\":[{\"$ref\":\"#/$defs/wide25\"}]},\"wide25\":{\"anyOf\":[{\"$ref\":\"#/$defs/wide26\"}]},\"wide26\":{\"anyOf\":[{\"$ref\":\"#/$defs/wide27\"}]},\"wide27\":{\"anyOf\":[{\"$ref\":\"#/$defs/wide28\"}]},\"wide28\":{\"anyOf\":[{\"$ref\":\"#/$defs/wide29\"}]},\"wide29\":{\"anyOf\":[{\"$ref\":\"#/$defs/wide30\"}]},\"wide30\":{\"anyOf\":[{\"$ref\":\"#/$defs/wide31\"}]},\"wide31\":{\"anyOf\":[{\"$ref\":\"#/$defs/wide32\"}]},\"wide32\":{\"const\":\"a\"},\"almost\":{\"$ref\":\"#/$defs/wide1\"},\"wheel0\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/wheel1\"}},\"additionalProperties\":false},\"wheel1\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/wheel2\"}},\"additionalProperties\":false},\"wheel2\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/wheel3\"}},\"additionalProperties\":false},\"wheel3\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/wheel4\"}},\"additionalProperties\":false},\"wheel4\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/wheel5\"}},\"additionalProperties\":false},\"wheel5\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/wheel6\"}},\"additionalProperties\":false},\"wheel6\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/wheel7\"}},\"additionalProperties\":false},\"wheel7\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/wheel8\"}},\"additionalProperties\":false},\"wheel8\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/wheel9\"}},\"additionalProperties\":false},\"wheel9\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/wheel10\"}},\"additionalProperties\":false},\"wheel10\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/wheel11\"}},\"additionalProperties\":false},\"wheel11\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/wheel12\"}},\"additionalProperties\":false},\"wheel12\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/wheel13\"}},\"additionalProperties\":false},\"wheel13\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/wheel14\"}},\"additionalProperties\":false},\"wheel14\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/wheel15\"}},\"additionalProperties\":false},\"wheel15\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/wheel16\"}},\"additionalProperties\":false},\"wheel16\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/wheel17\"}},\"additionalProperties\":false},\"wheel17\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/wheel18\"}},\"additionalProperties\":false},\"wheel18\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/wheel19\"}},\"additionalProperties\":false},\"wheel19\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/wheel20\"}},\"additionalProperties\":false},\"wheel20\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/wheel21\"}},\"additionalProperties\":false},\"wheel21\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/wheel22\"}},\"additionalProperties\":false},\"wheel22\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/wheel23\"}},\"additionalProperties\":false},\"wheel23\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/wheel24\"}},\"additionalProperties\":false},\"wheel24\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/wheel25\"}},\"additionalProperties\":false},\"wheel25\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/wheel26\"}},\"additionalProperties\":false},\"wheel26\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/wheel27\"}},\"additionalProperties\":false},\"wheel27\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/wheel28\"}},\"additionalProperties\":false},\"wheel28\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/wheel29\"}},\"additionalProperties\":false},\"wheel29\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/wheel30\"}},\"additionalProperties\":false},\"wheel30\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/wheel31\"}},\"additionalProperties\":false},\"wheel31\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/wheel0\"}},\"additionalProperties\":false},\"round0\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/round1\"}},\"additionalProperties\":false},\"round1\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/round2\"}},\"additionalProperties\":false},\"round2\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/round3\"}},\"additionalProperties\":false},\"round3\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/round4\"}},\"additionalProperties\":false},\"round4\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/round5\"}},\"additionalProperties\":false},\"round5\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/round6\"}},\"additionalProperties\":false},\"round6\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/round7\"}},\"additionalProperties\":false},\"round7\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/round8\"}},\"additionalProperties\":false},\"round8\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/round9\"}},\"additionalProperties\":false},\"round9\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/round10\"}},\"additionalProperties\":false},\"round10\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/round11\"}},\"additionalProperties\":false},\"round11\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/round12\"}},\"additionalProperties\":false},\"round12\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/round13\"}},\"additionalProperties\":false},\"round13\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/round14\"}},\"additionalProperties\":false},\"round14\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/round15\"}},\"additionalProperties\":false},\"round15\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/round16\"}},\"additionalProperties\":false},\"round16\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/round17\"}},\"additionalProperties\":false},\"round17\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/round18\"}},\"additionalProperties\":false},\"round18\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/round19\"}},\"additionalProperties\":false},\"round19\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/round20\"}},\"additionalProperties\":false},\"round20\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/round21\"}},\"additionalProperties\":false},\"round21\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/round22\"}},\"additionalProperties\":false},\"round22\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/round23\"}},\"additionalProperties\":false},\"round23\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/round24\"}},\"additionalProperties\":false},\"round24\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/round25\"}},\"additionalProperties\":false},\"round25\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/round26\"}},\"additionalProperties\":false},\"round26\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/round27\"}},\"additionalProperties\":false},\"round27\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/round28\"}},\"additionalProperties\":false},\"round28\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/round29\"}},\"additionalProperties\":false},\"round29\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/round30\"}},\"additionalProperties\":false},\"round30\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/round31\"}},\"additionalProperties\":false},\"round31\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/round32\"}},\"additionalProperties\":false},\"round32\":{\"type\":\"object\",\"required\":[],\"properties\":{\"next\":{\"$ref\":\"#/$defs/round0\"}},\"additionalProperties\":false},\"always\":{\"allOf\":[{\"$ref\":\"#/$defs/always\"}]}}}",
+  "catalog": [
+    {
+      "contract": "https://contracts.example.org/checking/desk/1",
+      "operation": "look",
+      "input": {
+        "$ref": "https://schemas.example.org/checking/order/1"
+      },
+      "output": {
+        "$ref": "https://schemas.example.org/checking/any/1"
+      },
+      "errors": {},
+      "interaction": "requestReply",
+      "permissions": [],
+      "cancellation": "cooperative",
+      "effects": "read",
+      "idempotency": "natural"
+    },
+    {
+      "contract": "https://contracts.example.org/checking/desk/1",
+      "operation": "put",
+      "input": {
+        "$ref": "https://schemas.example.org/checking/order/1"
+      },
+      "output": {
+        "$ref": "https://schemas.example.org/checking/any/1"
+      },
+      "errors": {},
+      "interaction": "requestReply",
+      "permissions": [],
+      "cancellation": "cooperative",
+      "effects": "write",
+      "idempotency": "keyed",
+      "businessKey": "/id"
+    },
+    {
+      "contract": "https://contracts.example.org/checking/desk/1",
+      "operation": "free",
+      "input": {
+        "$ref": "https://schemas.example.org/checking/any/1"
+      },
+      "output": {
+        "$ref": "https://schemas.example.org/checking/any/1"
+      },
+      "errors": {},
+      "interaction": "requestReply",
+      "permissions": [],
+      "cancellation": "cooperative",
+      "effects": "read",
+      "idempotency": "natural"
+    }
+  ],
   "bindings": [
     {
       "name": "same reference",
@@ -7161,7 +7212,13 @@
           "value": {
             "fault": "evaluation",
             "step": "end",
-            "code": "INVALID_BINDING_RESULT"
+            "code": "INVALID_BINDING_RESULT",
+            "findings": [
+              {
+                "location": "/steps/end/return/from",
+                "code": "INVALID_BINDING_RESULT"
+              }
+            ]
           }
         }
       ]
@@ -7216,7 +7273,13 @@
           "value": {
             "fault": "evaluation",
             "step": "end",
-            "code": "INVALID_BINDING_RESULT"
+            "code": "INVALID_BINDING_RESULT",
+            "findings": [
+              {
+                "location": "/steps/end/return/from",
+                "code": "INVALID_BINDING_RESULT"
+              }
+            ]
           }
         }
       ]
@@ -7919,6 +7982,1676 @@
       "names": [
         "https://schemas.example.org/checking/round0/1"
       ]
+    }
+  ],
+  "faults": [
+    {
+      "name": "decision that is no boolean",
+      "document": {
+        "schemaVersion": "1.2.0",
+        "id": "https://example.org/workflows/checking/1",
+        "provides": {
+          "contract": "https://contracts.example.org/checking/1",
+          "operation": "pass",
+          "interaction": "requestReply",
+          "permissions": [],
+          "cancellation": "cooperative",
+          "effects": "none",
+          "idempotency": "natural",
+          "input": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "errors": {}
+        },
+        "requires": {},
+        "start": "go",
+        "steps": {
+          "go": {
+            "decide": {
+              "from": "/input/v"
+            },
+            "then": "end",
+            "else": "end"
+          },
+          "end": {
+            "return": {
+              "value": 1
+            }
+          }
+        }
+      },
+      "input": {
+        "v": "yes"
+      },
+      "answers": [],
+      "value": {
+        "fault": "evaluation",
+        "step": "go",
+        "code": "EXPECTED_BOOLEAN",
+        "findings": [
+          {
+            "location": "/steps/go/decide/from",
+            "code": "EXPECTED_BOOLEAN"
+          }
+        ]
+      }
+    },
+    {
+      "name": "route on a number",
+      "document": {
+        "schemaVersion": "1.2.0",
+        "id": "https://example.org/workflows/checking/1",
+        "provides": {
+          "contract": "https://contracts.example.org/checking/1",
+          "operation": "pass",
+          "interaction": "requestReply",
+          "permissions": [],
+          "cancellation": "cooperative",
+          "effects": "none",
+          "idempotency": "natural",
+          "input": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "errors": {}
+        },
+        "requires": {},
+        "start": "go",
+        "steps": {
+          "go": {
+            "route": {
+              "from": "/input/v"
+            },
+            "cases": {
+              "a": "end"
+            },
+            "else": "end"
+          },
+          "end": {
+            "return": {
+              "value": 1
+            }
+          }
+        }
+      },
+      "input": {
+        "v": 1
+      },
+      "answers": [],
+      "value": {
+        "fault": "evaluation",
+        "step": "go",
+        "code": "EXPECTED_STRING",
+        "findings": [
+          {
+            "location": "/steps/go/route/from",
+            "code": "EXPECTED_STRING"
+          }
+        ]
+      }
+    },
+    {
+      "name": "wait key that is empty",
+      "document": {
+        "schemaVersion": "1.2.0",
+        "id": "https://example.org/workflows/checking/1",
+        "provides": {
+          "contract": "https://contracts.example.org/checking/1",
+          "operation": "pass",
+          "interaction": "requestReply",
+          "permissions": [],
+          "cancellation": "cooperative",
+          "effects": "none",
+          "idempotency": "natural",
+          "input": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "errors": {}
+        },
+        "requires": {},
+        "start": "hold",
+        "steps": {
+          "hold": {
+            "wait": {
+              "source": "https://example.org/events",
+              "type": "order.seen",
+              "correlation": {
+                "from": "/input/v"
+              },
+              "reply": {
+                "$ref": "https://schemas.example.org/checking/any/1"
+              },
+              "timeoutMs": 1000
+            },
+            "received": "end",
+            "timeout": "end"
+          },
+          "end": {
+            "return": {
+              "value": 1
+            }
+          }
+        }
+      },
+      "input": {
+        "v": ""
+      },
+      "answers": [],
+      "value": {
+        "fault": "evaluation",
+        "step": "hold",
+        "code": "INVALID_CORRELATION",
+        "findings": [
+          {
+            "location": "/steps/hold/wait/correlation/from",
+            "code": "INVALID_CORRELATION"
+          }
+        ]
+      }
+    },
+    {
+      "name": "wait key that is a number",
+      "document": {
+        "schemaVersion": "1.2.0",
+        "id": "https://example.org/workflows/checking/1",
+        "provides": {
+          "contract": "https://contracts.example.org/checking/1",
+          "operation": "pass",
+          "interaction": "requestReply",
+          "permissions": [],
+          "cancellation": "cooperative",
+          "effects": "none",
+          "idempotency": "natural",
+          "input": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "errors": {}
+        },
+        "requires": {},
+        "start": "hold",
+        "steps": {
+          "hold": {
+            "wait": {
+              "source": "https://example.org/events",
+              "type": "order.seen",
+              "correlation": {
+                "from": "/input/v"
+              },
+              "reply": {
+                "$ref": "https://schemas.example.org/checking/any/1"
+              },
+              "timeoutMs": 1000
+            },
+            "received": "end",
+            "timeout": "end"
+          },
+          "end": {
+            "return": {
+              "value": 1
+            }
+          }
+        }
+      },
+      "input": {
+        "v": 1
+      },
+      "answers": [],
+      "value": {
+        "fault": "evaluation",
+        "step": "hold",
+        "code": "INVALID_CORRELATION",
+        "findings": [
+          {
+            "location": "/steps/hold/wait/correlation/from",
+            "code": "INVALID_CORRELATION"
+          }
+        ]
+      }
+    },
+    {
+      "name": "input of a map that is no list",
+      "document": {
+        "schemaVersion": "1.2.0",
+        "id": "https://example.org/workflows/checking/1",
+        "provides": {
+          "contract": "https://contracts.example.org/checking/1",
+          "operation": "pass",
+          "interaction": "requestReply",
+          "permissions": [],
+          "cancellation": "cooperative",
+          "effects": "read",
+          "idempotency": "natural",
+          "input": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "errors": {}
+        },
+        "requires": {
+          "look": {
+            "contract": "https://contracts.example.org/checking/desk/1",
+            "operation": "look"
+          }
+        },
+        "start": "go",
+        "steps": {
+          "go": {
+            "call": "look",
+            "input": {
+              "from": "/input/v"
+            },
+            "success": "end",
+            "map": {
+              "item": {
+                "$ref": "https://schemas.example.org/checking/order/1"
+              },
+              "join": "collect",
+              "maxConcurrency": 2
+            }
+          },
+          "end": {
+            "return": {
+              "value": 1
+            }
+          }
+        }
+      },
+      "input": {
+        "v": "text"
+      },
+      "answers": [],
+      "value": {
+        "fault": "evaluation",
+        "step": "go",
+        "code": "EXPECTED_ARRAY",
+        "findings": [
+          {
+            "location": "/steps/go/input/from",
+            "code": "EXPECTED_ARRAY"
+          }
+        ]
+      }
+    },
+    {
+      "name": "input of an aggregate that is no list",
+      "document": {
+        "schemaVersion": "1.2.0",
+        "id": "https://example.org/workflows/checking/1",
+        "provides": {
+          "contract": "https://contracts.example.org/checking/1",
+          "operation": "pass",
+          "interaction": "requestReply",
+          "permissions": [],
+          "cancellation": "cooperative",
+          "effects": "none",
+          "idempotency": "natural",
+          "input": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "errors": {}
+        },
+        "requires": {},
+        "start": "sum",
+        "steps": {
+          "sum": {
+            "input": {
+              "from": "/input/v"
+            },
+            "aggregate": {
+              "state": {
+                "$ref": "https://schemas.example.org/checking/text/1"
+              },
+              "seed": {
+                "value": "a"
+              },
+              "combine": {
+                "from": "/item"
+              }
+            },
+            "success": "end"
+          },
+          "end": {
+            "return": {
+              "value": 1
+            }
+          }
+        }
+      },
+      "input": {
+        "v": "text"
+      },
+      "answers": [],
+      "value": {
+        "fault": "evaluation",
+        "step": "sum",
+        "code": "EXPECTED_LIST",
+        "findings": [
+          {
+            "location": "/steps/sum/input/from",
+            "code": "EXPECTED_LIST"
+          }
+        ]
+      }
+    },
+    {
+      "name": "input of flattenOne that is no list of lists",
+      "document": {
+        "schemaVersion": "1.2.0",
+        "id": "https://example.org/workflows/checking/1",
+        "provides": {
+          "contract": "https://contracts.example.org/checking/1",
+          "operation": "pass",
+          "interaction": "requestReply",
+          "permissions": [],
+          "cancellation": "cooperative",
+          "effects": "none",
+          "idempotency": "natural",
+          "input": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "errors": {}
+        },
+        "requires": {},
+        "start": "sum",
+        "steps": {
+          "sum": {
+            "input": {
+              "from": "/input/v"
+            },
+            "aggregate": "flattenOne",
+            "success": "end"
+          },
+          "end": {
+            "return": {
+              "value": 1
+            }
+          }
+        }
+      },
+      "input": {
+        "v": [
+          [
+            1
+          ],
+          2
+        ]
+      },
+      "answers": [],
+      "value": {
+        "fault": "evaluation",
+        "step": "sum",
+        "code": "EXPECTED_LISTS",
+        "findings": [
+          {
+            "location": "/steps/sum/input/from",
+            "code": "EXPECTED_LISTS"
+          }
+        ]
+      }
+    },
+    {
+      "name": "seed that the state refuses",
+      "document": {
+        "schemaVersion": "1.2.0",
+        "id": "https://example.org/workflows/checking/1",
+        "provides": {
+          "contract": "https://contracts.example.org/checking/1",
+          "operation": "pass",
+          "interaction": "requestReply",
+          "permissions": [],
+          "cancellation": "cooperative",
+          "effects": "none",
+          "idempotency": "natural",
+          "input": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "errors": {}
+        },
+        "requires": {},
+        "start": "sum",
+        "steps": {
+          "sum": {
+            "input": {
+              "from": "/input/v"
+            },
+            "aggregate": {
+              "state": {
+                "$ref": "https://schemas.example.org/checking/text/1"
+              },
+              "seed": {
+                "from": "/input/seed"
+              },
+              "combine": {
+                "from": "/item"
+              }
+            },
+            "success": "end"
+          },
+          "end": {
+            "return": {
+              "value": 1
+            }
+          }
+        }
+      },
+      "input": {
+        "v": [
+          "a"
+        ],
+        "seed": 1
+      },
+      "answers": [],
+      "value": {
+        "fault": "evaluation",
+        "step": "sum",
+        "code": "INVALID_STATE",
+        "findings": [
+          {
+            "location": "/steps/sum/aggregate/seed/from",
+            "code": "INVALID_STATE"
+          }
+        ]
+      }
+    },
+    {
+      "name": "combined state that the state refuses",
+      "document": {
+        "schemaVersion": "1.2.0",
+        "id": "https://example.org/workflows/checking/1",
+        "provides": {
+          "contract": "https://contracts.example.org/checking/1",
+          "operation": "pass",
+          "interaction": "requestReply",
+          "permissions": [],
+          "cancellation": "cooperative",
+          "effects": "none",
+          "idempotency": "natural",
+          "input": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "errors": {}
+        },
+        "requires": {},
+        "start": "sum",
+        "steps": {
+          "sum": {
+            "input": {
+              "from": "/input/v"
+            },
+            "aggregate": {
+              "state": {
+                "$ref": "https://schemas.example.org/checking/text/1"
+              },
+              "seed": {
+                "value": "a"
+              },
+              "combine": {
+                "from": "/item"
+              }
+            },
+            "success": "end"
+          },
+          "end": {
+            "return": {
+              "value": 1
+            }
+          }
+        }
+      },
+      "input": {
+        "v": [
+          "b",
+          2,
+          3
+        ]
+      },
+      "answers": [],
+      "value": {
+        "fault": "evaluation",
+        "step": "sum",
+        "code": "INVALID_STATE",
+        "findings": [
+          {
+            "location": "/steps/sum/aggregate/combine/from",
+            "code": "INVALID_STATE"
+          }
+        ]
+      }
+    },
+    {
+      "name": "input of a call that its schema refuses",
+      "document": {
+        "schemaVersion": "1.2.0",
+        "id": "https://example.org/workflows/checking/1",
+        "provides": {
+          "contract": "https://contracts.example.org/checking/1",
+          "operation": "pass",
+          "interaction": "requestReply",
+          "permissions": [],
+          "cancellation": "cooperative",
+          "effects": "read",
+          "idempotency": "natural",
+          "input": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "errors": {}
+        },
+        "requires": {
+          "look": {
+            "contract": "https://contracts.example.org/checking/desk/1",
+            "operation": "look"
+          }
+        },
+        "start": "go",
+        "steps": {
+          "go": {
+            "call": "look",
+            "input": {
+              "from": "/input/v"
+            },
+            "success": "end"
+          },
+          "end": {
+            "return": {
+              "value": 1
+            }
+          }
+        }
+      },
+      "input": {
+        "v": {}
+      },
+      "answers": [],
+      "value": {
+        "fault": "evaluation",
+        "step": "go",
+        "code": "INVALID_BINDING_RESULT",
+        "findings": [
+          {
+            "location": "/steps/go/input/from",
+            "code": "INVALID_BINDING_RESULT"
+          }
+        ]
+      }
+    },
+    {
+      "name": "input of a call that is built and refused",
+      "document": {
+        "schemaVersion": "1.2.0",
+        "id": "https://example.org/workflows/checking/1",
+        "provides": {
+          "contract": "https://contracts.example.org/checking/1",
+          "operation": "pass",
+          "interaction": "requestReply",
+          "permissions": [],
+          "cancellation": "cooperative",
+          "effects": "read",
+          "idempotency": "natural",
+          "input": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "errors": {}
+        },
+        "requires": {
+          "look": {
+            "contract": "https://contracts.example.org/checking/desk/1",
+            "operation": "look"
+          }
+        },
+        "start": "go",
+        "steps": {
+          "go": {
+            "call": "look",
+            "input": {
+              "object": {
+                "id": {
+                  "from": "/input/v"
+                }
+              }
+            },
+            "success": "end"
+          },
+          "end": {
+            "return": {
+              "value": 1
+            }
+          }
+        }
+      },
+      "input": {
+        "v": 1
+      },
+      "answers": [],
+      "value": {
+        "fault": "evaluation",
+        "step": "go",
+        "code": "INVALID_BINDING_RESULT",
+        "findings": [
+          {
+            "location": "/steps/go/input/object",
+            "code": "INVALID_BINDING_RESULT"
+          }
+        ]
+      }
+    },
+    {
+      "name": "result that the output refuses",
+      "document": {
+        "schemaVersion": "1.2.0",
+        "id": "https://example.org/workflows/checking/1",
+        "provides": {
+          "contract": "https://contracts.example.org/checking/1",
+          "operation": "pass",
+          "interaction": "requestReply",
+          "permissions": [],
+          "cancellation": "cooperative",
+          "effects": "none",
+          "idempotency": "natural",
+          "input": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/checking/order/1"
+          },
+          "errors": {}
+        },
+        "requires": {},
+        "start": "end",
+        "steps": {
+          "end": {
+            "return": {
+              "from": "/input/v"
+            }
+          }
+        }
+      },
+      "input": {
+        "v": {}
+      },
+      "answers": [],
+      "value": {
+        "fault": "evaluation",
+        "step": "end",
+        "code": "INVALID_BINDING_RESULT",
+        "findings": [
+          {
+            "location": "/steps/end/return/from",
+            "code": "INVALID_BINDING_RESULT"
+          }
+        ]
+      }
+    },
+    {
+      "name": "business key that is empty",
+      "document": {
+        "schemaVersion": "1.2.0",
+        "id": "https://example.org/workflows/checking/1",
+        "provides": {
+          "contract": "https://contracts.example.org/checking/1",
+          "operation": "pass",
+          "interaction": "requestReply",
+          "permissions": [],
+          "cancellation": "cooperative",
+          "effects": "write",
+          "idempotency": "keyed",
+          "input": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "errors": {}
+        },
+        "requires": {
+          "put": {
+            "contract": "https://contracts.example.org/checking/desk/1",
+            "operation": "put"
+          }
+        },
+        "start": "go",
+        "steps": {
+          "go": {
+            "call": "put",
+            "input": {
+              "from": "/input/v"
+            },
+            "success": "end"
+          },
+          "end": {
+            "return": {
+              "value": 1
+            }
+          }
+        }
+      },
+      "input": {
+        "v": {
+          "id": ""
+        }
+      },
+      "answers": [],
+      "value": {
+        "fault": "evaluation",
+        "step": "go",
+        "code": "INVALID_BUSINESS_KEY",
+        "findings": [
+          {
+            "location": "/steps/go/input/from",
+            "code": "INVALID_BUSINESS_KEY"
+          }
+        ]
+      }
+    },
+    {
+      "name": "business key of an item that is empty",
+      "document": {
+        "schemaVersion": "1.2.0",
+        "id": "https://example.org/workflows/checking/1",
+        "provides": {
+          "contract": "https://contracts.example.org/checking/1",
+          "operation": "pass",
+          "interaction": "requestReply",
+          "permissions": [],
+          "cancellation": "cooperative",
+          "effects": "write",
+          "idempotency": "keyed",
+          "input": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "errors": {}
+        },
+        "requires": {
+          "put": {
+            "contract": "https://contracts.example.org/checking/desk/1",
+            "operation": "put"
+          }
+        },
+        "start": "go",
+        "steps": {
+          "go": {
+            "call": "put",
+            "input": {
+              "from": "/input/v"
+            },
+            "success": "end",
+            "map": {
+              "item": {
+                "$ref": "https://schemas.example.org/checking/order/1"
+              },
+              "join": "collect",
+              "maxConcurrency": 2
+            }
+          },
+          "end": {
+            "return": {
+              "value": 1
+            }
+          }
+        }
+      },
+      "input": {
+        "v": [
+          {
+            "id": "a"
+          },
+          {
+            "id": ""
+          },
+          {
+            "id": ""
+          }
+        ]
+      },
+      "answers": [],
+      "value": {
+        "fault": "evaluation",
+        "step": "go",
+        "code": "INVALID_BUSINESS_KEY",
+        "findings": [
+          {
+            "location": "/steps/go/input/from",
+            "code": "INVALID_BUSINESS_KEY"
+          }
+        ]
+      }
+    },
+    {
+      "name": "loop condition that is no boolean",
+      "document": {
+        "schemaVersion": "1.2.0",
+        "id": "https://example.org/workflows/checking/1",
+        "provides": {
+          "contract": "https://contracts.example.org/checking/1",
+          "operation": "pass",
+          "interaction": "requestReply",
+          "permissions": [],
+          "cancellation": "cooperative",
+          "effects": "read",
+          "idempotency": "natural",
+          "input": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "errors": {}
+        },
+        "requires": {
+          "free": {
+            "contract": "https://contracts.example.org/checking/desk/1",
+            "operation": "free"
+          }
+        },
+        "start": "go",
+        "steps": {
+          "go": {
+            "call": "free",
+            "input": {
+              "from": "/input/v"
+            },
+            "success": "end",
+            "loop": {
+              "done": {
+                "from": "/state/done"
+              },
+              "maxIterations": 2
+            },
+            "exhausted": "end"
+          },
+          "end": {
+            "return": {
+              "value": 1
+            }
+          }
+        }
+      },
+      "input": {
+        "v": {
+          "done": "no"
+        }
+      },
+      "answers": [],
+      "value": {
+        "fault": "evaluation",
+        "step": "go",
+        "code": "EXPECTED_BOOLEAN",
+        "findings": [
+          {
+            "location": "/steps/go/loop/done/from",
+            "code": "EXPECTED_BOOLEAN"
+          }
+        ]
+      }
+    },
+    {
+      "name": "result of a loop that does not fit as the next input",
+      "document": {
+        "schemaVersion": "1.2.0",
+        "id": "https://example.org/workflows/checking/1",
+        "provides": {
+          "contract": "https://contracts.example.org/checking/1",
+          "operation": "pass",
+          "interaction": "requestReply",
+          "permissions": [],
+          "cancellation": "cooperative",
+          "effects": "read",
+          "idempotency": "natural",
+          "input": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "errors": {}
+        },
+        "requires": {
+          "look": {
+            "contract": "https://contracts.example.org/checking/desk/1",
+            "operation": "look"
+          }
+        },
+        "start": "go",
+        "steps": {
+          "go": {
+            "call": "look",
+            "input": {
+              "from": "/input/v"
+            },
+            "success": "end",
+            "loop": {
+              "done": {
+                "value": false
+              },
+              "maxIterations": 2
+            },
+            "exhausted": "end"
+          },
+          "end": {
+            "return": {
+              "value": 1
+            }
+          }
+        }
+      },
+      "input": {
+        "v": {
+          "id": "a"
+        }
+      },
+      "answers": [
+        {}
+      ],
+      "value": {
+        "fault": "evaluation",
+        "step": "go",
+        "code": "INVALID_BINDING_RESULT",
+        "findings": [
+          {
+            "location": "/steps/go/loop",
+            "code": "INVALID_BINDING_RESULT"
+          }
+        ]
+      }
+    },
+    {
+      "name": "key of a refused value",
+      "document": {
+        "schemaVersion": "1.2.0",
+        "id": "https://example.org/workflows/checking/1",
+        "provides": {
+          "contract": "https://contracts.example.org/checking/1",
+          "operation": "pass",
+          "interaction": "requestReply",
+          "permissions": [],
+          "cancellation": "cooperative",
+          "effects": "write",
+          "idempotency": "keyed",
+          "input": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "errors": {}
+        },
+        "requires": {
+          "put": {
+            "contract": "https://contracts.example.org/checking/desk/1",
+            "operation": "put"
+          }
+        },
+        "start": "go",
+        "steps": {
+          "go": {
+            "call": "put",
+            "input": {
+              "from": "/input/v"
+            },
+            "success": "end"
+          },
+          "end": {
+            "return": {
+              "value": 1
+            }
+          }
+        }
+      },
+      "input": {
+        "v": {
+          "id": 7
+        }
+      },
+      "answers": [],
+      "value": {
+        "fault": "evaluation",
+        "step": "go",
+        "code": "INVALID_BINDING_RESULT",
+        "findings": [
+          {
+            "location": "/steps/go/input/from",
+            "code": "INVALID_BINDING_RESULT"
+          }
+        ]
+      }
+    },
+    {
+      "name": "two refused items of a map",
+      "document": {
+        "schemaVersion": "1.2.0",
+        "id": "https://example.org/workflows/checking/1",
+        "provides": {
+          "contract": "https://contracts.example.org/checking/1",
+          "operation": "pass",
+          "interaction": "requestReply",
+          "permissions": [],
+          "cancellation": "cooperative",
+          "effects": "read",
+          "idempotency": "natural",
+          "input": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "errors": {}
+        },
+        "requires": {
+          "look": {
+            "contract": "https://contracts.example.org/checking/desk/1",
+            "operation": "look"
+          }
+        },
+        "start": "go",
+        "steps": {
+          "go": {
+            "call": "look",
+            "input": {
+              "from": "/input/v"
+            },
+            "success": "end",
+            "map": {
+              "item": {
+                "$ref": "https://schemas.example.org/checking/order/1"
+              },
+              "join": "collect",
+              "maxConcurrency": 2
+            }
+          },
+          "end": {
+            "return": {
+              "value": 1
+            }
+          }
+        }
+      },
+      "input": {
+        "v": [
+          {},
+          {}
+        ]
+      },
+      "answers": [],
+      "value": {
+        "fault": "evaluation",
+        "step": "go",
+        "code": "INVALID_BINDING_RESULT",
+        "findings": [
+          {
+            "location": "/steps/go/input/from",
+            "code": "INVALID_BINDING_RESULT"
+          }
+        ]
+      }
+    },
+    {
+      "name": "map with a refused entry and an entry with an absent value",
+      "document": {
+        "schemaVersion": "1.2.0",
+        "id": "https://example.org/workflows/checking/1",
+        "provides": {
+          "contract": "https://contracts.example.org/checking/1",
+          "operation": "pass",
+          "interaction": "requestReply",
+          "permissions": [],
+          "cancellation": "cooperative",
+          "effects": "read",
+          "idempotency": "natural",
+          "input": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "errors": {}
+        },
+        "requires": {
+          "look": {
+            "contract": "https://contracts.example.org/checking/desk/1",
+            "operation": "look"
+          }
+        },
+        "start": "go",
+        "steps": {
+          "go": {
+            "call": "look",
+            "input": {
+              "array": [
+                {
+                  "from": "/input/o"
+                },
+                {
+                  "object": {
+                    "id": {
+                      "from": "/input/absent"
+                    }
+                  }
+                }
+              ]
+            },
+            "success": "end",
+            "map": {
+              "item": {
+                "$ref": "https://schemas.example.org/checking/order/1"
+              },
+              "join": "collect",
+              "maxConcurrency": 2
+            }
+          },
+          "end": {
+            "return": {
+              "value": 1
+            }
+          }
+        }
+      },
+      "input": {
+        "o": {}
+      },
+      "answers": [],
+      "value": {
+        "fault": "evaluation",
+        "step": "go",
+        "code": "MISSING_VALUE",
+        "findings": [
+          {
+            "location": "/steps/go/input/array/1/object/id/from",
+            "code": "MISSING_VALUE"
+          }
+        ]
+      }
+    },
+    {
+      "name": "refused value in the first member and absent value in the second",
+      "document": {
+        "schemaVersion": "1.2.0",
+        "id": "https://example.org/workflows/checking/1",
+        "provides": {
+          "contract": "https://contracts.example.org/checking/1",
+          "operation": "pass",
+          "interaction": "requestReply",
+          "permissions": [],
+          "cancellation": "cooperative",
+          "effects": "read",
+          "idempotency": "natural",
+          "input": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "errors": {}
+        },
+        "requires": {
+          "look": {
+            "contract": "https://contracts.example.org/checking/desk/1",
+            "operation": "look"
+          }
+        },
+        "start": "both",
+        "steps": {
+          "both": {
+            "parallel": {
+              "left": {
+                "call": "look",
+                "input": {
+                  "from": "/input/o"
+                }
+              },
+              "right": {
+                "call": "look",
+                "input": {
+                  "object": {
+                    "id": {
+                      "from": "/input/absent"
+                    }
+                  }
+                }
+              }
+            },
+            "join": "requireAll",
+            "maxConcurrency": 2,
+            "success": "end"
+          },
+          "end": {
+            "return": {
+              "value": 1
+            }
+          }
+        }
+      },
+      "input": {
+        "o": {}
+      },
+      "answers": [],
+      "value": {
+        "fault": "evaluation",
+        "step": "both",
+        "code": "WRONG_FIELDS",
+        "findings": [
+          {
+            "location": "/steps/both/parallel/left/input/from",
+            "code": "INVALID_BINDING_RESULT"
+          },
+          {
+            "location": "/steps/both/parallel/right/input/object/id/from",
+            "code": "MISSING_VALUE"
+          }
+        ]
+      }
+    },
+    {
+      "name": "absent value in the first member and refused value in the second",
+      "document": {
+        "schemaVersion": "1.2.0",
+        "id": "https://example.org/workflows/checking/1",
+        "provides": {
+          "contract": "https://contracts.example.org/checking/1",
+          "operation": "pass",
+          "interaction": "requestReply",
+          "permissions": [],
+          "cancellation": "cooperative",
+          "effects": "read",
+          "idempotency": "natural",
+          "input": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "errors": {}
+        },
+        "requires": {
+          "look": {
+            "contract": "https://contracts.example.org/checking/desk/1",
+            "operation": "look"
+          }
+        },
+        "start": "both",
+        "steps": {
+          "both": {
+            "parallel": {
+              "left": {
+                "call": "look",
+                "input": {
+                  "object": {
+                    "id": {
+                      "from": "/input/absent"
+                    }
+                  }
+                }
+              },
+              "right": {
+                "call": "look",
+                "input": {
+                  "from": "/input/o"
+                }
+              }
+            },
+            "join": "requireAll",
+            "maxConcurrency": 2,
+            "success": "end"
+          },
+          "end": {
+            "return": {
+              "value": 1
+            }
+          }
+        }
+      },
+      "input": {
+        "o": {}
+      },
+      "answers": [],
+      "value": {
+        "fault": "evaluation",
+        "step": "both",
+        "code": "WRONG_FIELDS",
+        "findings": [
+          {
+            "location": "/steps/both/parallel/left/input/object/id/from",
+            "code": "MISSING_VALUE"
+          },
+          {
+            "location": "/steps/both/parallel/right/input/from",
+            "code": "INVALID_BINDING_RESULT"
+          }
+        ]
+      }
+    },
+    {
+      "name": "input of an aggregate that is no list and seed that the state refuses",
+      "document": {
+        "schemaVersion": "1.2.0",
+        "id": "https://example.org/workflows/checking/1",
+        "provides": {
+          "contract": "https://contracts.example.org/checking/1",
+          "operation": "pass",
+          "interaction": "requestReply",
+          "permissions": [],
+          "cancellation": "cooperative",
+          "effects": "none",
+          "idempotency": "natural",
+          "input": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "errors": {}
+        },
+        "requires": {},
+        "start": "sum",
+        "steps": {
+          "sum": {
+            "input": {
+              "from": "/input/v"
+            },
+            "aggregate": {
+              "state": {
+                "$ref": "https://schemas.example.org/checking/text/1"
+              },
+              "seed": {
+                "from": "/input/seed"
+              },
+              "combine": {
+                "from": "/item"
+              }
+            },
+            "success": "end"
+          },
+          "end": {
+            "return": {
+              "value": 1
+            }
+          }
+        }
+      },
+      "input": {
+        "v": "text",
+        "seed": 1
+      },
+      "answers": [],
+      "value": {
+        "fault": "evaluation",
+        "step": "sum",
+        "code": "WRONG_FIELDS",
+        "findings": [
+          {
+            "location": "/steps/sum/aggregate/seed/from",
+            "code": "INVALID_STATE"
+          },
+          {
+            "location": "/steps/sum/input/from",
+            "code": "EXPECTED_LIST"
+          }
+        ]
+      }
+    },
+    {
+      "name": "input of an aggregate that is no list and seed that is absent",
+      "document": {
+        "schemaVersion": "1.2.0",
+        "id": "https://example.org/workflows/checking/1",
+        "provides": {
+          "contract": "https://contracts.example.org/checking/1",
+          "operation": "pass",
+          "interaction": "requestReply",
+          "permissions": [],
+          "cancellation": "cooperative",
+          "effects": "none",
+          "idempotency": "natural",
+          "input": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "errors": {}
+        },
+        "requires": {},
+        "start": "sum",
+        "steps": {
+          "sum": {
+            "input": {
+              "from": "/input/v"
+            },
+            "aggregate": {
+              "state": {
+                "$ref": "https://schemas.example.org/checking/text/1"
+              },
+              "seed": {
+                "from": "/input/seed"
+              },
+              "combine": {
+                "from": "/item"
+              }
+            },
+            "success": "end"
+          },
+          "end": {
+            "return": {
+              "value": 1
+            }
+          }
+        }
+      },
+      "input": {
+        "v": "text"
+      },
+      "answers": [],
+      "value": {
+        "fault": "evaluation",
+        "step": "sum",
+        "code": "WRONG_FIELDS",
+        "findings": [
+          {
+            "location": "/steps/sum/aggregate/seed/from",
+            "code": "MISSING_VALUE"
+          },
+          {
+            "location": "/steps/sum/input/from",
+            "code": "EXPECTED_LIST"
+          }
+        ]
+      }
+    },
+    {
+      "name": "refused value and empty key in members written against the order",
+      "document": {
+        "schemaVersion": "1.2.0",
+        "id": "https://example.org/workflows/checking/1",
+        "provides": {
+          "contract": "https://contracts.example.org/checking/1",
+          "operation": "pass",
+          "interaction": "requestReply",
+          "permissions": [],
+          "cancellation": "cooperative",
+          "effects": "write",
+          "idempotency": "keyed",
+          "input": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "errors": {}
+        },
+        "requires": {
+          "look": {
+            "contract": "https://contracts.example.org/checking/desk/1",
+            "operation": "look"
+          },
+          "put": {
+            "contract": "https://contracts.example.org/checking/desk/1",
+            "operation": "put"
+          }
+        },
+        "start": "both",
+        "steps": {
+          "both": {
+            "parallel": {
+              "z": {
+                "call": "look",
+                "input": {
+                  "from": "/input/o"
+                }
+              },
+              "a": {
+                "call": "put",
+                "input": {
+                  "from": "/input/k"
+                }
+              }
+            },
+            "join": "requireAll",
+            "maxConcurrency": 2,
+            "success": "end"
+          },
+          "end": {
+            "return": {
+              "value": 1
+            }
+          }
+        }
+      },
+      "input": {
+        "o": {},
+        "k": {
+          "id": ""
+        }
+      },
+      "answers": [],
+      "value": {
+        "fault": "evaluation",
+        "step": "both",
+        "code": "WRONG_FIELDS",
+        "findings": [
+          {
+            "location": "/steps/both/parallel/a/input/from",
+            "code": "INVALID_BUSINESS_KEY"
+          },
+          {
+            "location": "/steps/both/parallel/z/input/from",
+            "code": "INVALID_BINDING_RESULT"
+          }
+        ]
+      }
+    },
+    {
+      "name": "empty key and refused value in members written against the order",
+      "document": {
+        "schemaVersion": "1.2.0",
+        "id": "https://example.org/workflows/checking/1",
+        "provides": {
+          "contract": "https://contracts.example.org/checking/1",
+          "operation": "pass",
+          "interaction": "requestReply",
+          "permissions": [],
+          "cancellation": "cooperative",
+          "effects": "write",
+          "idempotency": "keyed",
+          "input": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "errors": {}
+        },
+        "requires": {
+          "look": {
+            "contract": "https://contracts.example.org/checking/desk/1",
+            "operation": "look"
+          },
+          "put": {
+            "contract": "https://contracts.example.org/checking/desk/1",
+            "operation": "put"
+          }
+        },
+        "start": "both",
+        "steps": {
+          "both": {
+            "parallel": {
+              "z": {
+                "call": "put",
+                "input": {
+                  "from": "/input/k"
+                }
+              },
+              "a": {
+                "call": "look",
+                "input": {
+                  "from": "/input/o"
+                }
+              }
+            },
+            "join": "requireAll",
+            "maxConcurrency": 2,
+            "success": "end"
+          },
+          "end": {
+            "return": {
+              "value": 1
+            }
+          }
+        }
+      },
+      "input": {
+        "o": {},
+        "k": {
+          "id": ""
+        }
+      },
+      "answers": [],
+      "value": {
+        "fault": "evaluation",
+        "step": "both",
+        "code": "WRONG_FIELDS",
+        "findings": [
+          {
+            "location": "/steps/both/parallel/a/input/from",
+            "code": "INVALID_BINDING_RESULT"
+          },
+          {
+            "location": "/steps/both/parallel/z/input/from",
+            "code": "INVALID_BUSINESS_KEY"
+          }
+        ]
+      }
     }
   ],
   "scopes": [

@@ -363,6 +363,73 @@ const used = {
   'circle of 66 schemas': [payload('round0'), payload('round0')]
 }
 
+// Operations over this lock, for runs that end before anything is sent.
+const desk = 'https://contracts.example.org/checking/desk/1'
+const offered = (operation, fields) => ({ contract: desk, operation, input: order, output: payload('any'), errors: {},
+  interaction: 'requestReply', permissions: [], cancellation: 'cooperative', effects: 'read', idempotency: 'natural', ...fields })
+export const catalog = [offered('look'), offered('put', { effects: 'write', idempotency: 'keyed', businessKey: '/id' }),
+  offered('free', { input: payload('any') })]
+// A workflow over anything, with the slots that its steps call.
+function calling(steps, output = payload('any')) {
+  const doc = through(payload('any'), output, steps)
+  const text = JSON.stringify(steps)
+  const slots = catalog.map(({ operation }) => operation).filter(name => text.includes('"call":"' + name + '"'))
+  const writes = slots.includes('put')
+  return { ...doc, provides: { ...doc.provides, effects: writes ? 'write' : slots.length ? 'read' : 'none', ...(writes && { idempotency: 'keyed' }) },
+    requires: Object.fromEntries(slots.map(name => [name, { contract: desk, operation: name }])) }
+}
+const v = from('/input/v')
+const end = { return: literal(1) }
+const one = (call, input, more) => ({ go: { call, input, success: 'end', ...more }, end })
+const each = (call, input) => one(call, input, { map: { item: call === 'free' ? payload('any') : order, join: 'collect', maxConcurrency: 2 } })
+const both = members => ({ both: { parallel: members, join: 'requireAll', maxConcurrency: 2, success: 'end' }, end })
+const sum = (input, seed, combine = from('/item'), state = payload('text')) =>
+  ({ sum: { input, aggregate: { state, seed, combine }, success: 'end' }, end })
+const wait = correlation => ({ hold: { wait: { source: 'https://example.org/events', type: 'order.seen', correlation,
+  reply: payload('any'), timeoutMs: 1000 }, received: 'end', timeout: 'end' }, end })
+const built = fields => ({ object: Object.fromEntries(Object.entries(fields).map(([key, pointer]) => [key, from(pointer)])) })
+// Each run ends with an evaluation fault at its first step, or after the
+// answers listed. `found` is what the fault names, in its order.
+const faulty = {
+  // One problem keeps its own code.
+  'decision that is no boolean': [{ go: { decide: v, then: 'end', else: 'end' }, end }, { v: 'yes' }],
+  'route on a number': [{ go: { route: v, cases: { a: 'end' }, else: 'end' }, end }, { v: 1 }],
+  'wait key that is empty': [wait(v), { v: '' }],
+  'wait key that is a number': [wait(v), { v: 1 }],
+  'input of a map that is no list': [each('look', v), { v: 'text' }],
+  'input of an aggregate that is no list': [sum(v, literal('a')), { v: 'text' }],
+  'input of flattenOne that is no list of lists': [{ sum: { input: v, aggregate: 'flattenOne', success: 'end' }, end }, { v: [[1], 2] }],
+  'seed that the state refuses': [sum(v, from('/input/seed')), { v: ['a'], seed: 1 }],
+  'combined state that the state refuses': [sum(v, literal('a')), { v: ['b', 2, 3] }],
+  'input of a call that its schema refuses': [one('look', v), { v: {} }],
+  'input of a call that is built and refused': [one('look', built({ id: '/input/v' })), { v: 1 }],
+  'result that the output refuses': [{ end: { return: v } }, { v: {} }, [], order],
+  'business key that is empty': [one('put', v), { v: { id: '' } }],
+  'business key of an item that is empty': [each('put', v), { v: [{ id: 'a' }, { id: '' }, { id: '' }] }],
+  'loop condition that is no boolean': [one('free', v, { loop: { done: from('/state/done'), maxIterations: 2 }, exhausted: 'end' }),
+    { v: { done: 'no' } }],
+  'result of a loop that does not fit as the next input': [
+    one('look', v, { loop: { done: literal(false), maxIterations: 2 }, exhausted: 'end' }), { v: { id: 'a' } }, [{}]],
+  // A value has one finding: the first check that fails. The key of a value
+  // that its schema refuses is not read, and a list for a map is one value.
+  'key of a refused value': [one('put', v), { v: { id: 7 } }],
+  'two refused items of a map': [each('look', v), { v: [{}, {}] }],
+  'map with a refused entry and an entry with an absent value': [
+    each('look', { array: [from('/input/o'), built({ id: '/input/absent' })] }), { o: {} }],
+  // Several problems are listed together, whatever their codes.
+  'refused value in the first member and absent value in the second': [
+    both({ left: { call: 'look', input: from('/input/o') }, right: { call: 'look', input: built({ id: '/input/absent' }) } }), { o: {} }],
+  'absent value in the first member and refused value in the second': [
+    both({ left: { call: 'look', input: built({ id: '/input/absent' }) }, right: { call: 'look', input: from('/input/o') } }), { o: {} }],
+  'input of an aggregate that is no list and seed that the state refuses': [sum(v, from('/input/seed')), { v: 'text', seed: 1 }],
+  'input of an aggregate that is no list and seed that is absent': [sum(v, from('/input/seed')), { v: 'text' }],
+  // The members are written z, a. The list is in canonical order.
+  'refused value and empty key in members written against the order': [
+    both({ z: { call: 'look', input: from('/input/o') }, a: { call: 'put', input: from('/input/k') } }), { o: {}, k: { id: '' } }],
+  'empty key and refused value in members written against the order': [
+    both({ z: { call: 'put', input: from('/input/k') }, a: { call: 'look', input: from('/input/o') } }), { o: {}, k: { id: '' } }]
+}
+
 export function vectors() {
   const sources = new Map([[id, Buffer.from(resource)]])
   // Each case is asked on a checker of its own, so none can lean on another.
@@ -396,8 +463,17 @@ export function vectors() {
     }
     throw Error(name + ' was accepted')
   }))
+  const faults = Object.entries(faulty).map(([name, [steps, input, answers = [], output]]) => {
+    const doc = calling(steps, output)
+    const { bundle } = compile(JSON.stringify(doc), { catalog, catalogIntegrity: catalogDigest(catalog), lock, sources })
+    const run = fixture(input, bundle, digest('checking deployment'), { sources, record: true })
+    for (const answer of answers) run.settle(run.claim(), answer)
+    const { status, value } = run.read()
+    if (status !== 'terminated' || value.fault !== 'evaluation') throw Error(name + ': ' + status)
+    return { name, document: doc, input, answers, value }
+  })
   const locked = deps()
-  return { lock, resource, bindings, rejections, schemas,
+  return { lock, resource, catalog, bindings, rejections, schemas, faults,
     scopes: scopes.map(([name, step]) => {
       const { plan } = compilePlan(JSON.stringify(document(documents[name])), locked)
       return { plan: name, step, schema: stepTypes(plan, planGraph(plan)).get(step) }

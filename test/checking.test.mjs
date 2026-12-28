@@ -4,12 +4,12 @@ import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { exampleReports, inspect, render, renderRejection } from '../tools/check.mjs'
 import { checker } from '../tools/compatibility.mjs'
-import { catalogDigest, compile, compilePlan } from '../tools/plan.mjs'
+import { catalogDigest, compile, compilePlan, digest } from '../tools/plan.mjs'
 import { endings, renderEndings } from '../tools/endings.mjs'
 import { lint } from '../tools/lint.mjs'
 import { planExample } from '../tools/plan-example.mjs'
 import { readWorkflow } from '../tools/workflow.mjs'
-import { source as advanced } from '../tools/advanced-example.mjs'
+import { fixture, source as advanced } from '../tools/advanced-example.mjs'
 import { vectors as checking } from '../tools/checking-example.mjs'
 import { deps, document, documents, source } from '../tools/support-example.mjs'
 
@@ -377,27 +377,80 @@ test('a value that a binding builds is compared part by part: each branch of a c
   }
 })
 
-test('frozen versions list a choose in a field and a list as they did', () => {
+// A small workflow of any version that returns one binding. Its input has
+// an integer `n`, and its output a text `a` and a list of text `b`.
+const small = (() => {
   const dialect = 'https://json-schema.org/draft/2020-12/schema'
   const id = 'https://schemas.example.org/frozen/1'
   const text = { type: 'string' }
   const payload = name => ({ $ref: 'https://schemas.example.org/frozen/' + name + '/1' })
   const bytes = Buffer.from(JSON.stringify({ $schema: dialect, $id: id, $defs: {
-    in: { $id: payload('in').$ref, type: 'object', required: ['n'], properties: { n: { type: 'integer' } }, additionalProperties: false },
+    in: { $id: payload('in').$ref, type: 'object', required: ['n'], properties: { n: { type: 'integer' }, o: {} }, additionalProperties: false },
     out: { $id: payload('out').$ref, type: 'object', required: ['a', 'b'], properties: { a: text, b: { type: 'array', items: text } },
       additionalProperties: false } } }))
   const lock = { lockVersion: '1.0.0', entry: 'org.example.frozen', resources: [{ alias: 'org.example.frozen', id, retrieval: id, dialect,
     version: '1.0.0', imports: [], integrity: 'sha256-' + createHash('sha256').update(bytes).digest('hex') }] }
   const given = { lock, catalog: [], catalogIntegrity: catalogDigest([]), sources: new Map([[id, bytes]]) }
-  const doc = version => JSON.stringify({ schemaVersion: version, id: 'https://example.org/workflows/frozen/1',
+  const doc = (version, binding) => JSON.stringify({ schemaVersion: version, id: 'https://example.org/workflows/frozen/1',
     provides: { contract: 'https://contracts.example.org/frozen/1', operation: 'run', interaction: 'requestReply', permissions: [],
       cancellation: 'cooperative', effects: 'none', idempotency: 'natural', input: payload('in'), output: payload('out'), errors: {} },
-    requires: {}, start: 'end', steps: { end: { return: { object: {
-      a: { choose: { when: literal(true), then: literal('x'), else: from('/input/n') } }, b: { array: [from('/input/n')] } } } } } })
-  for (const version of ['1.0.0', '1.1.0']) assert.deepEqual(compile(doc(version), given).diagnostics, [
+    requires: {}, start: 'end', steps: { end: { return: binding } } })
+  return { given, doc }
+})()
+
+test('frozen versions list a choose in a field and a list as they did', () => {
+  const binding = { object: { a: { choose: { when: literal(true), then: literal('x'), else: from('/input/n') } }, b: { array: [from('/input/n')] } } }
+  for (const version of ['1.0.0', '1.1.0']) assert.deepEqual(compile(small.doc(version, binding), small.given).diagnostics, [
     { status: 'runtime', location: '/steps/end/return/object/a/choose', code: 'TYPE_MISMATCH' },
     { status: 'runtime', location: '/steps/end/return/object/b/array', code: 'CHECK_SCHEMA' }], version)
-  assert.throws(() => compile(doc('1.2.0'), given), { code: 'WRONG_FIELDS', pointer: '/steps/end/return/object' })
+  assert.throws(() => compile(small.doc('1.2.0', binding), small.given), { code: 'WRONG_FIELDS', pointer: '/steps/end/return/object' })
+})
+
+test('a fault of a run names every problem of the values of its step, whatever their codes', () => {
+  const fault = Object.fromEntries(exact.faults.map(vector => [vector.name, vector.value]))
+  const listed = name => fault[name].findings.map(found => found.code + ' ' + found.location.slice('/steps/'.length))
+  // One problem keeps its own code, several are WRONG_FIELDS, and every
+  // fault of the bindings has its list.
+  for (const [name, { code, findings }] of Object.entries(fault))
+    assert.equal(code, findings.length > 1 ? 'WRONG_FIELDS' : findings[0].code, name)
+  for (const code of ['EXPECTED_BOOLEAN', 'EXPECTED_STRING', 'EXPECTED_ARRAY', 'EXPECTED_LIST', 'EXPECTED_LISTS', 'INVALID_STATE',
+    'INVALID_CORRELATION', 'INVALID_BUSINESS_KEY', 'INVALID_BINDING_RESULT', 'MISSING_VALUE'])
+    assert.ok(Object.values(fault).some(value => value.code === code && value.findings.length === 1), code)
+  // A refused value is named at the place of the binding that built it.
+  assert.deepEqual(listed('input of a call that its schema refuses'), ['INVALID_BINDING_RESULT go/input/from'])
+  assert.deepEqual(listed('input of a call that is built and refused'), ['INVALID_BINDING_RESULT go/input/object'])
+  assert.deepEqual(listed('combined state that the state refuses'), ['INVALID_STATE sum/aggregate/combine/from'])
+  assert.deepEqual(listed('result of a loop that does not fit as the next input'), ['INVALID_BINDING_RESULT go/loop'])
+  // A value has one finding. Its key is not read if its schema refuses it,
+  // and it is not checked at all with a wrong field in it.
+  assert.deepEqual(listed('key of a refused value'), ['INVALID_BINDING_RESULT go/input/from'])
+  assert.deepEqual(listed('two refused items of a map'), ['INVALID_BINDING_RESULT go/input/from'])
+  assert.deepEqual(listed('business key of an item that is empty'), ['INVALID_BUSINESS_KEY go/input/from'])
+  assert.deepEqual(listed('map with a refused entry and an entry with an absent value'), ['MISSING_VALUE go/input/array/1/object/id/from'])
+  // No problem hides behind another, in either position.
+  assert.deepEqual(listed('refused value in the first member and absent value in the second'),
+    ['INVALID_BINDING_RESULT both/parallel/left/input/from', 'MISSING_VALUE both/parallel/right/input/object/id/from'])
+  assert.deepEqual(listed('absent value in the first member and refused value in the second'),
+    ['MISSING_VALUE both/parallel/left/input/object/id/from', 'INVALID_BINDING_RESULT both/parallel/right/input/from'])
+  assert.deepEqual(listed('input of an aggregate that is no list and seed that the state refuses'),
+    ['INVALID_STATE sum/aggregate/seed/from', 'EXPECTED_LIST sum/input/from'])
+  assert.deepEqual(listed('input of an aggregate that is no list and seed that is absent'),
+    ['MISSING_VALUE sum/aggregate/seed/from', 'EXPECTED_LIST sum/input/from'])
+  // The order is that of the locations, never the order in which the
+  // members are written or read.
+  assert.deepEqual(listed('refused value and empty key in members written against the order'),
+    ['INVALID_BUSINESS_KEY both/parallel/a/input/from', 'INVALID_BINDING_RESULT both/parallel/z/input/from'])
+  assert.deepEqual(listed('empty key and refused value in members written against the order'),
+    ['INVALID_BINDING_RESULT both/parallel/a/input/from', 'INVALID_BUSINESS_KEY both/parallel/z/input/from'])
+
+  // Plans of earlier versions keep the one code they reported, without a list.
+  const refused = { object: { a: from('/input/o'), b: { array: [] } } }
+  const run = (version, input) => fixture(input, compile(small.doc(version, refused), small.given).bundle, digest('d'),
+    { sources: small.given.sources }).read().value
+  for (const version of ['1.0.0', '1.1.0'])
+    assert.deepEqual(run(version, { n: 1, o: 2 }), { fault: 'evaluation', step: 'end', code: 'INVALID_BINDING_RESULT' }, version)
+  assert.deepEqual(run('1.2.0', { n: 1, o: 2 }), { fault: 'evaluation', step: 'end', code: 'INVALID_BINDING_RESULT',
+    findings: [{ location: '/steps/end/return/object', code: 'INVALID_BINDING_RESULT' }] })
 })
 
 test('values from several edges are errors only if none of them can fit', () => {

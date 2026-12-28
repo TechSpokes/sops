@@ -165,32 +165,36 @@ implementation.
 
 An evaluation fault is an error in the workflow itself, found when a step is
 due. The run ends as `terminated` with `{fault: "evaluation", step, code}`,
-and with `findings` if fields are wrong. Nothing is sent for that step, and
-the receipts verified before it stay in the history.
+and with `findings` if the bindings of the step are at fault. Nothing is sent
+for that step, and the receipts verified before it stay in the history.
 
 | Code | What the step found |
 | --- | --- |
 | `MISSING_VALUE` | A read of a value that is absent |
 | `EXPECTED_BOOLEAN` | A condition that is not a boolean |
-| `EXPECTED_STRING` | A route or wait key that is not a string |
+| `EXPECTED_STRING` | A route key that is not a string |
 | `EXPECTED_ARRAY`, `EXPECTED_LIST`, `EXPECTED_LISTS` | A list was needed for `project`, `map` or an aggregate |
-| `INVALID_STATE` | An aggregate result that its schema refuses |
-| `INVALID_CORRELATION`, `INVALID_BUSINESS_KEY` | A key that is not a string or is empty |
+| `INVALID_STATE` | A seed or a combined state that the schema of the aggregate refuses |
+| `INVALID_CORRELATION`, `INVALID_BUSINESS_KEY` | A key that is absent, not a string or empty |
 | `INVALID_BINDING_RESULT` | A value that the schema of its target refuses |
-| `WRONG_FIELDS` | Several wrong fields in the bindings of one step |
+| `WRONG_FIELDS` | Several problems in the bindings of one step |
 | `MISSING_EDGE` | A result for which the plan has no edge |
 
-**Wrong fields.** A step of a 1.2.0 plan reads all its bindings to the end.
-A field is wrong if its read fails with `MISSING_VALUE`, its `choose`
-condition with `EXPECTED_BOOLEAN` or its `project` source with
-`EXPECTED_ARRAY`. The fault names every wrong field in `findings`. One wrong
-field ends the run with its own code. Several end it with `WRONG_FIELDS`.
+**Every problem of a step.** A step of a 1.2.0 plan reads all its bindings
+to the end and names every problem in `findings`, whatever its code. One
+problem ends the run with its own code and a list of one. Several end it
+with `WRONG_FIELDS`. So no problem hides behind another, and no order of
+reading decides what is reported.
 
 ```json
-{ "fault": "evaluation", "step": "end", "code": "WRONG_FIELDS", "findings": [
-  { "location": "/steps/end/return/object/a/from", "code": "MISSING_VALUE" },
-  { "location": "/steps/end/return/object/b/from", "code": "MISSING_VALUE" } ] }
+{ "fault": "evaluation", "step": "both", "code": "WRONG_FIELDS", "findings": [
+  { "location": "/steps/both/parallel/left/input/from", "code": "INVALID_BINDING_RESULT" },
+  { "location": "/steps/both/parallel/right/input/object/id/from", "code": "MISSING_VALUE" } ] }
 ```
+
+**Wrong fields.** A field is wrong if its read fails with `MISSING_VALUE`,
+its `choose` condition with `EXPECTED_BOOLEAN` or its `project` source with
+`EXPECTED_ARRAY`. The finding names that read, condition or source.
 
 A wrong field has no value. A value with a wrong field in it has no value
 either. That holds for an object or a list with such a field, for a capture,
@@ -200,16 +204,44 @@ is read below a condition that has no value. A `project` whose source has
 none still reads its captures, but not its body. So every implementation
 writes the same list.
 
+**Whole values.** A value that a binding has built is then checked as a
+whole. It has one finding: the first check of its row that fails. The
+finding names the location of the binding, which is its first key, such as
+`/steps/go/input/from` or `/steps/end/return/object`.
+
+| Value | Checks, in this order |
+| --- | --- |
+| A decision or a loop condition | `EXPECTED_BOOLEAN` |
+| A route key | `EXPECTED_STRING` |
+| A wait key | `INVALID_CORRELATION` |
+| The input of a call, of a parallel member or of a loop | `INVALID_BINDING_RESULT` if the input schema of the operation refuses it, then `INVALID_BUSINESS_KEY` |
+| The input of a map | `EXPECTED_ARRAY`, then the two checks of a call for every item |
+| The input of an aggregate | `EXPECTED_LIST`, or `EXPECTED_LISTS` for `flattenOne` |
+| A seed and each result of `combine` | `INVALID_STATE` |
+| A result or a payload | `INVALID_BINDING_RESULT` |
+
+A value with a wrong field in it has no value, so it is not checked. The key
+of a value that its schema refuses is not read. The input of a map is one
+value, the list, so two refused items are one finding. A result of a loop
+that becomes the next input is checked like the first input, and its
+finding names `/steps/<step>/loop`.
+
+Which members of a refused value its schema refuses is not part of the
+fault, because two validators do not give the same reasons. A reporter
+should show them beside the fault. That part is informative.
+
 `findings` and `location` mean the same as in a
 [compile finding](checking.md#every-wrong-field). A `location` is the place
 in the source document. A finding of a run has no status and names no types,
 because the values are in the history. Each location and code appears once.
 The list is ordered by location in canonical key order with a place before
-the places inside it, and then by code. The bindings of a step are its
-input, the inputs of all parallel members, the seed of an aggregate, a
-decision, a key, a subject, a result and a payload. A `combine` binding and
-a loop condition are each settled alone. The other codes report one value of
-the step and have no list.
+the places inside it, and then by code. The order in which members are
+written or read has no influence. The bindings of a step are its input, the
+inputs of all parallel members, the seed of an aggregate, a decision, a key,
+a subject, a result and a payload. They are settled together. A `combine`
+binding, a loop condition and a result of a loop are each settled alone.
+`faults` in [checking.json](../conformance/checking.json) has a run for each
+code alone and for several problems in one step.
 
 **No edge for the result.** The compiler rejects a step that lacks an edge
 for something that can happen, with `INCOMPLETE_ROUTE` or
@@ -218,8 +250,9 @@ step of a 1.2.0 plan gets a result that has no edge, the run ends with
 `MISSING_EDGE` at that step. The step takes no edge, and its own receipt
 stays verified.
 
-Plans of 1.0.0 and 1.1.0 are frozen. They stop at the first wrong field and
-report its code alone, and a missing edge remains an internal error there.
+Plans of 1.0.0 and 1.1.0 are frozen. They stop at the first problem and
+report its code alone, without a list, and a missing edge remains an
+internal error there.
 
 ## Several failures in one join
 
