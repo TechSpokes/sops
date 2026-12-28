@@ -40,6 +40,8 @@ the step key.
 | `error` | A declared error with `code` and `value` |
 | `fault` | A provider fault. `classification` and `code` are optional |
 | `signal` | `kind` is `reply` with a `value`, `approved`, `rejected` or `timeout` |
+| `unusable` | A complete answer that [cannot be used](#answers-that-cannot-be-used) |
+| `answers` | The answers inside the [workflow that answers the call](#called-workflows) |
 
 Answers pass the same schema checks as real ones, so a script cannot supply
 something the contract forbids. A step without an answer fails the case.
@@ -48,6 +50,81 @@ run. For a terminated run, `code`, `value` and `fault` belong to the error.
 
 Calls start as early as allowed and finish in position order. List names in
 `order` to finish those first. A failed case prints the path it took.
+
+## Answers that cannot be used
+
+A provider can answer something that the contract does not allow. `unusable`
+holds that answer, as `ok` for the success form or as `error` for the error
+form. A case can so prove that the `fault` edge is taken.
+
+```yaml
+answers:
+  classify: { unusable: { ok: { label: praise } } }
+  charge:
+    unusable: { error: { code: closed, value: {} } }
+    report: { key: A1, status: failed, code: declined, value: { reason: no funds } }
+```
+
+- The answer must be one that cannot be used: an output that does not fit, a
+  code that is not declared, or a payload that does not fit its code. An
+  answer that fits is reported as `USABLE`.
+- The call ends as [what an answer proves](writes.md#what-an-answer-proves)
+  says. An operation that only reads and a write without a status operation
+  fail with the code `INVALID_OUTPUT` or `INVALID_ERROR`.
+- A write with a status operation needs `report`, the full answer of that
+  operation, which decides. `completed` gives the output and `failed` the
+  declared error. `notStarted` ends the attempt with `RETRY_EXHAUSTED`,
+  because a script has no retry policy. After `unknown` the call stays
+  uncertain and the case fails with `UNCERTAIN` and the step.
+- A missing report is `MISSING_REPORT`, one that is not asked for is
+  `UNEXPECTED_REPORT`, and one that the contract forbids is `INVALID_REPORT`.
+- The rule exists since workflow 1.2.0. In a workflow of 1.0.0 or 1.1.0 the
+  answer is refused with `UNSUPPORTED_VERSION`.
+
+## Called workflows
+
+What looks like one operation is often a workflow. `workflows` lists the
+workflows that take part in the test. A listed workflow answers every call of
+the operation that it provides, in the workflow under test and in the other
+listed ones, as if a deployment had [bound](children.md) those slots to it.
+
+```yaml
+workflow: ../orders/workflow.yaml
+dependencies: ../orders
+workflows: [../orders/review.yaml]
+cases:
+  - name: a person rejects a large order
+    input: { order: A1, amount: 101 }
+    answers:
+      review:
+        answers:
+          notify: { ok: { ticket: T1 } }
+          ask: { signal: { kind: rejected } }
+    expect: { status: terminated, step: declined, value: { reason: rejected by the reviewer } }
+```
+
+A case answers such a step in one of two ways.
+
+- With no answer for the step, the workflow runs in the same way as the one
+  under test, with the input of the call. Its end is the answer, by the
+  [outcome table](children.md#outcome). Its own answers are written in
+  `answers` under the step, with `order` beside them if needed. A step in
+  there can again be a workflow.
+- One answer for the step, as for any other call, wins. It is checked against
+  the contract alone, so the case also passes with an answer that the
+  workflow never gives. Without `workflows` this is the only way.
+
+A problem inside a called workflow names the step after the call, as in
+`UNANSWERED review.notify`. Answers under a step that no workflow answers are
+`NO_WORKFLOW`. A script is refused in these cases, as a
+[package](package.md#several-workflows) would be.
+
+| Code | Reason |
+| --- | --- |
+| `AMBIGUOUS_WORKFLOW` | Two listed workflows provide the same operation |
+| `UNUSED_WORKFLOW` | A listed workflow is never called |
+| `WRONG_PORT` | A listed workflow does not provide exactly what the slot requires |
+| `CYCLE`, `WORKFLOW_DEPTH` | The calls return to a workflow, or a chain has more than 8 workflows |
 
 ## Explore
 
@@ -68,6 +145,20 @@ provider fault per call, and every order in which calls can start and finish.
 Approvals and timeouts need no sample. The report lists the endings it reached
 and how often, ending steps it never reached, and these flags.
 
+- The samples of a call are tried in this order: `ok`, the `alternatives` as
+  written, each declared error in the [canonical key order](plans.md) of the
+  codes, then the fault.
+- A workflow of 1.0.0 starts every call that can start before one of them
+  finishes, because a 1.0 map issues its whole window at once. From 1.1.0 a
+  call can also finish before the next one starts, so both orders are run.
+- For a step that a [listed workflow](#called-workflows) answers, the endings
+  of that workflow are the samples of the call. The explorer explores it with
+  the input of the call and takes each distinct result, then each declared
+  error, then each fault. The samples for its own calls are written in
+  `samples` under the step. A sample with `ok` for the step wins. A flag
+  inside the workflow is reported with the step in front, as in
+  `review: notify INVALID_BINDING_RESULT`.
+
 | Flag | Meaning |
 | --- | --- |
 | `ORDER_DEPENDENT` | The same answers ended differently in another order. Expected in some 1.0 and 1.1 joins, a defect since 1.2 |
@@ -79,3 +170,10 @@ quickly with parallel members, so keep sample inputs to two or three items.
 After `--max-runs` runs for one input, 2,000 by default, the explorer adds as
 many random runs and prints the seed. `complete` is then false. Pass the same
 `--seed` to repeat the report.
+
+## Vectors
+
+[scripts.json](../conformance/scripts.json) has the result of each case of
+every example script and the report of the explorer. `changed` holds scripts
+that go wrong, with the problem of the case or the code that refuses the
+script. Regenerate the file with `node tools/scripts-example.mjs`.

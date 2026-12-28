@@ -1,0 +1,15 @@
+# See docs/testing.md. A read whose answer cannot be used is not tried again.
+schemaVersion: 1.0.0
+workflow: ../support/workflow.yaml
+dependencies: ../support
+cases:
+  - name: a label that the contract does not have
+    input: { order: A1, amount: 3, message: Please help, items: [] }
+    answers:
+      classify: { unusable: { ok: { label: praise } } }
+    expect: { status: terminated, step: unresolved, code: unresolved, value: { step: classify, edge: fault } }
+  - name: a declared error with a payload that does not fit
+    input: { order: A1, amount: 3, message: Please help, items: [] }
+    answers:
+      classify: { unusable: { error: { code: unreadable, value: { reason: 7 } } } }
+    expect: { status: terminated, step: unresolved, code: unresolved, value: { step: classify, edge: fault } }

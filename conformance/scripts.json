@@ -1,0 +1,2227 @@
+{
+  "scripts": {
+    "advanced": {
+      "cases": [
+        {
+          "name": "no confirmation needed",
+          "problems": [],
+          "status": "returned",
+          "step": "complete",
+          "value": {
+            "findings": [
+              {
+                "kind": "success",
+                "value": {
+                  "finding": "first"
+                }
+              },
+              {
+                "kind": "error",
+                "code": "unresolved",
+                "value": {
+                  "reason": "unclear"
+                }
+              }
+            ],
+            "last": {
+              "kind": "error",
+              "code": "unresolved",
+              "value": {
+                "reason": "unclear"
+              }
+            }
+          }
+        },
+        {
+          "name": "confirmed, refined once and approved",
+          "problems": [],
+          "status": "returned",
+          "step": "complete",
+          "value": {
+            "findings": [],
+            "last": {
+              "kind": "empty"
+            }
+          }
+        },
+        {
+          "name": "nobody replies",
+          "problems": [],
+          "status": "terminated",
+          "step": "unresolved",
+          "value": {
+            "code": "unresolved",
+            "value": {
+              "reason": "incomplete"
+            }
+          }
+        }
+      ],
+      "explore": {
+        "runs": 132,
+        "complete": true,
+        "endings": {
+          "checks terminated permanent": 42,
+          "complete returned": 21,
+          "refine terminated permanent": 2,
+          "review terminated permanent": 15,
+          "unresolved terminated unresolved": 52
+        },
+        "unreached": [],
+        "flags": [
+          {
+            "code": "ORDER_DEPENDENT",
+            "detail": "checks terminated permanent SCRIPTED or unresolved terminated unresolved",
+            "answers": {
+              "response": {
+                "signal": {
+                  "kind": "reply",
+                  "value": {
+                    "done": true
+                  }
+                }
+              },
+              "checks/left": {
+                "error": {
+                  "code": "unresolved",
+                  "value": {
+                    "reason": "unclear"
+                  }
+                }
+              },
+              "checks/right": {
+                "fault": {}
+              }
+            }
+          }
+        ]
+      }
+    },
+    "coffee-payment": {
+      "cases": [
+        {
+          "name": "payment declined",
+          "problems": [],
+          "status": "terminated",
+          "step": "paymentFailed",
+          "value": {
+            "code": "declined",
+            "value": {
+              "reason": "declined"
+            }
+          }
+        },
+        {
+          "name": "register down",
+          "problems": [],
+          "status": "terminated",
+          "step": "registerFailed",
+          "value": {
+            "code": "unavailable",
+            "value": {
+              "reason": "unavailable"
+            }
+          }
+        },
+        {
+          "name": "order recorded",
+          "problems": [],
+          "status": "returned",
+          "step": "complete",
+          "value": {
+            "receipt": "R1"
+          }
+        }
+      ],
+      "explore": {
+        "runs": 5,
+        "complete": true,
+        "endings": {
+          "complete returned": 1,
+          "paymentFailed terminated declined": 1,
+          "recordOrder terminated permanent": 1,
+          "registerFailed terminated unavailable": 1,
+          "validatePayment terminated permanent": 1
+        },
+        "unreached": [],
+        "flags": []
+      }
+    },
+    "coffee-shop": {
+      "cases": [
+        {
+          "name": "validatePayment fails",
+          "problems": [],
+          "status": "terminated",
+          "step": "paymentFailed",
+          "value": {
+            "code": "declined",
+            "value": {
+              "reason": "declined"
+            }
+          }
+        },
+        {
+          "name": "recordOrder fails",
+          "problems": [],
+          "status": "terminated",
+          "step": "serviceFailed",
+          "value": {
+            "code": "unavailable",
+            "value": {
+              "reason": "unavailable"
+            }
+          }
+        },
+        {
+          "name": "printReceipt fails",
+          "problems": [],
+          "status": "terminated",
+          "step": "serviceFailed",
+          "value": {
+            "code": "unavailable",
+            "value": {
+              "reason": "unavailable"
+            }
+          }
+        },
+        {
+          "name": "registerTicket fails",
+          "problems": [],
+          "status": "terminated",
+          "step": "serviceFailed",
+          "value": {
+            "code": "unavailable",
+            "value": {
+              "reason": "unavailable"
+            }
+          }
+        },
+        {
+          "name": "prepareBeverage fails",
+          "problems": [],
+          "status": "terminated",
+          "step": "serviceFailed",
+          "value": {
+            "code": "unavailable",
+            "value": {
+              "reason": "unavailable"
+            }
+          }
+        },
+        {
+          "name": "brew fails",
+          "problems": [],
+          "status": "terminated",
+          "step": "serviceFailed",
+          "value": {
+            "code": "unavailable",
+            "value": {
+              "reason": "unavailable"
+            }
+          }
+        },
+        {
+          "name": "deliver fails",
+          "problems": [],
+          "status": "terminated",
+          "step": "serviceFailed",
+          "value": {
+            "code": "unavailable",
+            "value": {
+              "reason": "unavailable"
+            }
+          }
+        },
+        {
+          "name": "order complete",
+          "problems": [],
+          "status": "returned",
+          "step": "complete",
+          "value": {
+            "receipt": "R1"
+          }
+        }
+      ],
+      "explore": {
+        "runs": 15,
+        "complete": true,
+        "endings": {
+          "brew terminated permanent": 1,
+          "complete returned": 1,
+          "deliver terminated permanent": 1,
+          "paymentFailed terminated declined": 1,
+          "prepareBeverage terminated permanent": 1,
+          "printReceipt terminated permanent": 1,
+          "recordOrder terminated permanent": 1,
+          "registerTicket terminated permanent": 1,
+          "serviceFailed terminated unavailable": 6,
+          "validatePayment terminated permanent": 1
+        },
+        "unreached": [],
+        "flags": []
+      }
+    },
+    "order-review": {
+      "cases": [
+        {
+          "name": "approved",
+          "problems": [],
+          "status": "returned",
+          "step": "approved",
+          "value": {
+            "reviewer": "script"
+          }
+        },
+        {
+          "name": "rejected",
+          "problems": [],
+          "status": "terminated",
+          "step": "rejected",
+          "value": {
+            "code": "rejected",
+            "value": {
+              "reason": "rejected by the reviewer"
+            }
+          }
+        },
+        {
+          "name": "nobody decides",
+          "problems": [],
+          "status": "terminated",
+          "step": "expired",
+          "value": {
+            "code": "expired",
+            "value": {
+              "reason": "nobody decided in two days"
+            }
+          }
+        }
+      ],
+      "explore": {
+        "runs": 4,
+        "complete": true,
+        "endings": {
+          "approved returned": 1,
+          "expired terminated expired": 1,
+          "notify terminated permanent": 1,
+          "rejected terminated rejected": 1
+        },
+        "unreached": [],
+        "flags": []
+      }
+    },
+    "orders": {
+      "cases": [
+        {
+          "name": "a small order needs no review",
+          "problems": [],
+          "status": "returned",
+          "step": "placed",
+          "value": {
+            "receipt": "R1"
+          }
+        },
+        {
+          "name": "a large order is rejected",
+          "problems": [],
+          "status": "terminated",
+          "step": "declined",
+          "value": {
+            "code": "declined",
+            "value": {
+              "reason": "too large"
+            }
+          }
+        },
+        {
+          "name": "the review was cancelled",
+          "problems": [],
+          "status": "terminated",
+          "step": "unavailable",
+          "value": {
+            "code": "unavailable",
+            "value": {
+              "code": "cancelled",
+              "step": "review"
+            }
+          }
+        }
+      ],
+      "explore": {
+        "runs": 9,
+        "complete": true,
+        "endings": {
+          "declined terminated declined": 4,
+          "placed returned": 2,
+          "unavailable terminated unavailable": 3
+        },
+        "unreached": [],
+        "flags": []
+      }
+    },
+    "orders-tree": {
+      "cases": [
+        {
+          "name": "a person approves a large order",
+          "problems": [],
+          "status": "returned",
+          "step": "placed",
+          "value": {
+            "receipt": "R1"
+          }
+        },
+        {
+          "name": "a person rejects a large order",
+          "problems": [],
+          "status": "terminated",
+          "step": "declined",
+          "value": {
+            "code": "declined",
+            "value": {
+              "reason": "rejected by the reviewer"
+            }
+          }
+        },
+        {
+          "name": "nobody decides in two days",
+          "problems": [],
+          "status": "terminated",
+          "step": "declined",
+          "value": {
+            "code": "declined",
+            "value": {
+              "reason": "nobody decided in two days"
+            }
+          }
+        },
+        {
+          "name": "the desk is down, so nobody is asked",
+          "problems": [],
+          "status": "terminated",
+          "step": "unavailable",
+          "value": {
+            "code": "unavailable",
+            "value": {
+              "code": "OFFLINE",
+              "step": "review"
+            }
+          }
+        },
+        {
+          "name": "one answer for the whole review still works",
+          "problems": [],
+          "status": "returned",
+          "step": "placed",
+          "value": {
+            "receipt": "R1"
+          }
+        },
+        {
+          "name": "a small order needs no review",
+          "problems": [],
+          "status": "returned",
+          "step": "placed",
+          "value": {
+            "receipt": "R1"
+          }
+        }
+      ],
+      "explore": {
+        "runs": 9,
+        "complete": true,
+        "endings": {
+          "declined terminated declined": 4,
+          "placed returned": 2,
+          "unavailable terminated unavailable": 3
+        },
+        "unreached": [],
+        "flags": []
+      }
+    },
+    "orders-unusable": {
+      "cases": [
+        {
+          "name": "the status report supplies the receipt",
+          "problems": [],
+          "status": "returned",
+          "step": "placed",
+          "value": {
+            "receipt": "R1"
+          }
+        },
+        {
+          "name": "the status report says that the charge was declined",
+          "problems": [],
+          "status": "terminated",
+          "step": "declined",
+          "value": {
+            "code": "declined",
+            "value": {
+              "reason": "no funds"
+            }
+          }
+        },
+        {
+          "name": "the status report says that nothing was charged",
+          "problems": [],
+          "status": "terminated",
+          "step": "unavailable",
+          "value": {
+            "code": "unavailable",
+            "value": {
+              "code": "RETRY_EXHAUSTED",
+              "step": "charge"
+            }
+          }
+        },
+        {
+          "name": "a review that answers something else is not asked again",
+          "problems": [],
+          "status": "terminated",
+          "step": "unavailable",
+          "value": {
+            "code": "unavailable",
+            "value": {
+              "code": "INVALID_OUTPUT",
+              "step": "review"
+            }
+          }
+        },
+        {
+          "name": "a review that fails with an undeclared error is not asked again",
+          "problems": [],
+          "status": "terminated",
+          "step": "unavailable",
+          "value": {
+            "code": "unavailable",
+            "value": {
+              "code": "INVALID_ERROR",
+              "step": "review"
+            }
+          }
+        }
+      ]
+    },
+    "repeated-review": {
+      "cases": [
+        {
+          "name": "findings keep the order of the input",
+          "problems": [],
+          "status": "returned",
+          "step": "complete",
+          "value": {
+            "pages": 2
+          }
+        },
+        {
+          "name": "one requirement stays unresolved",
+          "problems": [],
+          "status": "terminated",
+          "step": "unresolved",
+          "value": {
+            "code": "unresolved",
+            "value": {
+              "reason": "reviewRequired"
+            }
+          }
+        }
+      ],
+      "explore": {
+        "runs": 22,
+        "complete": true,
+        "endings": {
+          "assemble terminated permanent": 2,
+          "complete returned": 2,
+          "review terminated permanent": 10,
+          "unresolved terminated unresolved": 8
+        },
+        "unreached": [],
+        "flags": []
+      }
+    },
+    "support": {
+      "cases": [
+        {
+          "name": "refund paid",
+          "problems": [],
+          "status": "returned",
+          "step": "refunded",
+          "value": {
+            "detail": "R1",
+            "result": "refunded"
+          }
+        },
+        {
+          "name": "declined refund is explained",
+          "problems": [],
+          "status": "returned",
+          "step": "replied",
+          "value": {
+            "detail": "T1",
+            "result": "replied"
+          }
+        },
+        {
+          "name": "a provider fault is not a declined refund",
+          "problems": [],
+          "status": "terminated",
+          "step": "unresolved",
+          "value": {
+            "code": "unresolved",
+            "value": {
+              "edge": "fault",
+              "step": "refund"
+            }
+          }
+        }
+      ],
+      "explore": {
+        "runs": 11,
+        "complete": true,
+        "endings": {
+          "refunded returned": 1,
+          "replied returned": 2,
+          "unresolved terminated unresolved": 8
+        },
+        "unreached": [],
+        "flags": []
+      }
+    },
+    "support-unusable": {
+      "cases": [
+        {
+          "name": "a label that the contract does not have",
+          "problems": [],
+          "status": "terminated",
+          "step": "unresolved",
+          "value": {
+            "code": "unresolved",
+            "value": {
+              "edge": "fault",
+              "step": "classify"
+            }
+          }
+        },
+        {
+          "name": "a declared error with a payload that does not fit",
+          "problems": [],
+          "status": "terminated",
+          "step": "unresolved",
+          "value": {
+            "code": "unresolved",
+            "value": {
+              "edge": "fault",
+              "step": "classify"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "changed": [
+    {
+      "name": "answers for the leaves only, without the workflow",
+      "script": {
+        "schemaVersion": "1.0.0",
+        "workflow": "../orders/workflow.yaml",
+        "dependencies": "../orders",
+        "cases": [
+          {
+            "name": "a person approves a large order",
+            "input": {
+              "order": "A1",
+              "amount": 101
+            },
+            "answers": {
+              "charge": {
+                "ok": {
+                  "receipt": "R1"
+                }
+              },
+              "notify": {
+                "ok": {
+                  "ticket": "T1"
+                }
+              },
+              "ask": {
+                "signal": {
+                  "kind": "approved"
+                }
+              }
+            },
+            "expect": {
+              "status": "returned",
+              "step": "placed",
+              "value": {
+                "receipt": "R1"
+              }
+            }
+          }
+        ]
+      },
+      "cases": [
+        {
+          "name": "a person approves a large order",
+          "problems": [
+            "UNANSWERED review"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "answers of the called workflow beside its step",
+      "script": {
+        "schemaVersion": "1.0.0",
+        "workflow": "../orders/workflow.yaml",
+        "dependencies": "../orders",
+        "workflows": [
+          "../orders/review.yaml"
+        ],
+        "cases": [
+          {
+            "name": "a person approves a large order",
+            "input": {
+              "order": "A1",
+              "amount": 101
+            },
+            "answers": {
+              "charge": {
+                "ok": {
+                  "receipt": "R1"
+                }
+              },
+              "notify": {
+                "ok": {
+                  "ticket": "T1"
+                }
+              },
+              "ask": {
+                "signal": {
+                  "kind": "approved"
+                }
+              }
+            },
+            "expect": {
+              "status": "returned",
+              "step": "placed",
+              "value": {
+                "receipt": "R1"
+              }
+            }
+          }
+        ]
+      },
+      "cases": [
+        {
+          "name": "a person approves a large order",
+          "problems": [
+            "UNANSWERED review.notify"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "answers under the step, without the workflow",
+      "script": {
+        "schemaVersion": "1.0.0",
+        "workflow": "../orders/workflow.yaml",
+        "dependencies": "../orders",
+        "cases": [
+          {
+            "name": "a person approves a large order",
+            "input": {
+              "order": "A1",
+              "amount": 101
+            },
+            "answers": {
+              "review": {
+                "answers": {
+                  "notify": {
+                    "ok": {
+                      "ticket": "T1"
+                    }
+                  },
+                  "ask": {
+                    "signal": {
+                      "kind": "approved"
+                    }
+                  }
+                }
+              },
+              "charge": {
+                "ok": {
+                  "receipt": "R1"
+                }
+              }
+            },
+            "expect": {
+              "status": "returned",
+              "step": "placed",
+              "value": {
+                "receipt": "R1"
+              }
+            }
+          }
+        ]
+      },
+      "cases": [
+        {
+          "name": "a person approves a large order",
+          "problems": [
+            "INVALID_ANSWER review NO_WORKFLOW"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "step of the called workflow without an answer",
+      "script": {
+        "schemaVersion": "1.0.0",
+        "workflow": "../orders/workflow.yaml",
+        "dependencies": "../orders",
+        "workflows": [
+          "../orders/review.yaml"
+        ],
+        "cases": [
+          {
+            "name": "a person approves a large order",
+            "input": {
+              "order": "A1",
+              "amount": 101
+            },
+            "answers": {
+              "review": {
+                "answers": {
+                  "notify": {
+                    "ok": {
+                      "ticket": "T1"
+                    }
+                  }
+                }
+              },
+              "charge": {
+                "ok": {
+                  "receipt": "R1"
+                }
+              }
+            },
+            "expect": {
+              "status": "returned",
+              "step": "placed",
+              "value": {
+                "receipt": "R1"
+              }
+            }
+          }
+        ]
+      },
+      "cases": [
+        {
+          "name": "a person approves a large order",
+          "problems": [
+            "UNANSWERED review.ask"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "answer inside the called workflow that its contract forbids",
+      "script": {
+        "schemaVersion": "1.0.0",
+        "workflow": "../orders/workflow.yaml",
+        "dependencies": "../orders",
+        "workflows": [
+          "../orders/review.yaml"
+        ],
+        "cases": [
+          {
+            "name": "a person approves a large order",
+            "input": {
+              "order": "A1",
+              "amount": 101
+            },
+            "answers": {
+              "review": {
+                "answers": {
+                  "notify": {
+                    "ok": 7
+                  },
+                  "ask": {
+                    "signal": {
+                      "kind": "approved"
+                    }
+                  }
+                }
+              },
+              "charge": {
+                "ok": {
+                  "receipt": "R1"
+                }
+              }
+            },
+            "expect": {
+              "status": "returned",
+              "step": "placed",
+              "value": {
+                "receipt": "R1"
+              }
+            }
+          }
+        ]
+      },
+      "cases": [
+        {
+          "name": "a person approves a large order",
+          "problems": [
+            "INVALID_ANSWER review.notify INVALID_PAYLOAD"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "answers under a step that no workflow answers",
+      "script": {
+        "schemaVersion": "1.0.0",
+        "workflow": "../orders/workflow.yaml",
+        "dependencies": "../orders",
+        "workflows": [
+          "../orders/review.yaml"
+        ],
+        "cases": [
+          {
+            "name": "a person approves a large order",
+            "input": {
+              "order": "A1",
+              "amount": 101
+            },
+            "answers": {
+              "review": {
+                "answers": {
+                  "notify": {
+                    "ok": {
+                      "ticket": "T1"
+                    }
+                  },
+                  "ask": {
+                    "signal": {
+                      "kind": "approved"
+                    }
+                  }
+                }
+              },
+              "charge": {
+                "answers": {}
+              }
+            },
+            "expect": {
+              "status": "returned",
+              "step": "placed",
+              "value": {
+                "receipt": "R1"
+              }
+            }
+          }
+        ]
+      },
+      "cases": [
+        {
+          "name": "a person approves a large order",
+          "problems": [
+            "INVALID_ANSWER charge NO_WORKFLOW"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "answer for the step that the workflow never gives",
+      "script": {
+        "schemaVersion": "1.0.0",
+        "workflow": "../orders/workflow.yaml",
+        "dependencies": "../orders",
+        "workflows": [
+          "../orders/review.yaml"
+        ],
+        "cases": [
+          {
+            "name": "one answer for the whole review still works",
+            "input": {
+              "order": "A1",
+              "amount": 101
+            },
+            "answers": {
+              "review": {
+                "ok": {
+                  "reviewer": "nobody"
+                }
+              },
+              "charge": {
+                "ok": {
+                  "receipt": "R1"
+                }
+              }
+            },
+            "expect": {
+              "status": "returned",
+              "step": "placed",
+              "value": {
+                "receipt": "R1"
+              }
+            }
+          }
+        ]
+      },
+      "cases": [
+        {
+          "name": "one answer for the whole review still works",
+          "problems": [],
+          "status": "returned",
+          "step": "placed",
+          "value": {
+            "receipt": "R1"
+          }
+        }
+      ]
+    },
+    {
+      "name": "order of the calls inside the called workflow",
+      "script": {
+        "schemaVersion": "1.0.0",
+        "workflow": "../orders/workflow.yaml",
+        "dependencies": "../orders",
+        "workflows": [
+          "../orders/review.yaml"
+        ],
+        "cases": [
+          {
+            "name": "a person approves a large order",
+            "input": {
+              "order": "A1",
+              "amount": 101
+            },
+            "answers": {
+              "review": {
+                "answers": {
+                  "notify": {
+                    "ok": {
+                      "ticket": "T1"
+                    }
+                  },
+                  "ask": {
+                    "signal": {
+                      "kind": "approved"
+                    }
+                  }
+                },
+                "order": [
+                  "ask",
+                  "notify"
+                ]
+              },
+              "charge": {
+                "ok": {
+                  "receipt": "R1"
+                }
+              }
+            },
+            "expect": {
+              "status": "returned",
+              "step": "placed",
+              "value": {
+                "receipt": "R1"
+              }
+            }
+          }
+        ]
+      },
+      "cases": [
+        {
+          "name": "a person approves a large order",
+          "problems": [],
+          "status": "returned",
+          "step": "placed",
+          "value": {
+            "receipt": "R1"
+          }
+        }
+      ]
+    },
+    {
+      "name": "the same workflow listed twice",
+      "script": {
+        "schemaVersion": "1.0.0",
+        "workflow": "../orders/workflow.yaml",
+        "dependencies": "../orders",
+        "workflows": [
+          "../orders/review.yaml",
+          "../orders/./review.yaml"
+        ],
+        "cases": [
+          {
+            "name": "a person approves a large order",
+            "input": {
+              "order": "A1",
+              "amount": 101
+            },
+            "answers": {
+              "review": {
+                "answers": {
+                  "notify": {
+                    "ok": {
+                      "ticket": "T1"
+                    }
+                  },
+                  "ask": {
+                    "signal": {
+                      "kind": "approved"
+                    }
+                  }
+                }
+              },
+              "charge": {
+                "ok": {
+                  "receipt": "R1"
+                }
+              }
+            },
+            "expect": {
+              "status": "returned",
+              "step": "placed",
+              "value": {
+                "receipt": "R1"
+              }
+            }
+          }
+        ]
+      },
+      "error": "AMBIGUOUS_WORKFLOW ../orders/review.yaml ../orders/./review.yaml"
+    },
+    {
+      "name": "listed workflow that nothing calls",
+      "script": {
+        "schemaVersion": "1.0.0",
+        "workflow": "../orders/review.yaml",
+        "dependencies": "../orders",
+        "cases": [
+          {
+            "name": "approved",
+            "input": {
+              "order": "A1",
+              "amount": 300
+            },
+            "answers": {
+              "notify": {
+                "ok": {
+                  "ticket": "T1"
+                }
+              },
+              "ask": {
+                "signal": {
+                  "kind": "approved"
+                }
+              }
+            },
+            "expect": {
+              "status": "returned",
+              "step": "approved"
+            }
+          }
+        ],
+        "workflows": [
+          "../orders/workflow.yaml"
+        ]
+      },
+      "error": "UNUSED_WORKFLOW ../orders/workflow.yaml"
+    },
+    {
+      "name": "listed workflow that calls itself",
+      "script": {
+        "schemaVersion": "1.0.0",
+        "workflow": "../orders/workflow.yaml",
+        "dependencies": "../orders",
+        "workflows": [
+          "self.json"
+        ],
+        "cases": [
+          {
+            "name": "a person approves a large order",
+            "input": {
+              "order": "A1",
+              "amount": 101
+            },
+            "answers": {
+              "review": {
+                "answers": {
+                  "notify": {
+                    "ok": {
+                      "ticket": "T1"
+                    }
+                  },
+                  "ask": {
+                    "signal": {
+                      "kind": "approved"
+                    }
+                  }
+                }
+              },
+              "charge": {
+                "ok": {
+                  "receipt": "R1"
+                }
+              }
+            },
+            "expect": {
+              "status": "returned",
+              "step": "placed",
+              "value": {
+                "receipt": "R1"
+              }
+            }
+          }
+        ]
+      },
+      "files": {
+        "self.json": "{\"schemaVersion\":\"1.2.0\",\"id\":\"https://example.org/workflows/self/1\",\"provides\":{\"businessKey\":\"/order\",\"cancellation\":\"cooperative\",\"contract\":\"https://contracts.example.org/orders/review/1\",\"effects\":\"write\",\"errors\":{\"expired\":{\"$ref\":\"https://schemas.example.org/orders/reason/1\"},\"rejected\":{\"$ref\":\"https://schemas.example.org/orders/reason/1\"}},\"idempotency\":\"keyed\",\"input\":{\"$ref\":\"https://schemas.example.org/orders/order/1\"},\"interaction\":\"requestReply\",\"operation\":\"review\",\"output\":{\"$ref\":\"https://schemas.example.org/orders/review/1\"},\"permissions\":[\"reviewOrder\"]},\"requires\":{\"next\":{\"contract\":\"https://contracts.example.org/orders/review/1\",\"operation\":\"review\"}},\"start\":\"go\",\"steps\":{\"go\":{\"call\":\"next\",\"input\":{\"from\":\"/input\"},\"success\":\"done\",\"error\":\"failed\",\"fault\":\"failed\"},\"done\":{\"return\":{\"from\":\"/steps/go/output\"}},\"failed\":{\"fail\":\"expired\",\"payload\":{\"value\":{\"reason\":\"failed\"}}}}}"
+      },
+      "error": "CYCLE self.json"
+    },
+    {
+      "name": "answer that fits, given as unusable",
+      "script": {
+        "schemaVersion": "1.0.0",
+        "workflow": "../orders/workflow.yaml",
+        "dependencies": "../orders",
+        "cases": [
+          {
+            "name": "the status report supplies the receipt",
+            "input": {
+              "order": "A1",
+              "amount": 100
+            },
+            "answers": {
+              "charge": {
+                "unusable": {
+                  "ok": {
+                    "receipt": "R1"
+                  }
+                },
+                "report": {
+                  "key": "A1",
+                  "status": "completed",
+                  "output": {
+                    "receipt": "R1"
+                  }
+                }
+              }
+            },
+            "expect": {
+              "status": "returned",
+              "step": "placed",
+              "value": {
+                "receipt": "R1"
+              }
+            }
+          }
+        ]
+      },
+      "cases": [
+        {
+          "name": "the status report supplies the receipt",
+          "problems": [
+            "INVALID_ANSWER charge USABLE"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "declared error that fits, given as unusable",
+      "script": {
+        "schemaVersion": "1.0.0",
+        "workflow": "../orders/workflow.yaml",
+        "dependencies": "../orders",
+        "cases": [
+          {
+            "name": "the status report says that the charge was declined",
+            "input": {
+              "order": "A1",
+              "amount": 100
+            },
+            "answers": {
+              "charge": {
+                "unusable": {
+                  "error": {
+                    "code": "declined",
+                    "value": {
+                      "reason": "no funds"
+                    }
+                  }
+                },
+                "report": {
+                  "key": "A1",
+                  "status": "failed",
+                  "code": "declined",
+                  "value": {
+                    "reason": "no funds"
+                  }
+                }
+              }
+            },
+            "expect": {
+              "status": "terminated",
+              "step": "declined",
+              "code": "declined",
+              "value": {
+                "reason": "no funds"
+              }
+            }
+          }
+        ]
+      },
+      "cases": [
+        {
+          "name": "the status report says that the charge was declined",
+          "problems": [
+            "INVALID_ANSWER charge USABLE"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "write with a status operation without a report",
+      "script": {
+        "schemaVersion": "1.0.0",
+        "workflow": "../orders/workflow.yaml",
+        "dependencies": "../orders",
+        "cases": [
+          {
+            "name": "the status report supplies the receipt",
+            "input": {
+              "order": "A1",
+              "amount": 100
+            },
+            "answers": {
+              "charge": {
+                "unusable": {
+                  "ok": {
+                    "receipt": 7
+                  }
+                }
+              }
+            },
+            "expect": {
+              "status": "returned",
+              "step": "placed",
+              "value": {
+                "receipt": "R1"
+              }
+            }
+          }
+        ]
+      },
+      "cases": [
+        {
+          "name": "the status report supplies the receipt",
+          "problems": [
+            "INVALID_ANSWER charge MISSING_REPORT"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "report for a write without a status operation",
+      "script": {
+        "schemaVersion": "1.0.0",
+        "workflow": "../orders/workflow.yaml",
+        "dependencies": "../orders",
+        "cases": [
+          {
+            "name": "a review that answers something else is not asked again",
+            "input": {
+              "order": "A1",
+              "amount": 101
+            },
+            "answers": {
+              "review": {
+                "unusable": {
+                  "ok": {
+                    "reviewer": 7
+                  }
+                },
+                "report": {
+                  "key": "A1",
+                  "status": "completed",
+                  "output": {
+                    "receipt": "R1"
+                  }
+                }
+              }
+            },
+            "expect": {
+              "status": "terminated",
+              "step": "unavailable",
+              "value": {
+                "step": "review",
+                "code": "INVALID_OUTPUT"
+              }
+            }
+          }
+        ]
+      },
+      "cases": [
+        {
+          "name": "a review that answers something else is not asked again",
+          "problems": [
+            "INVALID_ANSWER review UNEXPECTED_REPORT"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "report for another key",
+      "script": {
+        "schemaVersion": "1.0.0",
+        "workflow": "../orders/workflow.yaml",
+        "dependencies": "../orders",
+        "cases": [
+          {
+            "name": "the status report supplies the receipt",
+            "input": {
+              "order": "A1",
+              "amount": 100
+            },
+            "answers": {
+              "charge": {
+                "unusable": {
+                  "ok": {
+                    "receipt": 7
+                  }
+                },
+                "report": {
+                  "key": "A2",
+                  "status": "completed",
+                  "output": {
+                    "receipt": "R1"
+                  }
+                }
+              }
+            },
+            "expect": {
+              "status": "returned",
+              "step": "placed",
+              "value": {
+                "receipt": "R1"
+              }
+            }
+          }
+        ]
+      },
+      "cases": [
+        {
+          "name": "the status report supplies the receipt",
+          "problems": [
+            "INVALID_ANSWER charge INVALID_REPORT"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "report that cannot tell",
+      "script": {
+        "schemaVersion": "1.0.0",
+        "workflow": "../orders/workflow.yaml",
+        "dependencies": "../orders",
+        "cases": [
+          {
+            "name": "the status report supplies the receipt",
+            "input": {
+              "order": "A1",
+              "amount": 100
+            },
+            "answers": {
+              "charge": {
+                "unusable": {
+                  "ok": {
+                    "receipt": 7
+                  }
+                },
+                "report": {
+                  "key": "A1",
+                  "status": "unknown"
+                }
+              }
+            },
+            "expect": {
+              "status": "returned",
+              "step": "placed",
+              "value": {
+                "receipt": "R1"
+              }
+            }
+          }
+        ]
+      },
+      "cases": [
+        {
+          "name": "the status report supplies the receipt",
+          "problems": [
+            "UNCERTAIN charge"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "unusable answer in a 1.0.0 workflow",
+      "script": {
+        "schemaVersion": "1.0.0",
+        "workflow": "../workflows/coffee-payment.yaml",
+        "dependencies": "../plans",
+        "cases": [
+          {
+            "name": "payment declined",
+            "input": {
+              "order": "A"
+            },
+            "answers": {
+              "validatePayment": {
+                "unusable": {
+                  "ok": 7
+                }
+              }
+            },
+            "expect": {
+              "status": "terminated",
+              "step": "paymentFailed",
+              "code": "declined"
+            }
+          }
+        ]
+      },
+      "cases": [
+        {
+          "name": "payment declined",
+          "problems": [
+            "INVALID_ANSWER validatePayment UNSUPPORTED_VERSION"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "unusable answer in a 1.1.0 workflow",
+      "script": {
+        "schemaVersion": "1.0.0",
+        "workflow": "../workflows/advanced.yaml",
+        "dependencies": "../plans",
+        "cases": [
+          {
+            "name": "no confirmation needed",
+            "input": {
+              "title": "Launch",
+              "requirements": [
+                {
+                  "id": 1
+                },
+                {
+                  "id": 2
+                }
+              ],
+              "confirm": false
+            },
+            "answers": {
+              "review/0": {
+                "unusable": {
+                  "ok": 7
+                }
+              },
+              "review/1": {
+                "error": {
+                  "code": "unresolved",
+                  "value": {
+                    "reason": "unclear"
+                  }
+                }
+              }
+            },
+            "expect": {
+              "status": "returned",
+              "step": "complete"
+            }
+          }
+        ]
+      },
+      "cases": [
+        {
+          "name": "no confirmation needed",
+          "problems": [
+            "INVALID_ANSWER review/0 UNSUPPORTED_VERSION"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "unusable answer for an approval",
+      "script": {
+        "schemaVersion": "1.0.0",
+        "workflow": "../orders/review.yaml",
+        "dependencies": "../orders",
+        "cases": [
+          {
+            "name": "approved",
+            "input": {
+              "order": "A1",
+              "amount": 300
+            },
+            "answers": {
+              "notify": {
+                "ok": {
+                  "ticket": "T1"
+                }
+              },
+              "ask": {
+                "unusable": {
+                  "ok": 7
+                }
+              }
+            },
+            "expect": {
+              "status": "returned",
+              "step": "approved"
+            }
+          }
+        ]
+      },
+      "cases": [
+        {
+          "name": "approved",
+          "problems": [
+            "INVALID_ANSWER ask EXPECTED_SIGNAL"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "samples for the leaves only, without the workflow",
+      "script": {
+        "schemaVersion": "1.0.0",
+        "workflow": "../orders/workflow.yaml",
+        "dependencies": "../orders",
+        "cases": [
+          {
+            "name": "a person approves a large order",
+            "input": {
+              "order": "A1",
+              "amount": 101
+            },
+            "answers": {
+              "review": {
+                "answers": {
+                  "notify": {
+                    "ok": {
+                      "ticket": "T1"
+                    }
+                  },
+                  "ask": {
+                    "signal": {
+                      "kind": "approved"
+                    }
+                  }
+                }
+              },
+              "charge": {
+                "ok": {
+                  "receipt": "R1"
+                }
+              }
+            },
+            "expect": {
+              "status": "returned",
+              "step": "placed",
+              "value": {
+                "receipt": "R1"
+              }
+            }
+          },
+          {
+            "name": "a person rejects a large order",
+            "input": {
+              "order": "A1",
+              "amount": 101
+            },
+            "answers": {
+              "review": {
+                "answers": {
+                  "notify": {
+                    "ok": {
+                      "ticket": "T1"
+                    }
+                  },
+                  "ask": {
+                    "signal": {
+                      "kind": "rejected"
+                    }
+                  }
+                }
+              }
+            },
+            "expect": {
+              "status": "terminated",
+              "step": "declined",
+              "code": "declined",
+              "value": {
+                "reason": "rejected by the reviewer"
+              }
+            }
+          },
+          {
+            "name": "nobody decides in two days",
+            "input": {
+              "order": "A1",
+              "amount": 101
+            },
+            "answers": {
+              "review": {
+                "answers": {
+                  "notify": {
+                    "ok": {
+                      "ticket": "T1"
+                    }
+                  },
+                  "ask": {
+                    "signal": {
+                      "kind": "timeout"
+                    }
+                  }
+                }
+              }
+            },
+            "expect": {
+              "status": "terminated",
+              "step": "declined",
+              "code": "declined",
+              "value": {
+                "reason": "nobody decided in two days"
+              }
+            }
+          },
+          {
+            "name": "the desk is down, so nobody is asked",
+            "input": {
+              "order": "A1",
+              "amount": 101
+            },
+            "answers": {
+              "review": {
+                "answers": {
+                  "notify": {
+                    "fault": {
+                      "classification": "transient",
+                      "code": "OFFLINE"
+                    }
+                  }
+                }
+              }
+            },
+            "expect": {
+              "status": "terminated",
+              "step": "unavailable",
+              "value": {
+                "step": "review",
+                "code": "OFFLINE"
+              }
+            }
+          },
+          {
+            "name": "one answer for the whole review still works",
+            "input": {
+              "order": "A1",
+              "amount": 101
+            },
+            "answers": {
+              "review": {
+                "ok": {
+                  "reviewer": "alice"
+                }
+              },
+              "charge": {
+                "ok": {
+                  "receipt": "R1"
+                }
+              }
+            },
+            "expect": {
+              "status": "returned",
+              "step": "placed",
+              "value": {
+                "receipt": "R1"
+              }
+            }
+          },
+          {
+            "name": "a small order needs no review",
+            "input": {
+              "order": "A1",
+              "amount": 100
+            },
+            "answers": {
+              "charge": {
+                "ok": {
+                  "receipt": "R1"
+                }
+              }
+            },
+            "expect": {
+              "status": "returned",
+              "step": "placed",
+              "value": {
+                "receipt": "R1"
+              }
+            }
+          }
+        ],
+        "samples": {
+          "review": {
+            "samples": {
+              "notify": {
+                "ok": {
+                  "ticket": "T1"
+                }
+              }
+            }
+          },
+          "charge": {
+            "ok": {
+              "receipt": "R1"
+            },
+            "errors": {
+              "declined": {
+                "reason": "no funds"
+              }
+            }
+          }
+        }
+      },
+      "explore": {
+        "error": "MISSING_SAMPLE review"
+      }
+    },
+    {
+      "name": "call inside the workflow without a sample",
+      "script": {
+        "schemaVersion": "1.0.0",
+        "workflow": "../orders/workflow.yaml",
+        "dependencies": "../orders",
+        "workflows": [
+          "../orders/review.yaml"
+        ],
+        "cases": [
+          {
+            "name": "a person approves a large order",
+            "input": {
+              "order": "A1",
+              "amount": 101
+            },
+            "answers": {
+              "review": {
+                "answers": {
+                  "notify": {
+                    "ok": {
+                      "ticket": "T1"
+                    }
+                  },
+                  "ask": {
+                    "signal": {
+                      "kind": "approved"
+                    }
+                  }
+                }
+              },
+              "charge": {
+                "ok": {
+                  "receipt": "R1"
+                }
+              }
+            },
+            "expect": {
+              "status": "returned",
+              "step": "placed",
+              "value": {
+                "receipt": "R1"
+              }
+            }
+          },
+          {
+            "name": "a person rejects a large order",
+            "input": {
+              "order": "A1",
+              "amount": 101
+            },
+            "answers": {
+              "review": {
+                "answers": {
+                  "notify": {
+                    "ok": {
+                      "ticket": "T1"
+                    }
+                  },
+                  "ask": {
+                    "signal": {
+                      "kind": "rejected"
+                    }
+                  }
+                }
+              }
+            },
+            "expect": {
+              "status": "terminated",
+              "step": "declined",
+              "code": "declined",
+              "value": {
+                "reason": "rejected by the reviewer"
+              }
+            }
+          },
+          {
+            "name": "nobody decides in two days",
+            "input": {
+              "order": "A1",
+              "amount": 101
+            },
+            "answers": {
+              "review": {
+                "answers": {
+                  "notify": {
+                    "ok": {
+                      "ticket": "T1"
+                    }
+                  },
+                  "ask": {
+                    "signal": {
+                      "kind": "timeout"
+                    }
+                  }
+                }
+              }
+            },
+            "expect": {
+              "status": "terminated",
+              "step": "declined",
+              "code": "declined",
+              "value": {
+                "reason": "nobody decided in two days"
+              }
+            }
+          },
+          {
+            "name": "the desk is down, so nobody is asked",
+            "input": {
+              "order": "A1",
+              "amount": 101
+            },
+            "answers": {
+              "review": {
+                "answers": {
+                  "notify": {
+                    "fault": {
+                      "classification": "transient",
+                      "code": "OFFLINE"
+                    }
+                  }
+                }
+              }
+            },
+            "expect": {
+              "status": "terminated",
+              "step": "unavailable",
+              "value": {
+                "step": "review",
+                "code": "OFFLINE"
+              }
+            }
+          },
+          {
+            "name": "one answer for the whole review still works",
+            "input": {
+              "order": "A1",
+              "amount": 101
+            },
+            "answers": {
+              "review": {
+                "ok": {
+                  "reviewer": "alice"
+                }
+              },
+              "charge": {
+                "ok": {
+                  "receipt": "R1"
+                }
+              }
+            },
+            "expect": {
+              "status": "returned",
+              "step": "placed",
+              "value": {
+                "receipt": "R1"
+              }
+            }
+          },
+          {
+            "name": "a small order needs no review",
+            "input": {
+              "order": "A1",
+              "amount": 100
+            },
+            "answers": {
+              "charge": {
+                "ok": {
+                  "receipt": "R1"
+                }
+              }
+            },
+            "expect": {
+              "status": "returned",
+              "step": "placed",
+              "value": {
+                "receipt": "R1"
+              }
+            }
+          }
+        ],
+        "samples": {
+          "review": {},
+          "charge": {
+            "ok": {
+              "receipt": "R1"
+            },
+            "errors": {
+              "declined": {
+                "reason": "no funds"
+              }
+            }
+          }
+        }
+      },
+      "explore": {
+        "error": "MISSING_SAMPLE review.notify"
+      }
+    },
+    {
+      "name": "sample for the step that wins over the workflow",
+      "script": {
+        "schemaVersion": "1.0.0",
+        "workflow": "../orders/workflow.yaml",
+        "dependencies": "../orders",
+        "workflows": [
+          "../orders/review.yaml"
+        ],
+        "cases": [
+          {
+            "name": "a person approves a large order",
+            "input": {
+              "order": "A1",
+              "amount": 101
+            },
+            "answers": {
+              "review": {
+                "answers": {
+                  "notify": {
+                    "ok": {
+                      "ticket": "T1"
+                    }
+                  },
+                  "ask": {
+                    "signal": {
+                      "kind": "approved"
+                    }
+                  }
+                }
+              },
+              "charge": {
+                "ok": {
+                  "receipt": "R1"
+                }
+              }
+            },
+            "expect": {
+              "status": "returned",
+              "step": "placed",
+              "value": {
+                "receipt": "R1"
+              }
+            }
+          },
+          {
+            "name": "a person rejects a large order",
+            "input": {
+              "order": "A1",
+              "amount": 101
+            },
+            "answers": {
+              "review": {
+                "answers": {
+                  "notify": {
+                    "ok": {
+                      "ticket": "T1"
+                    }
+                  },
+                  "ask": {
+                    "signal": {
+                      "kind": "rejected"
+                    }
+                  }
+                }
+              }
+            },
+            "expect": {
+              "status": "terminated",
+              "step": "declined",
+              "code": "declined",
+              "value": {
+                "reason": "rejected by the reviewer"
+              }
+            }
+          },
+          {
+            "name": "nobody decides in two days",
+            "input": {
+              "order": "A1",
+              "amount": 101
+            },
+            "answers": {
+              "review": {
+                "answers": {
+                  "notify": {
+                    "ok": {
+                      "ticket": "T1"
+                    }
+                  },
+                  "ask": {
+                    "signal": {
+                      "kind": "timeout"
+                    }
+                  }
+                }
+              }
+            },
+            "expect": {
+              "status": "terminated",
+              "step": "declined",
+              "code": "declined",
+              "value": {
+                "reason": "nobody decided in two days"
+              }
+            }
+          },
+          {
+            "name": "the desk is down, so nobody is asked",
+            "input": {
+              "order": "A1",
+              "amount": 101
+            },
+            "answers": {
+              "review": {
+                "answers": {
+                  "notify": {
+                    "fault": {
+                      "classification": "transient",
+                      "code": "OFFLINE"
+                    }
+                  }
+                }
+              }
+            },
+            "expect": {
+              "status": "terminated",
+              "step": "unavailable",
+              "value": {
+                "step": "review",
+                "code": "OFFLINE"
+              }
+            }
+          },
+          {
+            "name": "one answer for the whole review still works",
+            "input": {
+              "order": "A1",
+              "amount": 101
+            },
+            "answers": {
+              "review": {
+                "ok": {
+                  "reviewer": "alice"
+                }
+              },
+              "charge": {
+                "ok": {
+                  "receipt": "R1"
+                }
+              }
+            },
+            "expect": {
+              "status": "returned",
+              "step": "placed",
+              "value": {
+                "receipt": "R1"
+              }
+            }
+          },
+          {
+            "name": "a small order needs no review",
+            "input": {
+              "order": "A1",
+              "amount": 100
+            },
+            "answers": {
+              "charge": {
+                "ok": {
+                  "receipt": "R1"
+                }
+              }
+            },
+            "expect": {
+              "status": "returned",
+              "step": "placed",
+              "value": {
+                "receipt": "R1"
+              }
+            }
+          }
+        ],
+        "samples": {
+          "review": {
+            "ok": {
+              "reviewer": "alice"
+            },
+            "errors": {
+              "rejected": {
+                "reason": "no"
+              },
+              "expired": {
+                "reason": "late"
+              }
+            }
+          },
+          "charge": {
+            "ok": {
+              "receipt": "R1"
+            },
+            "errors": {
+              "declined": {
+                "reason": "no funds"
+              }
+            }
+          }
+        }
+      },
+      "explore": {
+        "runs": 9,
+        "complete": true,
+        "endings": {
+          "declined terminated declined": 4,
+          "placed returned": 2,
+          "unavailable terminated unavailable": 3
+        },
+        "unreached": [],
+        "flags": []
+      }
+    }
+  ]
+}

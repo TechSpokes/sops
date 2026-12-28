@@ -1,14 +1,21 @@
 // Drive a workflow with scripted answers. Shared by the test runner and the
 // explorer. See docs/testing.md.
 import { readFileSync } from 'node:fs'
+import { isDeepStrictEqual } from 'node:util'
 import Ajv from 'ajv/dist/2020.js'
 import { parseDocument } from 'yaml'
 import { fixture } from './advanced-example.mjs'
+import { childOutcome } from './children.mjs'
+import { usableSchemas } from './locked-schemas.mjs'
 import { compilePlan, digest } from './plan.mjs'
 import { loadDependencies } from './plan-example.mjs'
+import { afterAnswer, afterNotStarted, settlement } from './reconcile.mjs'
+import { calls } from './step-shape.mjs'
 import { trace } from './trace.mjs'
 
 const STEP_LIMIT = 10000
+// Longest chain of workflows that call each other, as in a package.
+const WORKFLOW_DEPTH = 8
 const valid = new Ajv({ ownProperties: true }).compile(
   JSON.parse(readFileSync(new URL('../schemas/script/1.0.0.schema.json', import.meta.url))))
 
@@ -16,11 +23,64 @@ const valid = new Ajv({ ownProperties: true }).compile(
 export function readScript(url) {
   const tree = parseDocument(readFileSync(url, 'utf8'), { uniqueKeys: true, logLevel: 'silent' })
   if (tree.errors.length || tree.warnings.length) throw Error('INVALID_SCRIPT ' + (tree.errors[0] ?? tree.warnings[0]).message)
-  const script = tree.toJS()
+  return prepareScript(tree.toJS(), url)
+}
+
+// Compile the workflows that a script document names. `read` gives the text
+// of a workflow by its path in the script.
+export function prepareScript(script, url, read = path => readFileSync(new URL(path, url), 'utf8')) {
   if (!valid(script)) throw Error('INVALID_SCRIPT ' + valid.errors[0].instancePath + ' ' + valid.errors[0].message)
-  const file = new URL(script.workflow, url)
   const deps = loadDependencies(new URL(script.dependencies + '/', url))
-  return { script, bundle: compilePlan(readFileSync(file, 'utf8'), deps, script.workflow), sources: deps.sources }
+  const compiled = path => compilePlan(read(path), deps, path)
+  const workflow = { bundle: compiled(script.workflow), sources: deps.sources,
+    workflows: listed((script.workflows ?? []).map(path => [path, { bundle: compiled(path), sources: deps.sources }])) }
+  checkTree(workflow)
+  return { script, ...workflow }
+}
+
+const provided = ({ contract, operation }) => JSON.stringify([contract, operation])
+
+// The listed workflows by the operation each provides. A listed workflow
+// answers every call of that operation, as if a deployment had bound the
+// slot to it. See docs/children.md.
+function listed(entries) {
+  const workflows = new Map()
+  const paths = new Map()
+  for (const [path, workflow] of entries) {
+    const key = provided(workflow.bundle.plan.provides)
+    if (workflows.has(key)) throw Error('AMBIGUOUS_WORKFLOW ' + paths.get(key) + ' ' + path)
+    workflows.set(key, Object.assign(workflow, { workflows, path }))
+    paths.set(key, path)
+  }
+  return workflows
+}
+
+// The workflow that answers each slot, by the name of the slot.
+export const bound = ({ bundle, workflows }) => new Map(bundle.plan.nodes.flatMap(calls).flatMap(({ slot, operation }) => {
+  const child = workflows?.get(provided(operation))
+  return child ? [[slot, child]] : []
+}))
+
+// Every listed workflow is called, provides what the slot requires, and no
+// chain of calls returns to a workflow or is longer than a package allows.
+export function checkTree(root) {
+  const used = new Set()
+  const open = new Set()
+  function depth(workflow) {
+    if (open.has(workflow)) throw Error('CYCLE ' + workflow.path)
+    open.add(workflow)
+    let deepest = 0
+    for (const [slot, child] of bound(workflow)) {
+      const { operation } = workflow.bundle.plan.nodes.flatMap(calls).find(call => call.slot === slot)
+      if (!isDeepStrictEqual(child.bundle.plan.provides, operation)) throw Error('WRONG_PORT ' + child.path)
+      used.add(child)
+      deepest = Math.max(deepest, depth(child))
+    }
+    open.delete(workflow)
+    return deepest + 1
+  }
+  if (depth(root) > WORKFLOW_DEPTH) throw Error('WORKFLOW_DEPTH')
+  for (const child of root.workflows.values()) if (!used.has(child)) throw Error('UNUSED_WORKFLOW ' + child.path)
 }
 
 // `step`, or `step/2` for a map item or loop iteration, or `step/branch`.
@@ -33,6 +93,18 @@ export function occurrence(node, itemPath) {
 export const lookup = (table, name) => [name, name.split('/')[0]].map(key =>
   Object.hasOwn(table, key) ? table[key] : undefined).find(value => value !== undefined)
 
+// Name what went wrong inside a called workflow after the call, so that
+// `UNANSWERED notify` becomes `UNANSWERED review.notify`.
+export function inside(name, run) {
+  try {
+    return run()
+  } catch (error) {
+    const [code, step, ...detail] = error.message.split(' ')
+    if (!/^[A-Z][A-Z_]+$/.test(code)) throw error
+    throw Error([code, step ? name + '.' + step : name, ...detail].join(' '))
+  }
+}
+
 function signalFor(request, { kind, value }) {
   if (kind === 'timeout') return { kind, elapsedMs: (request.wait ?? request.approval).timeoutMs }
   if (kind === 'reply') return request.wait &&
@@ -40,11 +112,41 @@ function signalFor(request, { kind, value }) {
   return request.approval && { kind, actor: 'script', permission: request.approval.permission, subject: request.subject }
 }
 
-// `respond` gives the answer for an occurrence. `choose` picks an open call to
-// settle by its place in the list, or -1 to claim the next member first.
-export function drive({ bundle, sources }, input, respond, choose) {
+// Settle a call whose complete answer cannot be used, by the rule of
+// "What an answer proves" in docs/writes.md. The script gives the answer, and
+// for a write with a status operation also the report of that operation.
+function refuse(host, bundle, sources, { request, delivery }, { unusable, report }) {
+  if (['1.0.0', '1.1.0'].includes(bundle.plan.schemaVersion)) throw Error('UNSUPPORTED_VERSION')
+  const { operation, reconcile } = request
+  const schemas = usableSchemas(bundle.plan, sources)
+  const valid = ({ $ref }, value) => schemas.validate($ref, value)
+  const success = Object.hasOwn(unusable, 'ok')
+  const { code, value } = unusable.error ?? {}
+  if (success ? valid(operation.output, unusable.ok) : Object.hasOwn(operation.errors, code) && valid(operation.errors[code], value))
+    throw Error('USABLE')
+  const { events: [event], then } = afterAnswer({ effects: operation.effects, reconcile: Boolean(reconcile) },
+    success ? 'invalidOutput' : 'invalidError')
+  if ((then === 'reconcile') !== (report !== undefined)) throw Error(report ? 'UNEXPECTED_REPORT' : 'MISSING_REPORT')
+  if (then === 'fault') return host.settle(delivery, {}, { classification: event.classification, code: event.code })
+  const { kind, value: payload, evidence, ...failure } = settlement(request, report, valid) ?? {}
+  host.append({ ...event, delivery })
+  // A script has no retry policy, so an attempt that never started is the last.
+  if (kind === 'fencedNotStarted') {
+    const { kind: failed, ...exhausted } = afterNotStarted(undefined, { attempt: delivery.attempt, elapsedMs: 0 })
+    host.settle(delivery, evidence, exhausted, evidence)
+  } else if (kind) host.settle(delivery, payload, kind === 'failed' ? failure : undefined, evidence)
+}
+
+// `respond` gives the answer for an occurrence, and also gets the workflow
+// that answers it, if one does. `choose` picks an open call to settle by its
+// place in the list, or -1 to claim the next member first.
+export function drive({ bundle, sources, workflows }, input, respond, choose) {
   const nodes = new Map(bundle.plan.nodes.map(node => [node.id, node]))
-  const host = fixture(input, bundle, digest('scripted run'), { sources })
+  const children = bound({ bundle, workflows })
+  // A call to a workflow and the evidence of a status report need the 1.1.0
+  // history, which the host uses once it is told which slots are workflows.
+  const current = !['1.0.0', '1.1.0'].includes(bundle.plan.schemaVersion)
+  const host = fixture(input, bundle, digest('scripted run'), { sources, ...((children.size || current) && { children: new Set(children.keys()) }) })
   const open = []
   for (let count = 0; count < STEP_LIMIT; count++) {
     const { status, value, ready } = host.read()
@@ -52,7 +154,11 @@ export function drive({ bundle, sources }, input, respond, choose) {
       const entries = trace(host.fold, host.history, host.admission, host.payloads)
       return { status, value, step: entries.at(-1).step, entries }
     }
-    if (!ready.length && !open.length) throw Error('STUCK')
+    if (!ready.length && !open.length) {
+      // A status report of `unknown` settles nothing, so the run cannot end.
+      const { outstanding = [] } = host.read()
+      throw Error(outstanding.length ? 'UNCERTAIN ' + outstanding.map(({ step, itemPath }) => occurrence(nodes.get(step), itemPath)).join(' ') : 'STUCK')
+    }
     const choice = ready.length && !open.length ? -1 : choose(open.map(call => call.name), ready.length > 0)
     if (choice < 0) {
       const [request] = ready
@@ -60,14 +166,20 @@ export function drive({ bundle, sources }, input, respond, choose) {
       continue
     }
     const [{ request, name, delivery }] = open.splice(choice, 1)
-    const answer = respond(name, request)
+    const answer = respond(name, request, children.get(request.slot))
     if (!answer) throw Error('UNANSWERED ' + name)
     try {
-      if (answer.signal) {
+      // The end of the workflow that answers this call.
+      if (answer.ending) {
+        const { value, failure } = childOutcome(answer.ending)
+        host.settle(delivery, value, failure)
+      } else if (answer.answers) throw Error('NO_WORKFLOW')
+      else if (answer.signal) {
         const fields = signalFor(request, answer.signal)
         if (!fields) throw Error('WRONG_SIGNAL')
         host.settle(delivery, { request: request.effect, id: name, elapsedMs: 0, ...fields })
       } else if (request.wait || request.approval) throw Error('EXPECTED_SIGNAL')
+      else if (answer.unusable) refuse(host, bundle, sources, { request, delivery }, answer)
       else if (answer.error) host.settle(delivery, answer.error.value, { classification: 'declared', code: answer.error.code })
       else if (answer.fault) host.settle(delivery, {}, { classification: 'permanent', code: 'SCRIPTED', ...answer.fault })
       else host.settle(delivery, answer.ok)

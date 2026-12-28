@@ -2,7 +2,7 @@
 // node tools/test-workflow.mjs SCRIPT...
 import { isDeepStrictEqual } from 'node:util'
 import { pathToFileURL } from 'node:url'
-import { drive, lookup, readScript } from './script.mjs'
+import { drive, inside, lookup, readScript } from './script.mjs'
 import { renderTrace } from './trace.mjs'
 
 function mismatch({ status, step, value }, expect) {
@@ -13,12 +13,23 @@ function mismatch({ status, step, value }, expect) {
 }
 
 // Calls start as early as possible and settle by position unless `order` says otherwise.
-export function runCase(workflow, { input, answers, order = [], expect }) {
+function run(workflow, input, answers, order = []) {
   const rank = name => order.includes(name) ? order.indexOf(name) : Infinity
   const choose = (open, claimable) => claimable ? -1 :
     open.reduce((best, name, i) => rank(name) < rank(open[best]) ? i : best, 0)
+  // An answer for the step wins. Without one the workflow that answers the
+  // call runs in the same way, with the answers written under the step.
+  const respond = (name, request, child) => {
+    const answer = lookup(answers, name)
+    if (!child || (answer && !answer.answers)) return answer
+    return { ending: inside(name, () => run(child, request.input, answer?.answers ?? {}, answer?.order)) }
+  }
+  return drive(workflow, input, respond, choose)
+}
+
+export function runCase(workflow, { input, answers, order, expect }) {
   try {
-    const result = drive(workflow, input, name => lookup(answers, name), choose)
+    const result = run(workflow, input, answers, order)
     return { problems: mismatch(result, expect), ...result }
   } catch (error) {
     if (!/^[A-Z][A-Z_]+/.test(error.message)) throw error
@@ -26,10 +37,9 @@ export function runCase(workflow, { input, answers, order = [], expect }) {
   }
 }
 
-export const runScript = url => {
-  const { script, ...workflow } = readScript(url)
-  return (script.cases ?? []).map(item => ({ name: item.name, ...runCase(workflow, item) }))
-}
+export const runCases = ({ script, ...workflow }) =>
+  (script.cases ?? []).map(item => ({ name: item.name, ...runCase(workflow, item) }))
+export const runScript = url => runCases(readScript(url))
 
 if (import.meta.main) {
   const files = process.argv.slice(2)

@@ -1,0 +1,55 @@
+# See docs/testing.md. The review is the workflow review.yaml here, so each
+# case runs through both workflows.
+schemaVersion: 1.0.0
+workflow: ../orders/workflow.yaml
+dependencies: ../orders
+workflows: [../orders/review.yaml]
+cases:
+  - name: a person approves a large order
+    input: { order: A1, amount: 101 }
+    answers:
+      review:
+        answers:
+          notify: { ok: { ticket: T1 } }
+          ask: { signal: { kind: approved } }
+      charge: { ok: { receipt: R1 } }
+    expect: { status: returned, step: placed, value: { receipt: R1 } }
+  - name: a person rejects a large order
+    input: { order: A1, amount: 101 }
+    answers:
+      review:
+        answers:
+          notify: { ok: { ticket: T1 } }
+          ask: { signal: { kind: rejected } }
+    expect: { status: terminated, step: declined, code: declined, value: { reason: rejected by the reviewer } }
+  - name: nobody decides in two days
+    input: { order: A1, amount: 101 }
+    answers:
+      review:
+        answers:
+          notify: { ok: { ticket: T1 } }
+          ask: { signal: { kind: timeout } }
+    expect: { status: terminated, step: declined, code: declined, value: { reason: nobody decided in two days } }
+  - name: the desk is down, so nobody is asked
+    input: { order: A1, amount: 101 }
+    answers:
+      review:
+        answers:
+          notify: { fault: { classification: transient, code: OFFLINE } }
+    expect: { status: terminated, step: unavailable, value: { step: review, code: OFFLINE } }
+  - name: one answer for the whole review still works
+    input: { order: A1, amount: 101 }
+    answers:
+      review: { ok: { reviewer: alice } }
+      charge: { ok: { receipt: R1 } }
+    expect: { status: returned, step: placed, value: { receipt: R1 } }
+  - name: a small order needs no review
+    input: { order: A1, amount: 100 }
+    answers:
+      charge: { ok: { receipt: R1 } }
+    expect: { status: returned, step: placed, value: { receipt: R1 } }
+samples:
+  review:
+    samples:
+      notify: { ok: { ticket: T1 } }
+  charge: { ok: { receipt: R1 }, errors: { declined: { reason: no funds } } }

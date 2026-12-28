@@ -2,17 +2,20 @@
 // node tools/explore.mjs SCRIPT [--max-runs N] [--seed S]. See docs/testing.md.
 import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
+import { inOrder, ordered } from './canonical.mjs'
+import { childOutcome } from './children.mjs'
 import { random } from './generate-workflows.mjs'
-import { drive, lookup, readScript } from './script.mjs'
+import { drive, inside, lookup, readScript } from './script.mjs'
 
-function options(node, name, samples) {
-  const sample = lookup(samples, name) ?? {}
+// The answers to try for one call: the output, the alternatives as written,
+// each declared error in the canonical order of the codes, then a fault.
+function options(node, name, sample) {
   if (node.approval) return ['approved', 'rejected', 'timeout'].map(kind => ({ signal: { kind } }))
   if (!Object.hasOwn(sample, 'ok')) throw Error('MISSING_SAMPLE ' + name)
   const values = [sample.ok, ...(sample.alternatives ?? [])]
   if (node.wait) return [...values.map(value => ({ signal: { kind: 'reply', value } })), { signal: { kind: 'timeout' } }]
   const operation = node.parallel?.[name.split('/')[1]]?.operation ?? node.operation
-  return [...values.map(ok => ({ ok })), ...Object.keys(operation.errors).map(code => {
+  return [...values.map(ok => ({ ok })), ...inOrder(Object.keys(operation.errors)).map(code => {
     if (!Object.hasOwn(sample.errors ?? {}, code)) throw Error('MISSING_SAMPLE ' + name + ' ' + code)
     return { error: { code, value: sample.errors[code] } }
   }), { fault: sample.fault ?? {} }]
@@ -38,46 +41,73 @@ function* everyChoice(run) {
 }
 
 // `maxRuns` bounds the systematic search for each input.
-export function explore({ script, ...workflow }, inputs, { maxRuns = 2000, seed = '1' } = {}) {
+export const explore = (workflow, inputs, limits) => search(workflow, inputs, limits).report
+
+// The report, and the distinct ways the workflow ended for a caller.
+function search({ script, ...workflow }, inputs, { maxRuns = 2000, seed = '1' } = {}) {
   const nodes = new Map(workflow.bundle.plan.nodes.map(node => [node.id, node]))
+  // A 1.0 workflow starts every call that can start before one finishes, as
+  // map.mjs issues the whole window at once. Later versions claim one by one.
+  const together = workflow.bundle.plan.schemaVersion === '1.0.0'
   const endings = new Map()
+  const outcomes = new Map()
   const flags = new Map()
+  const explored = new Map()
   let runs = 0
   let complete = true
   const flag = (code, detail, answers) => {
     const key = code + ' ' + detail
-    if (!flags.has(key)) flags.set(key, { code, detail, answers: Object.fromEntries(answers) })
+    if (!flags.has(key)) flags.set(key, { code, detail, answers })
+  }
+
+  // The endings of the workflow that answers a call are the samples of the
+  // call. Its own samples are written under the step.
+  function called(name, child, input, samples) {
+    const key = JSON.stringify([name, input])
+    if (!explored.has(key)) {
+      const found = inside(name, () => search({ script: { samples }, ...child }, [input], { maxRuns, seed }))
+      for (const { code, detail, answers } of found.report.flags) flag(code, name + ': ' + detail, { [name]: { answers } })
+      complete &&= found.report.complete
+      explored.set(key, found.outcomes.map(ending => ({ ending })))
+    }
+    return explored.get(key)
   }
 
   // One run. An occurrence keeps its answer in every order.
   function once(input, answers, pickAnswer, pickOrder) {
     runs++
-    const respond = (name, { step }) => {
+    const respond = (name, { step, input: sent }, child) => {
       if (!answers.has(name)) {
-        const list = options(nodes.get(step), name, script.samples ?? {})
+        const sample = lookup(script.samples ?? {}, name) ?? {}
+        const list = child && !Object.hasOwn(sample, 'ok') ? called(name, child, sent, sample.samples ?? {}) :
+          options(nodes.get(step), name, sample)
+        if (!list.length) throw Error('STUCK')
         answers.set(name, list[pickAnswer(list.length)])
       }
       return answers.get(name)
     }
     const choose = (open, claimable) => {
+      if (claimable && together) return -1
       const count = open.length + (claimable ? 1 : 0)
       return (count > 1 ? pickOrder(count) : 0) - (claimable ? 1 : 0)
     }
     try {
       const { status, value, step } = drive(workflow, input, respond, choose)
+      const outcome = JSON.stringify(ordered(childOutcome({ status, value })))
+      if (!outcomes.has(outcome)) outcomes.set(outcome, { status, step, value })
       const { fault, code } = status === 'terminated' ? value : {}
-      if (fault === 'evaluation') flag('EVALUATION_FAULT', step + ' ' + code, answers)
+      if (fault === 'evaluation') flag('EVALUATION_FAULT', step + ' ' + code, Object.fromEntries(answers))
       const ending = [step, status, ...(status === 'terminated' ? [fault ?? code] : [])].join(' ')
       endings.set(ending, (endings.get(ending) ?? 0) + 1)
       return ending + (fault ? ' ' + code : '')
     } catch (error) {
       if (!['STUCK', 'RUN_LIMIT'].includes(error.message)) throw error
-      flag(error.message, 'no ending', answers)
+      flag(error.message, 'no ending', Object.fromEntries(answers))
       return error.message
     }
   }
   function compare(found, answers) {
-    if (found.size > 1) flag('ORDER_DEPENDENT', [...found].sort().join(' or '), answers)
+    if (found.size > 1) flag('ORDER_DEPENDENT', [...found].sort().join(' or '), Object.fromEntries(answers))
   }
 
   // False when the bound was reached first.
@@ -109,8 +139,11 @@ export function explore({ script, ...workflow }, inputs, { maxRuns = 2000, seed 
   })
   const reached = new Set([...endings.keys()].map(ending => ending.split(' ')[0]))
   const unreached = workflow.bundle.plan.nodes.filter(node => (node.return || node.fail) && !reached.has(node.id))
-  return { runs, complete, ...(!complete && { seed }), endings: Object.fromEntries([...endings].sort()),
-    unreached: unreached.map(node => node.id), flags: [...flags.values()] }
+  // A caller sees results first, then declared errors, then faults.
+  const rank = ({ status, value }) => status === 'returned' ? 0 : value?.fault ? 2 : 1
+  const sorted = [...outcomes].sort(([a, x], [b, y]) => rank(x) - rank(y) || (a < b ? -1 : 1)).map(([, ending]) => ending)
+  return { outcomes: sorted, report: { runs, complete, ...(!complete && { seed }), endings: Object.fromEntries([...endings].sort()),
+    unreached: unreached.map(node => node.id), flags: [...flags.values()] } }
 }
 
 // The distinct inputs of all cases.
