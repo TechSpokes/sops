@@ -21,7 +21,8 @@ A procedure is built of steps. The steps carry the logic of the procedure.
 2. It passes data to its operation.
 3. The operation returns data, or it fails.
 4. If the operation fails, the step takes the error exit.
-5. Otherwise the step goes to a landing point.
+5. Otherwise the step may write what came back into the context, and goes to a
+   landing point.
 
 A step is a wrapper of its operation. The operation does the work. The step
 says what goes in, what must come back and where to go next.
@@ -53,15 +54,19 @@ Any operation that satisfies them can be hooked on the step.
 
 ## Transform or route
 
-A step does one of two things, never both.
+The operation of a step returns one of two things, never both.
 
 | The step | The operation returns | The step then |
 | --- | --- | --- |
-| Transforms | Data | Writes it into the context and goes to its one landing point |
-| Routes | One of the landing points of the step | Goes there. It writes nothing |
+| Transforms | Data | Goes to its one landing point |
+| Routes | One of the landing points of the step | Goes there |
 
 A step that routes does not interpret what comes back. The returned value is
 the landing point.
+
+Either step may write what came back, at the places it declares in `writes`.
+A step that routes can write the landing point it was sent to. The context
+then says where the run went.
 
 ## Each
 
@@ -89,7 +94,6 @@ The operation of a step can be a procedure. This is how workflows are nested.
 | Finding | Reported when |
 | --- | --- |
 | Unknown step | A landing point or an error exit names a step that is not in the procedure |
-| Transform and route | A step writes and has more than one landing point |
 | Unread list | `each` names a place the step does not read |
 
 ## Example
