@@ -55,12 +55,12 @@ new plan can replay the record.
 
 If the new plan cannot read the record to its end, its list ends with the
 fact of the step where it stops. That fact has no `stopRule` and no
-`contracts`. A plan reads the record twice: every event by the rules of the
-[journal](history.md), then the steps. If the journal of the new plan
-refuses an event, the steps are read from the events before it, and the
-list ends with the step that the event belongs to. `JOIN_STOPPED` is such a
-refusal: the record has a claim in a join that has stopped under the new
-plan.
+`contracts`, and the two are not compared at that step. A plan reads the
+record twice: every event by the rules of the [journal](history.md), then
+the steps. If the journal of the new plan refuses an event, the steps are
+read from the events before it, and the list ends with the step that the
+event belongs to. `JOIN_STOPPED` is such a refusal: the record has a claim
+in a join that has stopped under the new plan.
 
 ### The request
 
