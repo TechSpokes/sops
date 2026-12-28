@@ -3,8 +3,11 @@
 import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { fixture } from './advanced-example.mjs'
-import { checkMigration, migrate } from './migrate.mjs'
-import { deps, document, order } from './orders-example.mjs'
+import { advancedReplay } from './advanced.mjs'
+import { deployment as started, hostTree } from './children-example.mjs'
+import { startedBy } from './children.mjs'
+import { auditMigrations, checkMigration, migrate } from './migrate.mjs'
+import { deps, document, order, review, source } from './orders-example.mjs'
 import { compilePlan, digest } from './plan.mjs'
 import { planExample } from './plan-example.mjs'
 import { readWorkflow } from './workflow.mjs'
@@ -104,10 +107,12 @@ export function vectors() {
   const { sources } = deps()
   const compiled = plans()
   const cases = []
-  function add(position, to, record = false) {
+  // `moving` names the deployment of the move and says how it differs.
+  function add(position, to, record = false, [label, deployment] = []) {
     const run = positions(compiled.first, sources, record)[position]
-    cases.push({ name: [position, to, ...(record ? ['recorded'] : [])].join(' '), from: 'first', to, ...copy(run),
-      expected: checkMigration(run.history, run.admission, compiled.first, compiled[to], { payloads: run.payloads, sources }) })
+    cases.push({ name: [position, to, ...(record ? ['recorded'] : [])].join(' ') + (label ? ', ' + label : ''), from: 'first', to,
+      ...(deployment && { deployment }), ...copy(run),
+      expected: checkMigration(run.history, run.admission, compiled.first, compiled[to], { payloads: run.payloads, sources, deployment }) })
   }
   for (const to of Object.keys(variants)) add('charging', to)
   for (const to of Object.keys(variants).slice(1)) add('charging', to, true)
@@ -130,7 +135,281 @@ export function vectors() {
   const versions = versionCases()
   Object.assign(compiled, versions.plans)
   cases.push(...versions.cases, ...relocked(compiled.first))
-  return { plans: compiled, cases, moved: moved(positions(compiled.first, sources, true).charging, compiled, sources) }
+  // The same plan under another deployment is a move. Under the deployment
+  // in force nothing would change.
+  add('charging', 'first', false, ['another deployment', deployments.new])
+  add('charging', 'first', false, ['the deployment in force', deployments.old])
+  add('stopping', 'first', false, ['another deployment', deployments.new])
+  add('closed', 'first', false, ['another deployment', deployments.new])
+  const tree = treeVectors()
+  Object.assign(compiled, tree.plans)
+  cases.push(...tree.cases)
+  return { plans: compiled, cases, moved: moved(positions(compiled.first, sources, true).charging, compiled, sources), trees: tree.trees }
+}
+
+// ---- Runs that call each other. See "Runs that call each other" in
+// docs/migration.md.
+const corrected = digest('corrected orders deployment')
+const provided = digest('orders deployment with a provider for the review')
+const large = { order: 'A1', amount: 300 }
+const second = { order: 'A2', amount: 300 }
+function treeVectors() {
+  const locked = deps()
+  const { sources } = locked
+  const edited = (text, change) => {
+    const doc = readWorkflow(text)
+    change(doc)
+    return compilePlan(JSON.stringify(doc), locked)
+  }
+  const item = locked.catalog.find(op => op.operation === 'review').input
+  const reviews = success => ({
+    go: { call: 'review', input: literal([large, second]), map: { item, join: 'collect', maxConcurrency: 2 }, success, fault: 'unavailable' },
+    end: { return: literal({ receipt: 'done' }) }, unavailable: first.unavailable })
+  const plans = {
+    orders: compilePlan(source, locked),
+    review: compilePlan(review, locked),
+    // The desk is told after the charge. A run that waits for its review
+    // has not reached that.
+    'orders told': edited(source, doc => {
+      doc.requires.desk = { contract: 'https://contracts.example.org/orders/desk/1', operation: 'notify' }
+      doc.steps.charge.success = 'tell'
+      doc.steps.tell = { call: 'desk', input: from('/input'), success: 'placed', fault: 'unavailable' }
+    }),
+    // The review gets another amount, which changes the call that is open.
+    'orders other input': edited(source, doc => { doc.steps.review.input = { object: { order: from('/input/order'), amount: literal(7) } } }),
+    // Another reason for a rejection. The contract stays.
+    'review reworded': edited(review, doc => { doc.steps.rejected.payload = literal({ reason: 'rejected after a second look' }) }),
+    // The review would no longer provide what its caller relies on.
+    'review other contract': edited(review, doc => { doc.provides.permissions = [] }),
+    // Two orders are reviewed at the same time.
+    'two reviews': compilePlan(JSON.stringify(document(reviews('end'))), locked),
+    // The desk is told after both reviews.
+    'two reviews told': compilePlan(JSON.stringify(document({ ...reviews('tell'),
+      tell: { call: 'desk', input: from('/input'), success: 'end', fault: 'unavailable' } })), locked)
+  }
+  // The workflow that each deployment binds to the slot `review`. The last
+  // one binds it to a provider.
+  const bound = { [started]: { review: 'review' }, [corrected]: { review: 'review reworded' }, [provided]: {} }
+  const workflows = Object.fromEntries(Object.entries(bound).map(([deployment, slots]) =>
+    [deployment, Object.fromEntries(Object.entries(slots).map(([slot, name]) => [slot, plans[name]]))]))
+  const cases = []
+  const start = (parent = 'orders') => hostTree(plans[parent], large, { workflows: workflows[started], sources })
+  // A check with the record at that moment. `move` applies it when it is allowed.
+  function checked(name, run, from, to, deployment, move) {
+    const record = copy(run)
+    const { allowed, proof, digest, divergence } = move()
+    cases.push({ name, from, to, ...(deployment && { deployment }), ...record, expected: allowed ? { allowed, proof, digest } : { allowed, divergence } })
+  }
+  const moveParent = (name, tree, from, to, deployment) =>
+    checked(name, tree.parent, from, to, deployment, () => tree.move(plans[to], deployment, workflows[deployment]))
+  const moveChild = (name, tree, call, from, to, deployment) =>
+    checked(name, tree.runs.get(call.child), from, to, deployment, () => tree.moveChild(call, plans[to], deployment))
+  const notify = run => run.settle(run.claim(), { ticket: 'T1' })
+  // The child tells the desk and asks a person. The decision arrives later.
+  function ask(tree, call) {
+    const child = tree.start(call)
+    notify(child)
+    return child.claim()
+  }
+  function decide(tree, call, wait, kind) {
+    const child = tree.runs.get(call.child)
+    const { subject } = child.read().outstanding.find(({ effect }) => effect === wait.effect)
+    child.settle(wait, { kind, actor: 'alice', permission: 'approveOrder', id: 'decision-' + wait.itemPath.join('-'), request: wait.effect, elapsedMs: 5, subject })
+    child.finish()
+    tree.report(call)
+  }
+  const done = run => ({ admission: run.admission, ...run.finish() })
+  const result = tree => ({ parent: done(tree.parent), children: [...tree.runs.values()].map(done) })
+  const scripts = {
+    // The child is still the child of the call. It ends under its own plan
+    // and deployment, and the parent goes on under the new ones.
+    'parent moved while its child runs'() {
+      const tree = start()
+      const call = tree.parent.claim()
+      const wait = ask(tree, call)
+      moveParent('parent with an open call to a workflow', tree, 'orders', 'orders told', corrected)
+      decide(tree, call, wait, 'approved')
+      tree.parent.settle(tree.parent.claim(), { receipt: 'R1' })
+      notify(tree.parent)
+      return tree
+    },
+    // The parent records nothing of the move and takes the result by the
+    // contract.
+    'child moved while its parent waits'() {
+      const tree = start()
+      const call = tree.parent.claim()
+      const wait = ask(tree, call)
+      moveChild('called run that waits for a person', tree, call, 'review', 'review reworded', corrected)
+      decide(tree, call, wait, 'rejected')
+      return tree
+    },
+    // A correction that needs both runs is two moves.
+    'parent and child moved'() {
+      const tree = start()
+      const call = tree.parent.claim()
+      const wait = ask(tree, call)
+      moveParent('parent before its child moves', tree, 'orders', 'orders told', corrected)
+      moveChild('called run after its parent has moved', tree, call, 'review', 'review reworded', corrected)
+      decide(tree, call, wait, 'rejected')
+      return tree
+    },
+    'child and parent moved'() {
+      const tree = start()
+      const call = tree.parent.claim()
+      const wait = ask(tree, call)
+      moveChild('called run before its parent moves', tree, call, 'review', 'review reworded', corrected)
+      moveParent('parent after its child has moved', tree, 'orders', 'orders told', corrected)
+      decide(tree, call, wait, 'approved')
+      tree.parent.settle(tree.parent.claim(), { receipt: 'R1' })
+      notify(tree.parent)
+      return tree
+    },
+    // The first review was started under the first deployment and stays as
+    // it is. The second starts after the move, with what the new deployment
+    // binds.
+    'deployment moved alone'() {
+      const tree = start('two reviews')
+      const one = tree.parent.claim()
+      const wait = ask(tree, one)
+      moveParent('same plan and another deployment, with an open call to a workflow', tree, 'two reviews', 'two reviews', corrected)
+      const two = tree.parent.claim()
+      decide(tree, two, ask(tree, two), 'rejected')
+      decide(tree, one, wait, 'rejected')
+      return tree
+    },
+    // The parent moves to another plan. A call that is claimed afterwards
+    // still has the revision of the header in its delivery, and so has the
+    // header of the child it starts.
+    'child started after its parent has moved to another plan'() {
+      const tree = start('two reviews')
+      const one = tree.parent.claim()
+      const wait = ask(tree, one)
+      moveParent('parent with one of two calls to a workflow open', tree, 'two reviews', 'two reviews told', corrected)
+      const two = tree.parent.claim()
+      decide(tree, two, ask(tree, two), 'approved')
+      decide(tree, one, wait, 'approved')
+      notify(tree.parent)
+      return tree
+    },
+    // The new deployment binds the slot to a provider. The child that has
+    // started ends as a child, and the later call is an ordinary call.
+    'slot bound to a provider after the move'() {
+      const tree = start('two reviews')
+      const one = tree.parent.claim()
+      const wait = ask(tree, one)
+      moveParent('same plan and a deployment that binds the slot to a provider', tree, 'two reviews', 'two reviews', provided)
+      tree.parent.settle(tree.parent.claim(), { reviewer: 'bob' })
+      decide(tree, one, wait, 'approved')
+      return tree
+    },
+    // The start decides, not the claim: a child that is admitted after the
+    // move is what the new deployment binds.
+    'call claimed before the move and started after it'() {
+      const tree = start()
+      const call = tree.parent.claim()
+      moveParent('same plan and another deployment, before the child is started', tree, 'orders', 'orders', corrected)
+      decide(tree, call, ask(tree, call), 'rejected')
+      return tree
+    },
+    // The start of the first attempt never arrived. The lookup finds no
+    // child, and the second attempt starts one after the move.
+    'call claimed again after the move'() {
+      const tree = start()
+      const lost = tree.parent.claim()
+      tree.parent.append({ kind: 'uncertain', delivery: lost })
+      moveParent('same plan and another deployment, with an uncertain start', tree, 'orders', 'orders', corrected)
+      if (tree.lookup(lost)) throw Error('CHILD_FOUND')
+      const call = tree.parent.claim(undefined, 2)
+      decide(tree, call, ask(tree, call), 'rejected')
+      return tree
+    },
+    // A claim for a workflow keeps its form. Under a deployment that binds
+    // the slot to a provider no child starts for it, so the attempt is
+    // refused like an uncertain start that found no child, and the next
+    // claim is an ordinary call.
+    'call claimed for a workflow and not started, slot bound to a provider after the move'() {
+      const tree = start()
+      const lost = tree.parent.claim()
+      tree.parent.append({ kind: 'uncertain', delivery: lost })
+      moveParent('same plan and a deployment that binds the slot to a provider, with an uncertain start', tree, 'orders', 'orders', provided)
+      if (tree.lookup(lost)) throw Error('CHILD_FOUND')
+      tree.parent.settle(tree.parent.claim(undefined, 2), { reviewer: 'bob' })
+      tree.parent.settle(tree.parent.claim(), { receipt: 'R1' })
+      return tree
+    }
+  }
+  const trees = Object.fromEntries(Object.entries(scripts).map(([name, script]) => [name, script()]))
+  const runs = Object.fromEntries(Object.entries(trees).map(([name, tree]) => [name, result(tree)]))
+
+  // Refusals. An open call to a workflow is compared like any other call.
+  const waiting = () => {
+    const tree = start()
+    const call = tree.parent.claim()
+    ask(tree, call)
+    return { tree, call }
+  }
+  const one = waiting()
+  moveParent('open call to a workflow with another input', one.tree, 'orders', 'orders other input', corrected)
+  moveChild('called run that would provide another contract', one.tree, one.call, 'review', 'review other contract', corrected)
+  moveParent('same plan and the deployment in force, with an open call to a workflow', one.tree, 'orders', 'orders', started)
+  // What the review returns has other content in the lock of the new plan.
+  const other = relock(defs => { defs.review.properties.reviewer = { type: 'string', maxLength: 5 } })
+  const to = compilePlan(source, other.dependencies)
+  cases.push({ name: 'schema of the open call to a workflow changed', from: 'orders', plan: to, resources: other.resources, deployment: corrected,
+    ...copy(one.tree.parent), expected: checkMigration(one.tree.parent.history, one.tree.parent.admission, plans.orders, to,
+      { payloads: one.tree.parent.payloads, sources, newSources: other.sources, deployment: corrected }) })
+
+  // The call that was claimed after the move to another plan, with the
+  // headers that do and do not make a run its child.
+  const later = runs['child started after its parent has moved to another plan']
+  const { delivery } = later.parent.history.events.findLast(event => event.kind === 'claimed' && event.delivery.child)
+  const { execution, revision, step, itemPath, effect } = delivery
+  const header = { execution, revision, step, itemPath, effect }
+  const headers = Object.entries({ 'the revision in the header of the parent': header,
+    'the plan that the parent has moved to': { ...header, revision: later.parent.admission.current.revision } })
+    .map(([name, parent]) => ({ name, parent, started: startedBy(delivery, parent) }))
+
+  // Records that replay or the audit refuses.
+  const altered = (run, change) => {
+    const { admission, history, payloads } = structuredClone(run)
+    change(history, admission)
+    return { admission, history, payloads }
+  }
+  const alone = runs['deployment moved alone'].parent
+  const proofOf = name => cases.find(vector => vector.name === name).expected.digest
+  const refused = [
+    { name: 'move to the same plan under the deployment in force', check: 'replay', error: 'WRONG_MIGRATION', ...altered(alone, (history, admission) => {
+      history.events.find(event => event.kind === 'migrated').deployment = history.deployment
+      admission.current.deployment = history.deployment
+    }) },
+    { name: 'move of the deployment alone with the proof of another record', check: 'audit', error: 'INVALID_PROOF 2', ...altered(alone, history => {
+      history.events.find(event => event.kind === 'migrated').proof = proofOf('same plan and another deployment, before the child is started')
+    }) },
+    { name: 'child whose header names the plan that its parent has moved to', check: 'replay', error: 'WRONG_CHILD',
+      ...altered(later.children[1], (history, admission) => {
+        history.parent.revision = admission.parent.revision = later.parent.admission.current.revision
+      }) }
+  ]
+  // Every run passes the audit, and each refused record fails as it says.
+  const byRevision = new Map(Object.values(plans).map(bundle => [bundle.revision, bundle]))
+  const stored = payloads => new Map(Object.entries(payloads).map(([key, text]) => [key, Buffer.from(text)]))
+  const audit = ({ history, admission, payloads }) =>
+    auditMigrations(history, admission, { payloads: stored(payloads), plans: byRevision, sources: () => sources })
+  for (const tree of Object.values(runs)) for (const run of [tree.parent, ...tree.children]) audit(run)
+  for (const { name, check, error, ...record } of refused) {
+    const bundle = byRevision.get(record.admission.current?.revision ?? record.history.revision)
+    let found
+    try {
+      if (check === 'audit') audit(record)
+      else advancedReplay(bundle, sources)(record.history, record.admission, stored(record.payloads))
+    } catch ({ message }) {
+      found = message
+    }
+    if (found !== error) throw Error(name + ': ' + found)
+  }
+  const deployments = Object.fromEntries(Object.entries(workflows).map(([deployment, slots]) =>
+    [deployment, Object.fromEntries(Object.entries(slots).map(([slot, bundle]) => [slot, bundle.revision]))]))
+  return { plans, cases, trees: { deployments, runs, delivery, headers, refused } }
 }
 
 // A map in progress, moved from 1.1.0 to 1.2.0. Join failures are
@@ -177,12 +456,24 @@ function versionCases() {
   return { plans: named, cases }
 }
 
+// The dependencies of the orders example under a lock where one schema has
+// other content, and the new bytes.
+function relock(edit) {
+  const locked = deps()
+  const [entry] = locked.lock.resources
+  const file = JSON.parse(locked.sources.get(entry.retrieval))
+  edit(file.$defs)
+  const text = JSON.stringify(file)
+  const lock = structuredClone(locked.lock)
+  lock.resources[0].integrity = 'sha256-' + createHash('sha256').update(text).digest('hex')
+  const sources = new Map([...locked.sources, [entry.retrieval, Buffer.from(text)]])
+  return { dependencies: { ...locked, lock, sources }, sources, resources: { [entry.retrieval]: text } }
+}
+
 // The same workflow under a lock where one schema has other content. The case
 // holds the plan and the new bytes.
 function relocked(bundle) {
-  const locked = deps()
-  const { sources } = locked
-  const [entry] = locked.lock.resources
+  const { sources } = deps()
   const edits = {
     'schema of the open call changed': defs => { defs.receipt.properties.receipt = { type: 'string', maxLength: 5 } },
     'schema of the caller changed': defs => { defs.confirmation.properties.receipt = { type: 'string', maxLength: 5 } },
@@ -191,15 +482,10 @@ function relocked(bundle) {
     'format added to the schema of the caller': defs => { defs.confirmation.properties.receipt = { type: 'string', format: 'date' } }
   }
   return Object.entries(edits).map(([name, edit]) => {
-    const file = JSON.parse(sources.get(entry.retrieval))
-    edit(file.$defs)
-    const text = JSON.stringify(file)
-    const lock = structuredClone(locked.lock)
-    lock.resources[0].integrity = 'sha256-' + createHash('sha256').update(text).digest('hex')
-    const newSources = new Map([...sources, [entry.retrieval, Buffer.from(text)]])
-    const to = compilePlan(JSON.stringify(document(first)), { ...locked, lock, sources: newSources })
+    const { dependencies, sources: newSources, resources } = relock(edit)
+    const to = compilePlan(JSON.stringify(document(first)), dependencies)
     const run = positions(bundle, sources, false).charging
-    return { name, from: 'first', plan: to, resources: { [entry.retrieval]: text }, ...copy(run),
+    return { name, from: 'first', plan: to, resources, ...copy(run),
       expected: checkMigration(run.history, run.admission, bundle, to, { payloads: run.payloads, sources, newSources }) }
   })
 }

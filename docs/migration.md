@@ -5,9 +5,9 @@ workflow never disturbs it. That is the default, and it is the right choice
 for almost every change.
 
 Sometimes a defect sits in a part that a running execution has not reached
-yet. An operator can then move that one execution to a corrected plan. The
-move is explicit, checked and recorded in the history. An engine never does
-it on its own.
+yet. An operator can then move that one execution to a corrected plan, to a
+corrected deployment or to both. The move is explicit, checked and recorded
+in the history. An engine never does it on its own.
 
 ## The check
 
@@ -15,12 +15,18 @@ it on its own.
 and compares what happened. Everything the run has done must be the same.
 Everything it has not reached may change.
 
+The check is given the record with its trusted admission, both plans with
+their locked resources, and the deployment revision that the move puts in
+force. The deployment in force is `current.deployment` of the admission, or
+`deployment` of the header if the run has not moved. The check only asks
+whether the two deployment revisions are equal. It reads no deployment.
+
 First apply these rules in order. None of them names a step.
 
 | Reason | Applies when |
 | --- | --- |
 | `CLOSED`, `CANCELLED` | The run has ended, or cancellation was requested |
-| `SAME_PLAN` | Both revisions are equal |
+| `SAME_PLAN` | Both plan revisions are equal, and the deployment of the move is the one in force |
 | `CONTRACT_CHANGED` | `provides` differs, or the content of a schema it refers to |
 
 Then drop recorded `transition` events and list the facts of each plan in
@@ -141,7 +147,68 @@ plan with `WRONG_PLAN`. A run can move more than once. A 1.0.0 history
 continues at 1.1.0, with its earlier events unchanged.
 
 The check compares plans, not deployments. Make sure that the new deployment
-still sends an open call to a provider that knows its effect ID.
+still sends an open call to a provider that knows its effect ID. An open
+call to a workflow whose child has started needs nothing from the new
+deployment, because [that child stays](#runs-that-call-each-other). A child
+that has not started is started by the new deployment.
+
+## The deployment alone
+
+A deployment decides who fulfils each slot. A move can change it and keep
+the plan: `from` and `to` are then the plan in force, and the deployment
+revision is another one. This is how a correction in a called workflow
+reaches a parent that is running. The new deployment binds the slot to the
+corrected workflow, and every child that starts from then on is that one.
+
+- `CLOSED`, `CANCELLED` and `SAME_PLAN` apply as for any move.
+- Nothing of the plan can differ, so the move is then allowed.
+- The proof has the same fields, with `from` equal to `to`.
+- The `migrated` event records the new deployment, `current` names it, and
+  the [audit](#audit) repeats the check as for any move.
+
+A `migrated` event that changes neither the plan nor the deployment is
+refused by replay with `WRONG_MIGRATION`. After a move of the deployment
+alone replay takes the same plan, with an admission whose `current` names
+the new deployment.
+
+## Runs that call each other
+
+A [child run](children.md) and its parent are two runs. Each one moves by
+itself, with its own check, and no check reads the other run.
+
+**The parent moves.** For the check, an open call to a workflow is an open
+call like any other. `calls`, `contracts` and the open effect IDs decide.
+
+- The `parent` header of the child names the call as its delivery does: the
+  execution of the parent, the revision in the header of the parent's
+  history, the step, the item path and the effect. A move changes none of
+  them. The revision is never the plan in force. So the child is still the
+  child, under the same ID.
+- Nothing of the child is compared with the new plan or the new deployment
+  of the parent. A child that has started goes on under its own admission,
+  with its own plan revision and deployment, also if the new deployment
+  binds the slot to another workflow or to a provider.
+- A child is admitted with the workflow that the deployment in force of the
+  parent binds to the slot at that moment. The new binding therefore holds
+  for every child that starts after the move: for a later call, for a later
+  attempt, and for a call that was claimed before the move and had not
+  started. Only a child that exists is kept. In the records, the deployment
+  in the header of a child is therefore one that was in force for its
+  parent at the first claim of the call or later.
+- A claim keeps its form. If the new deployment binds the slot to a
+  provider, no child starts for a claim that names one. Refuse that attempt
+  and claim again, as after an [uncertain start](children.md#after-a-crash)
+  that found no child. The new claim is an ordinary call.
+
+**The child moves.** Its own check decides. `CONTRACT_CHANGED` refuses a
+plan that provides something else, down to the schemas, so the caller still
+gets what the contract says. The caller does not look at the plan or the
+deployment of the child. It records nothing when the child moves, and it
+takes the result by the contract. The `parent` header of the child stays as
+it is.
+
+A correction that needs both runs is two moves, each with its own check, in
+either order.
 
 ## Audit
 
@@ -157,7 +224,8 @@ The execution ID, the header and every effect ID stay as they are. Effect IDs
 of open and of future calls are derived from the revision in the header, not
 from the plan in force. Deliveries and checkpoints carry the header revision
 as well. A provider therefore sees no difference, a retry after the move is
-recognized as the same effect, and [child runs](children.md) keep their ID.
+recognized as the same effect, and [child runs](children.md) keep their ID
+and their `parent` header.
 
 ## Vectors
 
@@ -167,5 +235,29 @@ transitions, moves between 1.1.0 and 1.2.0 and changed schemas. Two plans
 there differ only in the name of a parallel member, once with claims and
 once without. Two records have a claim that only the new plan refuses with
 `JOIN_STOPPED`, once with another join and once with the same. `moved` is a
-run that finished after its move. Regenerate it with
+run that finished after its move. A case with `deployment` names the
+deployment revision of the move. Without one the deployment stays, so equal
+plans are a `SAME_PLAN`.
+
+`trees` has runs that call each other. Each has the finished `parent` and
+its `children`, every run with its admission, history, payloads and result.
+The checks of their moves are among the cases.
+
+| Run | What moves |
+| --- | --- |
+| `parent moved while its child runs` | The parent, to another plan and deployment |
+| `child moved while its parent waits` | The child |
+| `parent and child moved`, `child and parent moved` | Both, in either order |
+| `deployment moved alone` | The parent, to another deployment. One child was started before, one starts after |
+| `child started after its parent has moved to another plan` | The parent. The later call still has the revision of the header |
+| `slot bound to a provider after the move` | The parent, to a deployment without a workflow for the slot. The started child is kept |
+| `call claimed before the move and started after it` | The parent. The child is what the new deployment binds |
+| `call claimed again after the move` | The parent. The first attempt started nothing, the second starts under the new binding |
+| `call claimed for a workflow and not started, slot bound to a provider after the move` | The parent. The attempt is refused and the next claim is an ordinary call |
+
+`deployments` says which workflow each deployment binds to the slot. Every
+run passes the audit. `headers` has the `parent` headers that do and do not
+make a run the child of `delivery`, a call that was claimed after a move.
+`refused` holds records that a replay or the audit refuses, as `check`
+says, with the code in `error`. Regenerate the file with
 `node tools/migration-example.mjs`.

@@ -143,16 +143,20 @@ function observations(history, admission) {
   return { history: { ...history, events }, admission: trusted }
 }
 
-// `sources` resolves the lock of each plan. The result holds a proof and its
-// digest, or the first difference.
-export function checkMigration(history, admission, oldPlan, newPlan, { payloads, sources, newSources = sources }) {
+// `sources` resolves the lock of each plan. `deployment` is the deployment
+// revision that the move puts in force. Without it the deployment stays. The
+// result holds a proof and its digest, or the first difference.
+export function checkMigration(history, admission, oldPlan, newPlan, { payloads, sources, newSources = sources, deployment }) {
   const refuse = reason => ({ allowed: false, divergence: { reason } })
   // The record itself has to be valid first.
   const { status } = advancedReplay(oldPlan, sources)(history, admission, payloads)
   if (status !== 'pending') return refuse(status.startsWith('cancel') ? 'CANCELLED' : 'CLOSED')
   const from = oldPlan.revision
   const to = newPlan.revision
-  if (from === to) return refuse('SAME_PLAN')
+  // A move changes the plan, the deployment or both. Only the two revisions
+  // of the deployment are compared, not what they bind.
+  const inForce = admission.current?.deployment ?? history.deployment
+  if (from === to && (deployment ?? inForce) === inForce) return refuse('SAME_PLAN')
   // The caller of this run relies on its contract, down to the schemas.
   const contract = ({ plan }, bytes) => [plan.provides, referenced(lockedDocuments(plan.lock, bytes), plan.provides)]
   if (!isDeepStrictEqual(contract(oldPlan, sources), contract(newPlan, newSources))) return refuse('CONTRACT_CHANGED')
@@ -160,7 +164,7 @@ export function checkMigration(history, admission, oldPlan, newPlan, { payloads,
   const before = observe(oldPlan, sources, { ...stripped, payloads })
   // Replay the record as if the run had already moved.
   const unused = digest('proposed')
-  const moved = migrate(stripped.history, stripped.admission, { to, deployment: unused, proof: unused })
+  const moved = migrate(stripped.history, stripped.admission, { to, deployment: deployment ?? unused, proof: unused })
   const after = observe(newPlan, newSources, { ...moved, payloads })
   if (!isDeepStrictEqual(before, after)) return { allowed: false, divergence: divergence(before, after) }
   const transitions = before.facts.filter(fact => fact.edge).map(({ step, itemPath, edge, reads }) => ({ step, itemPath, edge, reads }))
@@ -180,7 +184,7 @@ export function auditMigrations(history, admission, { payloads, plans, sources }
     const [oldPlan, newPlan] = [from, to].map(revision => plans.get(revision))
     if (!oldPlan || !newPlan) throw Error('UNKNOWN_PLAN')
     const { digest } = checkMigration({ ...history, events: history.events.slice(0, index) }, trusted, oldPlan, newPlan,
-      { payloads, sources: sources(from), newSources: sources(to) })
+      { payloads, sources: sources(from), newSources: sources(to), deployment })
     if (digest !== proof) throw Error('INVALID_PROOF ' + sequence)
     trusted = { ...original, current: { revision: to, deployment } }
   }

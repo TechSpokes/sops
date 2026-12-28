@@ -16,10 +16,12 @@ same child.
 1. Commit the claim. Its delivery uses the
    [1.1.0 envelope](../schemas/execution/1.1.0.schema.json), which adds the
    ID in `child`.
-2. Admit the child with the call's input and the plan revision pinned by the
-   deployment. The header of its [history](history.md) names the `parent`
-   execution, revision, step, item path and effect. If the child exists
-   already, do nothing.
+2. Admit the child with the call's input and the plan revision that the
+   deployment in force of the parent binds to the slot. The header of its
+   [history](history.md) names the `parent` execution, revision, step, item
+   path and effect. If the child exists already, do nothing, also when the
+   parent [has moved](migration.md#runs-that-call-each-other) to another
+   deployment since.
 3. Release the worker. The parent stays suspended until the child ends, also
    for days.
 
@@ -29,8 +31,13 @@ not follow from the effect with `WRONG_CHILD`.
 
 A run under the ID of the child is the child only if its `parent` header
 names this call, with the same execution, revision, step, item path and
-effect. A run without the header, or with another one, was not started by
-this call, for example a run that was created under that ID beforehand. The
+effect as the delivery of the call. The revision is the one in the header
+of the parent's history. It is not the plan in force, so a parent that has
+moved to another plan or deployment still finds its child. Neither run
+compares the plan or the deployment of the other.
+
+A run without the header, or with another one, was not started by this
+call, for example a run that was created under that ID beforehand. The
 parent does not wait for it. The call ends as `failed`, classified
 `permanent`, with the code `WRONG_CHILD`, and the step takes its `fault` edge
 or the run ends without one. The other run is left as it is: it is not
@@ -118,3 +125,7 @@ some that do not. `open` holds a pair in the middle of the wait, from which
 both sides can be replayed. The functions are in
 [children.mjs](../tools/children.mjs), and a synthetic host in
 [children-example.mjs](../tools/children-example.mjs).
+
+[migrations.json](../conformance/migrations.json) has parents and children
+that move while the other one waits. See
+[moving a running execution](migration.md#vectors).

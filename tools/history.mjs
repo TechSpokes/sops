@@ -27,11 +27,12 @@ export function replayHistory(history, admission, plan) {
   }
   if (Object.hasOwn(admission, 'headVersion') && admission.headVersion !== history.events.length)
     throw Error('HEAD_MISMATCH')
-  // The plan in force. A migration replaces it, never the identity of the run.
+  // The plan and the deployment in force. A migration replaces one of them
+  // or both, never the identity of the run.
   let current = { revision:history.revision, deployment:history.deployment }
   let migrated = false
   for (const { kind, from, to, deployment } of history.events) if (kind === 'migrated') {
-    if (from !== current.revision || to === from) throw Error('WRONG_MIGRATION')
+    if (from !== current.revision || (to === from && deployment === current.deployment)) throw Error('WRONG_MIGRATION')
     current = { revision:to, deployment }
     migrated = true
   }

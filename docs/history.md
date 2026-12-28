@@ -36,8 +36,8 @@ Histories at 1.0.0 stay valid and are read by the same tools.
   settled an uncertain write. See [safe writes](writes.md#reconcile-operation).
 - `child` in a delivery and `parent` in the header link the runs of a
   [child workflow](children.md). `parent` is part of the trusted admission.
-- The event `migrated` moves an open run to another plan. See
-  [moving a running execution](migration.md).
+- The event `migrated` moves an open run to another plan, to another
+  deployment or to both. See [moving a running execution](migration.md).
 
 Only a declared failure with a matching contract code and validated payload
 may follow an authored business error edge. Refusal, invalid output, transient
