@@ -242,7 +242,8 @@ test('runs that call each other move one by one', () => {
   assert.deepEqual(Object.keys(runs), ['parent moved while its child runs', 'child moved while its parent waits', 'parent and child moved',
     'child and parent moved', 'deployment moved alone', 'child started after its parent has moved to another plan', 'slot bound to a provider after the move',
     'call claimed before the move and started after it', 'call claimed again after the move',
-    'call claimed for a workflow and not started, slot bound to a provider after the move'])
+    'call claimed for a workflow and not started, slot bound to a provider after the move',
+    'call claimed for a workflow, slot bound to a provider before the start'])
   const moves = run => run.history.events.filter(event => event.kind === 'migrated').length
   for (const [name, { parent, children }] of Object.entries(runs)) {
     // Every run replays under its own plan in force and passes the audit.
@@ -341,6 +342,87 @@ test('runs that call each other move one by one', () => {
   assert.deepEqual(refused.parent.history.events.filter(event => event.delivery?.step === 'review').map(event => [event.kind, event.delivery.attempt, 'child' in event.delivery]),
     [['claimed', 1, true], ['uncertain', 1, true], ['fencedNotStarted', 1, true], ['claimed', 2, false], ['succeeded', 2, false]])
   assert.deepEqual([refused.children.length, refused.parent.expected.status, current(refused.parent).deployment], [0, 'returned', provided])
+  // The same when nothing is known of the start: the lookup finds no run,
+  // and the record takes `uncertain` and the fence after the move.
+  const unsent = tree('call claimed for a workflow, slot bound to a provider before the start')
+  assert.deepEqual(unsent.parent.history.events.slice(0, 5).map(event => [event.kind, event.delivery?.attempt, event.delivery && 'child' in event.delivery]),
+    [['claimed', 1, true], ['migrated', undefined, undefined], ['uncertain', 1, true], ['fencedNotStarted', 1, true], ['claimed', 2, false]])
+  const fence = unsent.parent.history.events[3]
+  assert.deepEqual(JSON.parse(unsent.parent.payloads[fence.evidence]), { execution: fence.delivery.child, attempt: 1, found: false })
+  assert.deepEqual([unsent.children.length, unsent.parent.expected.status, current(unsent.parent).deployment], [0, 'returned', provided])
+  assert.equal(verdict('same plan and a deployment that binds the slot to a provider, before the child is started').allowed, true)
+})
+
+test('a claim that names a child under a provider is looked up before it is refused', () => {
+  const bundle = name => committed.plans[name]
+  const large = { order: 'A1', amount: 300 }
+  const provided = digest('provided')
+  const kinds = tree => tree.parent.history.events.map(event => event.kind + (event.delivery ? ' ' + event.delivery.attempt : ''))
+  const begin = () => hostTree(bundle('orders'), large, { workflows: { review: bundle('review') }, sources })
+  // No run under the ID: the attempt is refused in the commit of the
+  // lookup, and the next claim names no child.
+  const none = begin()
+  const call = none.parent.claim()
+  assert.equal(none.move(bundle('orders'), provided, {}).allowed, true)
+  assert.equal(none.start(call), undefined)
+  assert.deepEqual(kinds(none), ['claimed 1', 'migrated', 'uncertain 1', 'fencedNotStarted 1'])
+  // A fence directly after the claim is no valid transition.
+  const direct = structuredClone(none.parent.history)
+  direct.events.splice(2, 1)
+  direct.events.forEach((event, index) => { event.sequence = index + 1 })
+  assert.throws(() => replayHistory(direct, { ...none.parent.admission, headVersion: direct.events.length }), /INVALID_TRANSITION/)
+  // A late delivery of the refused claim starts nothing.
+  assert.throws(() => none.start(call), { message: 'LATE_START' })
+  assert.equal(none.runs.size, 0)
+  const again = none.parent.claim(undefined, 2)
+  assert.deepEqual(['child' in again, again.attempt], [false, 2])
+  // A start that was uncertain already takes only the fence.
+  const known = begin()
+  const lost = known.parent.claim()
+  known.parent.append({ kind: 'uncertain', delivery: lost })
+  known.move(bundle('orders'), provided, {})
+  assert.equal(known.start(lost), undefined)
+  assert.deepEqual(kinds(known), ['claimed 1', 'uncertain 1', 'migrated', 'fencedNotStarted 1'])
+  // A child that exists is kept: no fence, and the parent takes its result.
+  const kept = begin()
+  const first = kept.parent.claim()
+  const child = kept.start(first)
+  kept.move(bundle('orders'), provided, {})
+  assert.equal(kept.start(first), child)
+  assert.equal(kept.lookup(first), true)
+  assert.deepEqual(kinds(kept), ['claimed 1', 'migrated'])
+  child.settle(child.claim(), { ticket: 'T1' })
+  const wait = child.claim()
+  const { subject } = child.read().outstanding.find(({ effect }) => effect === wait.effect)
+  child.settle(wait, { kind: 'approved', actor: 'alice', permission: 'approveOrder', id: 'decision-', request: wait.effect, elapsedMs: 5, subject })
+  kept.report(first)
+  assert.deepEqual(kinds(kept), ['claimed 1', 'migrated', 'succeeded 1'])
+  auditChild(kept.parent.history, child.history)
+  // Another run under the ID: the call ends with WRONG_CHILD.
+  const taken = begin()
+  const occupied = taken.parent.claim()
+  taken.occupy(occupied, large)
+  taken.move(bundle('orders'), provided, {})
+  assert.equal(taken.lookup(occupied), false)
+  assert.deepEqual(taken.parent.history.events.slice(2).map(event => [event.kind, event.code]), [['failed', 'WRONG_CHILD']])
+
+  // A host that refuses without the lookup leaves a child without a
+  // caller, and the provider does the work again. Each record is right by
+  // itself. The audit of the child refuses the two together.
+  const { parent, child: orphan, error } = committed.trees.refused.find(({ name }) => name === 'child of a claim that was fenced as not started')
+  assert.deepEqual(parent.history.events.map(event => event.kind + (event.delivery ? ' ' + event.delivery.attempt : '')),
+    ['claimed 1', 'migrated', 'uncertain 1', 'fencedNotStarted 1', 'claimed 2', 'succeeded 2', 'claimed 1', 'succeeded 1', 'returned'])
+  assert.deepEqual([orphan.expected.status, orphan.history.deployment, error], ['returned', started, 'FENCED_CHILD'])
+  assert.ok(startedBy(parent.history.events[0].delivery, orphan.history.parent))
+  assert.throws(() => related(parent, orphan, false), { message: 'FENCED_CHILD' })
+  // The claim that started a child is the last one that names it. A child
+  // under the deployment of an attempt that was fenced did not start by
+  // that attempt.
+  const stale = committed.trees.refused.find(({ name }) => name === 'child under the deployment of an attempt that was fenced before the move')
+  const named = childClaims(stale.parent.history)
+  assert.deepEqual(named.map(({ delivery, inForce }) => [delivery.attempt, inForce.length]), [[1, 2], [2, 1]])
+  assert.deepEqual([stale.child.history.deployment, named[0].inForce[0].deployment, named[1].inForce[0].deployment === started], [started, started, false])
+  assert.throws(() => related(stale.parent, stale.child, false), { message: 'WRONG_DEPLOYMENT' })
 })
 
 test('an open call to a workflow is compared like any other call', () => {
@@ -380,6 +462,8 @@ test('after a move the child is still the child, by the revision in the header o
     ['child under a deployment that its parent never had', 'child', 'WRONG_DEPLOYMENT'],
     ['child of a parent whose first of two moves names another deployment', 'child', 'WRONG_DEPLOYMENT'],
     ['run that the record of the parent does not ask for', 'child', 'WRONG_CHILD'],
+    ['child of a claim that was fenced as not started', 'child', 'FENCED_CHILD'],
+    ['child under the deployment of an attempt that was fenced before the move', 'child', 'WRONG_DEPLOYMENT'],
     ['child that is not the workflow which its deployment binds to the slot', 'child', 'WRONG_WORKFLOW']])
   for (const { name, check: kind, error, ...record } of refused) {
     if (kind === 'child') assert.throws(() => related(record.parent, record.child), { message: error }, name)

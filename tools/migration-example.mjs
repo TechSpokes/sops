@@ -352,6 +352,18 @@ function treeVectors() {
       tree.parent.settle(tree.parent.claim(undefined, 2), { reviewer: 'bob' })
       tree.parent.settle(tree.parent.claim(), { receipt: 'R1' })
       return tree
+    },
+    // The same when nothing is known of the start. The host looks for the
+    // child first. It finds no run, refuses the attempt in that commit,
+    // and records `uncertain` and the fence.
+    'call claimed for a workflow, slot bound to a provider before the start'() {
+      const tree = start()
+      const call = tree.parent.claim()
+      moveParent('same plan and a deployment that binds the slot to a provider, before the child is started', tree, 'orders', 'orders', provided)
+      if (tree.start(call)) throw Error('CHILD_FOUND')
+      tree.parent.settle(tree.parent.claim(undefined, 2), { reviewer: 'bob' })
+      tree.parent.settle(tree.parent.claim(), { receipt: 'R1' })
+      return tree
     }
   }
   const trees = Object.fromEntries(Object.entries(scripts).map(([name, script]) => [name, script()]))
@@ -470,6 +482,22 @@ function treeVectors() {
   const unbound = hostTree(plans.orders, large, { workflows: { review: plans['review reworded'] }, sources })
   const stray = unbound.parent.claim()
   decide(unbound, stray, ask(unbound, stray), 'approved')
+  // The host refuses a claim that names a child without the lookup, after
+  // the slot got a provider. The child had started, and the provider does
+  // the review a second time.
+  const orphan = start()
+  const kept = orphan.parent.claim()
+  const pending = ask(orphan, kept)
+  if (!orphan.move(plans.orders, provided, workflows[provided]).allowed) throw Error('REFUSED')
+  orphan.parent.append({ kind: 'uncertain', delivery: kept })
+  orphan.parent.append({ kind: 'fencedNotStarted', delivery: kept,
+    evidence: orphan.parent.store({ execution: kept.child, attempt: kept.attempt, found: false }) })
+  orphan.parent.settle(orphan.parent.claim(undefined, 2), { reviewer: 'bob' })
+  orphan.parent.settle(orphan.parent.claim(), { receipt: 'R1' })
+  const left = orphan.runs.get(kept.child)
+  const { subject } = left.read().outstanding.find(({ effect }) => effect === pending.effect)
+  left.settle(pending, { kind: 'approved', actor: 'alice', permission: 'approveOrder', id: 'decision-', request: pending.effect, elapsedMs: 5, subject })
+  const orphaned = result(orphan)
   const families = [
     { name: 'child under a deployment that its parent moved to after the call was settled', error: 'WRONG_DEPLOYMENT',
       parent: afterwards.parent, child: early },
@@ -481,6 +509,12 @@ function treeVectors() {
       child: twoMoves.children[1] },
     { name: 'run that the record of the parent does not ask for', error: 'WRONG_CHILD', parent: runs['slot bound to a provider after the move'].parent,
       child: afterwards.children[0] },
+    { name: 'child of a claim that was fenced as not started', error: 'FENCED_CHILD', parent: orphaned.parent, child: orphaned.children[0] },
+    // The first attempt was fenced before the move, and the second one
+    // starts the child under the new deployment. A child under the first
+    // deployment was there at the lookup, or it started late.
+    { name: 'child under the deployment of an attempt that was fenced before the move', error: 'WRONG_DEPLOYMENT',
+      parent: runs['call claimed again after the move'].parent, child: afterwards.children[0] },
     // Only an auditor who has the deployments finds this one.
     { name: 'child that is not the workflow which its deployment binds to the slot', error: 'WRONG_WORKFLOW', parent: afterwards.parent,
       child: done(unbound.runs.get(stray.child)) }

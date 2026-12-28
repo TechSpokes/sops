@@ -250,12 +250,38 @@ call like any other. `calls`, `contracts` and the open effect IDs decide.
   attempt, and for a call that was claimed before the move and had not
   started. Only a child that exists is kept. In the records, the deployment
   in the header of a child is therefore one that was in force for its
-  parent between the first claim of the call and the event that settles
-  it. [The audit of a child](#a-child-and-its-parent) checks this.
+  parent between the claim that started it and the event that settles the
+  call. [The audit of a child](#a-child-and-its-parent) checks this.
 - A claim keeps its form. If the new deployment binds the slot to a
-  provider, no child starts for a claim that names one. Refuse that attempt
-  and claim again, as after an [uncertain start](children.md#after-a-crash)
-  that found no child. The new claim is an ordinary call.
+  provider, no child starts for a claim that names one. Its
+  [steps](#a-claim-that-names-a-child-under-a-provider) are below.
+
+### A claim that names a child under a provider
+
+The deployment in force binds the slot to a provider, and an open claim of
+the call names a child. Whether a start was sent or not, do this:
+
+1. Look up the run under the ID of the child.
+2. If it is the child, keep it. The call waits for it and takes its result
+   as before the move. If another run has the ID, the call ends with
+   [`WRONG_CHILD`](children.md#start-and-wait).
+3. If no run has the ID, refuse this attempt from now on, in the same
+   commit that found nothing. Record `uncertain`, unless the record has it,
+   and then `fencedNotStarted` with the lookup result as evidence. A fence
+   directly after the claim is no valid transition.
+4. Claim again. The new claim has the next attempt and no `child`. It is an
+   ordinary call to the provider.
+
+Never refuse without the lookup. A child that has started would go on
+without a caller, and the provider would do its work a second time. The
+[audit of a child](#a-child-and-its-parent) refuses such a pair of records
+with `FENCED_CHILD`.
+
+The refused attempt does not count for the
+[retry policy](writes.md#retry) of the provider binding, because it was
+never sent under that binding. The policy counts its attempts and its
+deadline from the first claim without `child`. In the record the attempt
+numbers go on, so that claim has attempt 2 or more.
 
 **The child moves.** Its own check decides. `CONTRACT_CHANGED` refuses a
 plan that provides something else, down to the schemas, so the caller still
@@ -299,16 +325,19 @@ history of the parent and the history of the child.
 | Code | Meaning |
 | --- | --- |
 | `WRONG_CHILD` | No claim of the parent names the run as its child, or the `parent` header of the run does not name that call |
-| `WRONG_DEPLOYMENT` | The deployment in the header of the run was not in force for the parent while the call was open |
+| `FENCED_CHILD` | The claim that would have started the run was fenced as not started |
+| `WRONG_DEPLOYMENT` | The deployment in the header of the run was not in force for the parent between that claim and the event that settles the call |
 | `WRONG_WORKFLOW` | No such deployment binds the plan revision in the header of the run to the slot of the call |
 
-The call is open from its first claim that names the child to its
-`succeeded` or `failed` event, or to the end of the record without one. The
-deployments in force in that time are the one at the claim and the one of
-every `migrated` event in between. So a child cannot start under a
-deployment that its parent moved to after the call was settled, or never
-had. `WRONG_WORKFLOW` needs what each deployment binds, as for the open
-calls above. The other two need the two records alone.
+The claim that started a child is the last one that names it. A claim
+before it was fenced after a lookup that found no run, and a fenced claim
+starts nothing. The call is settled by its `succeeded` or `failed` event. A
+record without one is open to its end. The deployments in force in that
+time are the one at the claim and the one of every `migrated` event in
+between. So a child cannot start under a deployment that its parent moved
+to after the call was settled, or never had, or left before the claim.
+`WRONG_WORKFLOW` needs what each deployment binds, as for the open calls
+above. The other three need the two records alone.
 
 This also guards the deployment of an earlier move. The proof does not
 cover it, and the trusted admission holds only the last one. A record whose
@@ -353,6 +382,7 @@ The checks of their moves are among the cases.
 | `call claimed before the move and started after it` | The parent. The child is what the new deployment binds |
 | `call claimed again after the move` | The parent. The first attempt started nothing, the second starts under the new binding |
 | `call claimed for a workflow and not started, slot bound to a provider after the move` | The parent. The attempt is refused and the next claim is an ordinary call |
+| `call claimed for a workflow, slot bound to a provider before the start` | The parent. The record has `claimed`, `migrated`, `uncertain`, `fencedNotStarted` and the second claim |
 
 `deployments` says what each deployment binds to every slot: a workflow by
 its plan revision, or a provider by a name. The deployment revisions of the
@@ -369,5 +399,6 @@ refuses, as `check` says, with the code in `error`. Two of them moved while
 a call to a provider was uncertain. The audit needs the bindings to refuse
 them. With the check `child` an entry holds a `parent` and a `child`. Each
 of the two replays and passes the audit by itself, and the audit of the
-child against the parent refuses the two together.
-Regenerate the file with `node tools/migration-example.mjs`.
+child against the parent refuses the two together. One of them has a fence
+on a claim whose child exists. Regenerate the file with
+`node tools/migration-example.mjs`.

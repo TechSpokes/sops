@@ -56,15 +56,18 @@ function slotOf(bundle, { step, itemPath }) {
 }
 
 // Check a run against the record of its parent. `parent` and `child` are
-// the two histories. The record must ask for the run, and the deployment in
-// the header of the run must have been in force for the parent between the
-// first claim of the call and the event that settles it. `plans` by
-// revision and `bindings`, what a deployment binds to each slot of a plan,
-// are for an auditor who has the deployments. The run must then be the
-// workflow that such a deployment binds to the slot of the call.
+// the two histories. The record must ask for the run. The claim that
+// started it is the last one that names it: an earlier one was fenced after
+// a lookup that found no run, and a fenced claim starts nothing. The
+// deployment in the header of the run must have been in force for the
+// parent between that claim and the event that settles the call. `plans`
+// by revision and `bindings`, what a deployment binds to each slot of a
+// plan, are for an auditor who has the deployments. The run must then be
+// the workflow that such a deployment binds to the slot of the call.
 export function auditChild(parent, child, { plans, bindings } = {}) {
-  const [claim] = childClaims(parent).filter(({ delivery }) => delivery.child === child.execution)
+  const claim = childClaims(parent).findLast(({ delivery }) => delivery.child === child.execution)
   if (!claim || !startedBy(claim.delivery, child.parent)) throw Error('WRONG_CHILD')
+  if (parent.events.some(event => event.kind === 'fencedNotStarted' && event.delivery.delivery === claim.delivery.delivery)) throw Error('FENCED_CHILD')
   const inForce = claim.inForce.filter(({ deployment }) => deployment === child.deployment)
   if (!inForce.length) throw Error('WRONG_DEPLOYMENT')
   const starts = ({ revision, deployment }) =>

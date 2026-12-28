@@ -81,6 +81,9 @@ it ends, like any other member.
   without `child` was sent to a provider, and only that provider can say
   what became of it. This is why such a call
   [keeps its binding](migration.md#open-calls-to-a-provider) in a move.
+- A claim that names a child stays one when a move binds its slot to a
+  provider. It takes the same lookup, also when the start is not uncertain.
+  See [the steps](migration.md#a-claim-that-names-a-child-under-a-provider).
 
 ## Business keys
 
