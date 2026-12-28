@@ -48,6 +48,19 @@ something the contract forbids. A step without an answer fails the case.
 `expect` compares only the fields you list. `step` is the step that ended the
 run. For a terminated run, `code`, `value` and `fault` belong to the error.
 
+An answer that the run does not need fails the case too, so a case says
+nothing that is not true of its run.
+
+| Problem | The answer |
+| --- | --- |
+| `UNKNOWN_STEP` | Its step is not in the workflow |
+| `UNUSED_ANSWER` | No call took it. The run ended before the step, the step takes no answer, the item does not exist, or every item has an answer of its own |
+
+An answer is named by its keys from the top of the case, joined with a dot,
+as in `review.ask`. Each of the two problems is listed once, with all its
+answers in [canonical key order](plans.md), after the differences from
+`expect`. Answers under one that no call took are not read.
+
 Calls start as early as allowed and finish in position order. List names in
 `order` to finish those first. A failed case prints the path it took.
 
@@ -114,6 +127,17 @@ A case answers such a step in one of two ways.
   the contract alone, so the case also passes with an answer that the
   workflow never gives. Without `workflows` this is the only way.
 
+A case that answers at the step has not run through the tree, and it says
+so. The result of each case has `stubbed`, the answers that were taken at a
+step although a listed workflow answers it, named like an unused answer and
+in the same order. The command prints them below the case. With `--whole`
+they are the problem `STUBBED`, the last one of the case, so a case that
+was agreed on can be required to run through every workflow.
+
+```sh
+node tools/test-workflow.mjs --whole examples/scripts/orders.yaml
+```
+
 A problem inside a called workflow names the step after the call, as in
 `UNANSWERED review.notify`. Answers under a step that no workflow answers are
 `NO_WORKFLOW`. A script is refused in these cases, as a
@@ -174,6 +198,8 @@ many random runs and prints the seed. `complete` is then false. Pass the same
 ## Vectors
 
 [scripts.json](../conformance/scripts.json) has the result of each case of
-every example script and the report of the explorer. `changed` holds scripts
-that go wrong, with the problem of the case or the code that refuses the
-script. Regenerate the file with `node tools/scripts-example.mjs`.
+every example script and the report of the explorer. The result of a case
+is its `problems`, its `stubbed` answers and how the run ended. `changed`
+holds scripts that go wrong, with the problem of the case or the code that
+refuses the script. A script there with `whole` was run with `--whole`.
+Regenerate the file with `node tools/scripts-example.mjs`.

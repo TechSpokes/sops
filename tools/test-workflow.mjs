@@ -1,8 +1,9 @@
 // Run the cases of workflow test scripts. See docs/testing.md.
-// node tools/test-workflow.mjs SCRIPT...
-import { isDeepStrictEqual } from 'node:util'
+// node tools/test-workflow.mjs [--whole] SCRIPT...
+import { isDeepStrictEqual, parseArgs } from 'node:util'
 import { pathToFileURL } from 'node:url'
-import { drive, inside, lookup, readScript } from './script.mjs'
+import { inOrder } from './canonical.mjs'
+import { drive, entryFor, inside, readScript } from './script.mjs'
 import { renderTrace } from './trace.mjs'
 
 function mismatch({ status, step, value }, expect) {
@@ -13,40 +14,66 @@ function mismatch({ status, step, value }, expect) {
 }
 
 // Calls start as early as possible and settle by position unless `order` says otherwise.
-function run(workflow, input, answers, order = []) {
+// `notes` keeps which answers were taken: the keys of each table, the
+// workflow that ran with a table, and the answers that stood in for one.
+function run(workflow, input, answers, order = [], notes, path = '') {
   const rank = name => order.includes(name) ? order.indexOf(name) : Infinity
   const choose = (open, claimable) => claimable ? -1 :
     open.reduce((best, name, i) => rank(name) < rank(open[best]) ? i : best, 0)
+  const taken = notes.taken.get(answers) ?? notes.taken.set(answers, new Set()).get(answers)
   // An answer for the step wins. Without one the workflow that answers the
   // call runs in the same way, with the answers written under the step.
   const respond = (name, request, child) => {
-    const answer = lookup(answers, name)
+    const [key, answer] = entryFor(answers, name)
+    if (answer) taken.add(key)
+    if (child && answer && !answer.answers) notes.stubbed.push(path + key)
     if (!child || (answer && !answer.answers)) return answer
-    return { ending: inside(name, () => run(child, request.input, answer?.answers ?? {}, answer?.order)) }
+    if (answer) notes.ran.set(answer.answers, child)
+    return { ending: inside(name, () => run(child, request.input, answer?.answers ?? {}, answer?.order, notes, path + key + '.')) }
   }
   return drive(workflow, input, respond, choose)
 }
 
-export function runCase(workflow, { input, answers, order, expect }) {
+// The answers of a case that name no step, and those that no call took. An
+// answer is named by its keys from the top of the case, joined with a dot.
+function idle(workflow, answers, { taken, ran }, path = '', found = { unknown: [], unused: [] }) {
+  const steps = new Set(workflow.bundle.plan.nodes.map(node => node.id))
+  for (const key of Object.keys(answers)) {
+    if (!steps.has(key.split('/')[0])) found.unknown.push(path + key)
+    else if (!taken.get(answers)?.has(key)) found.unused.push(path + key)
+    else if (ran.has(answers[key].answers)) idle(ran.get(answers[key].answers), answers[key].answers, { taken, ran }, path + key + '.', found)
+  }
+  return found
+}
+
+// `stubbed` names the answers that were taken at a step although a listed
+// workflow answers it. With `whole` they are a problem.
+export function runCase(workflow, { input, answers, order, expect }, { whole = false } = {}) {
+  const notes = { taken: new Map(), ran: new Map(), stubbed: [] }
   try {
-    const result = run(workflow, input, answers, order)
-    return { problems: mismatch(result, expect), ...result }
+    const result = run(workflow, input, answers, order, notes)
+    const { unknown, unused } = idle(workflow, answers, notes)
+    const stubbed = inOrder(notes.stubbed)
+    const named = [['UNKNOWN_STEP', unknown], ['UNUSED_ANSWER', unused], ['STUBBED', whole ? stubbed : []]]
+      .filter(([, names]) => names.length).map(([code, names]) => [code, ...inOrder(names)].join(' '))
+    return { problems: [...mismatch(result, expect), ...named], stubbed, ...result }
   } catch (error) {
     if (!/^[A-Z][A-Z_]+/.test(error.message)) throw error
-    return { problems: [error.message], entries: [] }
+    return { problems: [error.message], stubbed: [], entries: [] }
   }
 }
 
-export const runCases = ({ script, ...workflow }) =>
-  (script.cases ?? []).map(item => ({ name: item.name, ...runCase(workflow, item) }))
-export const runScript = url => runCases(readScript(url))
+export const runCases = ({ script, ...workflow }, options) =>
+  (script.cases ?? []).map(item => ({ name: item.name, ...runCase(workflow, item, options) }))
+export const runScript = (url, options) => runCases(readScript(url), options)
 
 if (import.meta.main) {
-  const files = process.argv.slice(2)
-  if (!files.length) throw Error('Expected SCRIPT...')
+  const { positionals: files, values } = parseArgs({ allowPositionals: true, options: { whole: { type: 'boolean', default: false } } })
+  if (!files.length) throw Error('Expected [--whole] SCRIPT...')
   let failed = 0
-  for (const file of files) for (const { name, problems, entries } of runScript(pathToFileURL(file))) {
+  for (const file of files) for (const { name, problems, stubbed, entries } of runScript(pathToFileURL(file), values)) {
     console.log((problems.length ? 'FAIL ' : 'ok   ') + file + ': ' + name)
+    if (stubbed.length) console.log('     stubbed: ' + stubbed.join(' '))
     if (!problems.length) continue
     failed++
     const path = renderTrace(entries.map(entry => ({ ...entry, reads: [] })))

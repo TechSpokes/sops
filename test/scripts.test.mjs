@@ -144,13 +144,72 @@ test('a case runs through the workflows that answer its calls', () => {
     'step of the called workflow without an answer': 'UNANSWERED review.ask',
     'answer inside the called workflow that its contract forbids': 'INVALID_ANSWER review.notify INVALID_PAYLOAD',
     'answers under a step that no workflow answers': 'INVALID_ANSWER charge NO_WORKFLOW',
-    // One answer for the step is checked against the contract alone.
+    // One answer for the step is checked against the contract alone. The
+    // result says that the workflow did not run.
     'answer for the step that the workflow never gives': 'returned placed',
     'order of the calls inside the called workflow': 'returned placed',
     'the same workflow listed twice': 'AMBIGUOUS_WORKFLOW ../orders/review.yaml ../orders/./review.yaml',
     'listed workflow that nothing calls': 'UNUSED_WORKFLOW ../orders/workflow.yaml',
     'listed workflow that calls itself': 'CYCLE self.json'
   })
+})
+
+test('a case says which workflows it did not run, and has no answer that nothing took', () => {
+  const tree = readScript(script('orders-tree'))
+  const [approved, rejected, , down, stub, small] = tree.script.cases
+  const result = (item, change = {}, options) => {
+    const { problems, stubbed } = runCase(tree, { ...item, answers: { ...item.answers, ...change } }, options)
+    return [problems, stubbed]
+  }
+  // An answer for the step wins, and the case passes. It names the answer.
+  assert.deepEqual(result(stub), [[], ['review']])
+  assert.deepEqual(result(stub, {}, { whole: true }), [['STUBBED review'], ['review']])
+  assert.deepEqual(result(approved, {}, { whole: true }), [[], []])
+  // An answer that cannot be used stands in for the workflow as well.
+  assert.deepEqual(result(stub, { review: { unusable: { ok: 7 } } }, { whole: true })[1], ['review'])
+  assert.deepEqual(stored.scripts['orders-tree'].cases.map(item => item.stubbed), [[], [], [], [], ['review'], []])
+  for (const name of names) if (name !== 'orders-tree')
+    assert.deepEqual(stored.scripts[name].cases.flatMap(item => item.stubbed), [], name)
+
+  assert.deepEqual(result(approved, { ship: { ok: {} } }), [['UNKNOWN_STEP ship'], []])
+  assert.deepEqual(result(rejected, { charge: { ok: { receipt: 'R1' } } }), [['UNUSED_ANSWER charge'], []])
+  // A step that decides takes no answer.
+  assert.deepEqual(result(small, { compare: { ok: {} } }), [['UNUSED_ANSWER compare'], []])
+  // Inside a called workflow the same holds, by the steps of that workflow.
+  assert.deepEqual(result(down, { review: { answers: { ...down.answers.review.answers, ask: { signal: { kind: 'approved' } }, charge: { ok: {} } } } }),
+    [['UNKNOWN_STEP review.charge', 'UNUSED_ANSWER review.ask'], []])
+  // Answers under one that nothing took are not read.
+  assert.deepEqual(result(small, { review: { answers: { nothing: { ok: {} } } } }), [['UNUSED_ANSWER review'], []])
+  // A key named like a missing value is a key like any other.
+  assert.deepEqual(result(approved, { undefined: { ok: {} } }), [['UNKNOWN_STEP undefined'], []])
+  // The order: what differs from the expectation, unknown steps, unused
+  // answers, then what stood in for a workflow.
+  assert.deepEqual(told('every kind of problem in one case'),
+    'step is "placed", expected "declined",UNKNOWN_STEP pack ship,UNUSED_ANSWER compare,STUBBED review')
+  assert.deepEqual(Object.fromEntries(['answer for the step, when the whole tree is required', 'answers under the step, when the whole tree is required',
+    'answer for a step that does not exist', 'answer that no call took', 'answer for a step that takes none',
+    'answer for an item that does not exist', 'answer for the step beside one for each item',
+    'answers under a step that the run never reaches', 'answers inside the called workflow that nothing took'].map(name => [name, told(name)])), {
+    'answer for the step, when the whole tree is required': 'STUBBED review',
+    'answers under the step, when the whole tree is required': 'returned placed',
+    'answer for a step that does not exist': 'UNKNOWN_STEP ship',
+    'answer that no call took': 'UNUSED_ANSWER charge',
+    'answer for a step that takes none': 'UNUSED_ANSWER compare',
+    'answer for an item that does not exist': 'UNUSED_ANSWER review/2',
+    'answer for the step beside one for each item': 'UNUSED_ANSWER review',
+    'answers under a step that the run never reaches': 'UNUSED_ANSWER review',
+    'answers inside the called workflow that nothing took': 'UNKNOWN_STEP review.call,UNUSED_ANSWER review.ask'
+  })
+  // The command prints them, and `--whole` makes the case fail.
+  const run = (...args) => spawnSync(process.execPath, [fileURLToPath(new URL('../tools/test-workflow.mjs', import.meta.url)), ...args],
+    { encoding: 'utf8' })
+  const plain = run(fileURLToPath(script('orders-tree')))
+  assert.equal(plain.status, 0, plain.stderr)
+  assert.match(plain.stdout, /^ok .*one answer for the whole review still works\n {5}stubbed: review$/m)
+  const whole = run('--whole', fileURLToPath(script('orders-tree')))
+  assert.equal(whole.status, 1)
+  assert.match(whole.stdout, /^FAIL .*one answer for the whole review still works\n {5}stubbed: review\n {5}STUBBED review$/m)
+  assert.equal(whole.stdout.match(/^ok /gm).length, 5)
 })
 
 test('a chain of workflows in a script is as long as a package allows', () => {

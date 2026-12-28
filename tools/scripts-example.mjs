@@ -13,15 +13,16 @@ const read = name => parseDocument(readFileSync(new URL(name + '.yaml', director
 // The cases and, if the script has samples, the report of the explorer.
 // `files` holds workflows that are not examples, by their path in the script.
 // A script that is changed to show the explorer gives the report alone.
-export function results(script, files = {}, reportOnly = false) {
+// `options` are those of the test command.
+export function results(script, files = {}, reportOnly = false, options) {
   let workflow
   try {
     workflow = prepareScript(script, directory, path => files[path] ?? readFileSync(new URL(path, directory), 'utf8'))
   } catch ({ message }) {
     return { error: message }
   }
-  const cases = reportOnly ? undefined : runCases(workflow).map(({ name, problems, status, step, value }) =>
-    ({ name, problems, ...(status && { status, step, ...(value !== undefined && { value }) }) }))
+  const cases = reportOnly ? undefined : runCases(workflow, options).map(({ name, problems, stubbed, status, step, value }) =>
+    ({ name, problems, stubbed, ...(status && { status, step, ...(value !== undefined && { value }) }) }))
   if (!script.samples) return { cases }
   try {
     return { ...(cases && { cases }), explore: explore(workflow, scriptInputs(workflow)) }
@@ -64,6 +65,25 @@ const changed = {
   'answer inside the called workflow that its contract forbids': ['orders-tree', 0, item => { item.answers.review.answers.notify = { ok: 7 } }],
   'answers under a step that no workflow answers': ['orders-tree', 0, item => { item.answers.charge = { answers: {} } }],
   'answer for the step that the workflow never gives': ['orders-tree', 4, item => { item.answers.review = { ok: { reviewer: 'nobody' } } }],
+  'answer for the step, when the whole tree is required': ['orders-tree', 4, item => { item.answers.review = { ok: { reviewer: 'nobody' } } },
+    undefined, { whole: true }],
+  'answers under the step, when the whole tree is required': ['orders-tree', 0, () => {}, undefined, { whole: true }],
+  // ---- An answer that nothing took
+  'answer for a step that does not exist': ['orders-tree', 0, item => { item.answers.ship = { ok: {} } }],
+  'answer that no call took': ['orders-tree', 1, item => { item.answers.charge = { ok: { receipt: 'R1' } } }],
+  'answer for a step that takes none': ['orders-tree', 5, item => { item.answers.compare = { ok: {} } }],
+  'answer for an item that does not exist': ['advanced', 0, item => { item.answers['review/2'] = { ok: { finding: 'third' } } }],
+  'answer for the step beside one for each item': ['advanced', 0, item => { item.answers.review = { ok: { finding: 'any' } } }],
+  'answers under a step that the run never reaches': ['orders-tree', 5, item => {
+    item.answers.review = { answers: { notify: { ok: { ticket: 'T1' } }, call: { ok: {} } } }
+  }],
+  'answers inside the called workflow that nothing took': ['orders-tree', 3, item => {
+    Object.assign(item.answers.review.answers, { ask: { signal: { kind: 'approved' } }, call: { ok: {} } })
+  }],
+  'every kind of problem in one case': ['orders-tree', 4, item => {
+    Object.assign(item.answers, { ship: { ok: {} }, pack: { ok: {} }, compare: { ok: {} } })
+    item.expect.step = 'declined'
+  }, undefined, { whole: true }],
   'order of the calls inside the called workflow': ['orders-tree', 0, item => { item.answers.review.order = ['ask', 'notify'] }],
   'the same workflow listed twice': ['orders-tree', 0, (item, script) => { script.workflows.push('../orders/./review.yaml') }],
   'listed workflow that nothing calls': ['order-review', 0, (item, script) => { script.workflows = ['../orders/workflow.yaml'] }],
@@ -93,10 +113,10 @@ export function vectors() {
   const provides = prepareScript(read('order-review'), directory).bundle.plan.provides
   return {
     scripts: Object.fromEntries(names.map(name => [name, results(read(name))])),
-    changed: [...Object.entries(changed).map(([name, [example, index, change, files]]) => {
+    changed: [...Object.entries(changed).map(([name, [example, index, change, files, options]]) => {
       const script = one(example, index, change)
       const texts = files && Object.fromEntries(Object.entries(files).map(([path, make]) => [path, make({ provides })]))
-      return { name, script, ...(texts && { files: texts }), ...results(script, texts) }
+      return { name, script, ...(texts && { files: texts }), ...options, ...results(script, texts, false, options) }
     }), ...Object.entries(explored).map(([name, change]) => {
       const script = read('orders-tree')
       change(script)

@@ -89,9 +89,11 @@ export function occurrence(node, itemPath) {
   return node.id + '/' + (node.parallel ? Object.keys(node.parallel).sort()[itemPath[0]] : itemPath[0])
 }
 
-// The entry for one occurrence, or else the entry for the whole step.
-export const lookup = (table, name) => [name, name.split('/')[0]].map(key =>
-  Object.hasOwn(table, key) ? table[key] : undefined).find(value => value !== undefined)
+// The entry for one occurrence, or else the entry for the whole step, with
+// its key.
+export const entryFor = (table, name) => [name, name.split('/')[0]].filter(key => Object.hasOwn(table, key))
+  .map(key => [key, table[key]]).find(([, value]) => value !== undefined) ?? []
+export const lookup = (table, name) => entryFor(table, name)[1]
 
 // Name what went wrong inside a called workflow after the call, so that
 // `UNANSWERED notify` becomes `UNANSWERED review.notify`.
