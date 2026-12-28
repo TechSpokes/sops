@@ -22,13 +22,15 @@ no error, so the step needs no `error` edge.
 | --- | --- |
 | `integerGreaterThan` | `value` is greater than `than` |
 | `integerAtLeast` | `value` is greater than or equal to `than` |
-| `integerEquals` | Both are the same integer |
+| `integerEquals` | Both are the same number |
 | `stringEquals` | Both have the same code units. No trimming, case folding or normalization |
 | `isEmpty` | `value` is a string, array or object of length zero |
 
-Integers are limited to -9007199254740991 through 9007199254740991. Any
-other input ends the run with the evaluation fault `INVALID_BINDING_RESULT`,
-like a wrong input to any call. The [schemas](../schemas/checks/1.0.0.schema.json)
+The three operations that begin with `integer` compare any two
+[numbers](engine.md#numbers), with or without a fraction, so 12.5 is
+greater than 12. They keep their names. Any input of another type ends the
+run with the evaluation fault `INVALID_BINDING_RESULT`, like a wrong input
+to any call. The [schemas](../schemas/checks/1.0.0.schema.json)
 state the exact shapes.
 
 ## Pure operations

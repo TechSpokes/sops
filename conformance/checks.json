@@ -51,6 +51,26 @@
       }
     },
     {
+      "operation": "integerGreaterThan",
+      "input": {
+        "value": 12.5,
+        "than": 12
+      },
+      "output": {
+        "result": true
+      }
+    },
+    {
+      "operation": "integerGreaterThan",
+      "input": {
+        "value": 12,
+        "than": 12.5
+      },
+      "output": {
+        "result": false
+      }
+    },
+    {
       "operation": "integerAtLeast",
       "input": {
         "value": 101,
@@ -91,6 +111,26 @@
       }
     },
     {
+      "operation": "integerAtLeast",
+      "input": {
+        "value": 0.1,
+        "than": 0.1
+      },
+      "output": {
+        "result": true
+      }
+    },
+    {
+      "operation": "integerAtLeast",
+      "input": {
+        "value": 19.99,
+        "than": 20
+      },
+      "output": {
+        "result": false
+      }
+    },
+    {
       "operation": "integerEquals",
       "input": {
         "value": 0,
@@ -125,6 +165,36 @@
       "input": {
         "value": 9007199254740991,
         "than": 9007199254740990
+      },
+      "output": {
+        "result": false
+      }
+    },
+    {
+      "operation": "integerEquals",
+      "input": {
+        "value": 0.5,
+        "than": 0.5
+      },
+      "output": {
+        "result": true
+      }
+    },
+    {
+      "operation": "integerEquals",
+      "input": {
+        "value": 1e+21,
+        "than": 1e+21
+      },
+      "output": {
+        "result": true
+      }
+    },
+    {
+      "operation": "integerEquals",
+      "input": {
+        "value": 0.1,
+        "than": 0.10000000000000002
       },
       "output": {
         "result": false
@@ -243,13 +313,6 @@
     {
       "operation": "integerGreaterThan",
       "input": {
-        "value": 1.5,
-        "than": 1
-      }
-    },
-    {
-      "operation": "integerGreaterThan",
-      "input": {
         "value": "2",
         "than": 1
       }
@@ -258,13 +321,6 @@
       "operation": "integerGreaterThan",
       "input": {
         "value": 1
-      }
-    },
-    {
-      "operation": "integerGreaterThan",
-      "input": {
-        "value": 9007199254740992,
-        "than": 1
       }
     },
     {
@@ -343,7 +399,7 @@
               "dialect": "https://json-schema.org/draft/2020-12/schema",
               "id": "https://example.org/sops/checks/1.0.0",
               "imports": [],
-              "integrity": "sha256-26fb7504eece00e96f3efdb573e0630e2b646b8e8fb15423da4d8d8709ae3f6b",
+              "integrity": "sha256-53d7fe5e907c2a1c0662c57722f4d291f3a31713f979b63e6434de717c767c57",
               "retrieval": "https://example.org/sops/checks/1.0.0",
               "version": "1.0.0"
             }
@@ -439,7 +495,7 @@
         "start": "go",
         "workflow": "https://example.org/workflows/orders/1"
       },
-      "revision": "sha256-73c28351750718af4444538282cc0524793b70ae6ed7490389d3d3f78dce67ea",
+      "revision": "sha256-a18f363d3a221d30873844ea309699b5e7a1b5853e6e1a602b31131cd8f3ab5a",
       "sourceMap": {
         "go": {
           "pointer": "/steps/go"
@@ -478,7 +534,7 @@
               "dialect": "https://json-schema.org/draft/2020-12/schema",
               "id": "https://example.org/sops/checks/1.0.0",
               "imports": [],
-              "integrity": "sha256-26fb7504eece00e96f3efdb573e0630e2b646b8e8fb15423da4d8d8709ae3f6b",
+              "integrity": "sha256-53d7fe5e907c2a1c0662c57722f4d291f3a31713f979b63e6434de717c767c57",
               "retrieval": "https://example.org/sops/checks/1.0.0",
               "version": "1.0.0"
             }
@@ -618,7 +674,7 @@
         "start": "go",
         "workflow": "https://example.org/workflows/orders/1"
       },
-      "revision": "sha256-7b99ec4f2239907dcbd365e2b8312cbcd9df648e9274500fd36deb30f52eb900",
+      "revision": "sha256-be593b950090b857f08badbe78c0b4cf50ba1a15a7cd0310c091d990efc22658",
       "sourceMap": {
         "end": {
           "pointer": "/steps/end"
@@ -660,7 +716,7 @@
               "dialect": "https://json-schema.org/draft/2020-12/schema",
               "id": "https://example.org/sops/checks/1.0.0",
               "imports": [],
-              "integrity": "sha256-26fb7504eece00e96f3efdb573e0630e2b646b8e8fb15423da4d8d8709ae3f6b",
+              "integrity": "sha256-53d7fe5e907c2a1c0662c57722f4d291f3a31713f979b63e6434de717c767c57",
               "retrieval": "https://example.org/sops/checks/1.0.0",
               "version": "1.0.0"
             }
@@ -870,7 +926,7 @@
         "start": "go",
         "workflow": "https://example.org/workflows/orders/1"
       },
-      "revision": "sha256-fefae676c7fb665fbaa67d6b68b39b7a3bbeca79d342de1a2b4d227b3277b52c",
+      "revision": "sha256-a6110171089f98bcdc2cd46bad1faefdb4a8850a5bb11b95b9514c62ac64eb63",
       "sourceMap": {
         "end": {
           "pointer": "/steps/end"
@@ -896,7 +952,7 @@
       "history": {
         "schemaVersion": "1.1.0",
         "execution": "example",
-        "revision": "sha256-73c28351750718af4444538282cc0524793b70ae6ed7490389d3d3f78dce67ea",
+        "revision": "sha256-a18f363d3a221d30873844ea309699b5e7a1b5853e6e1a602b31131cd8f3ab5a",
         "input": "sha256-b877779ac06172b31e4a08e64406b767d6a1427a0be9b8d342e9c39749364aa9",
         "deployment": "sha256-77f64d097888467982dd8f91534b969894a51d2e8eb7d2960ab15f22159d94e0",
         "events": [
@@ -949,7 +1005,7 @@
       "history": {
         "schemaVersion": "1.1.0",
         "execution": "example",
-        "revision": "sha256-73c28351750718af4444538282cc0524793b70ae6ed7490389d3d3f78dce67ea",
+        "revision": "sha256-a18f363d3a221d30873844ea309699b5e7a1b5853e6e1a602b31131cd8f3ab5a",
         "input": "sha256-58a8cd82a48fb14bc3a8b7d7ad043d398cb122ab7fbabfe3194d3a8e6d267ff5",
         "deployment": "sha256-77f64d097888467982dd8f91534b969894a51d2e8eb7d2960ab15f22159d94e0",
         "events": [
@@ -1002,7 +1058,7 @@
       "history": {
         "schemaVersion": "1.1.0",
         "execution": "example",
-        "revision": "sha256-7b99ec4f2239907dcbd365e2b8312cbcd9df648e9274500fd36deb30f52eb900",
+        "revision": "sha256-be593b950090b857f08badbe78c0b4cf50ba1a15a7cd0310c091d990efc22658",
         "input": "sha256-b877779ac06172b31e4a08e64406b767d6a1427a0be9b8d342e9c39749364aa9",
         "deployment": "sha256-77f64d097888467982dd8f91534b969894a51d2e8eb7d2960ab15f22159d94e0",
         "events": [
@@ -1011,12 +1067,12 @@
             "delivery": {
               "schemaVersion": "1.0.0",
               "execution": "example",
-              "revision": "sha256-7b99ec4f2239907dcbd365e2b8312cbcd9df648e9274500fd36deb30f52eb900",
+              "revision": "sha256-be593b950090b857f08badbe78c0b4cf50ba1a15a7cd0310c091d990efc22658",
               "step": "go",
               "itemPath": [
                 1
               ],
-              "effect": "sha256-abc38653e3fc4921937ae3afd272e5713d8b269733829fa98d05106cdcaa9b40",
+              "effect": "sha256-7fa3589eb8d274531bd83302d352f806e64bf0661d7e021c34c523ebb04823ad",
               "attempt": 1,
               "delivery": "d0"
             },
@@ -1026,12 +1082,12 @@
             "delivery": {
               "schemaVersion": "1.0.0",
               "execution": "example",
-              "revision": "sha256-7b99ec4f2239907dcbd365e2b8312cbcd9df648e9274500fd36deb30f52eb900",
+              "revision": "sha256-be593b950090b857f08badbe78c0b4cf50ba1a15a7cd0310c091d990efc22658",
               "step": "go",
               "itemPath": [
                 1
               ],
-              "effect": "sha256-abc38653e3fc4921937ae3afd272e5713d8b269733829fa98d05106cdcaa9b40",
+              "effect": "sha256-7fa3589eb8d274531bd83302d352f806e64bf0661d7e021c34c523ebb04823ad",
               "attempt": 1,
               "delivery": "d0"
             },
@@ -1089,7 +1145,7 @@
       "history": {
         "schemaVersion": "1.1.0",
         "execution": "example",
-        "revision": "sha256-7b99ec4f2239907dcbd365e2b8312cbcd9df648e9274500fd36deb30f52eb900",
+        "revision": "sha256-be593b950090b857f08badbe78c0b4cf50ba1a15a7cd0310c091d990efc22658",
         "input": "sha256-b877779ac06172b31e4a08e64406b767d6a1427a0be9b8d342e9c39749364aa9",
         "deployment": "sha256-77f64d097888467982dd8f91534b969894a51d2e8eb7d2960ab15f22159d94e0",
         "events": [
@@ -1098,12 +1154,12 @@
             "delivery": {
               "schemaVersion": "1.0.0",
               "execution": "example",
-              "revision": "sha256-7b99ec4f2239907dcbd365e2b8312cbcd9df648e9274500fd36deb30f52eb900",
+              "revision": "sha256-be593b950090b857f08badbe78c0b4cf50ba1a15a7cd0310c091d990efc22658",
               "step": "go",
               "itemPath": [
                 1
               ],
-              "effect": "sha256-abc38653e3fc4921937ae3afd272e5713d8b269733829fa98d05106cdcaa9b40",
+              "effect": "sha256-7fa3589eb8d274531bd83302d352f806e64bf0661d7e021c34c523ebb04823ad",
               "attempt": 1,
               "delivery": "d0"
             },
@@ -1113,12 +1169,12 @@
             "delivery": {
               "schemaVersion": "1.0.0",
               "execution": "example",
-              "revision": "sha256-7b99ec4f2239907dcbd365e2b8312cbcd9df648e9274500fd36deb30f52eb900",
+              "revision": "sha256-be593b950090b857f08badbe78c0b4cf50ba1a15a7cd0310c091d990efc22658",
               "step": "go",
               "itemPath": [
                 1
               ],
-              "effect": "sha256-abc38653e3fc4921937ae3afd272e5713d8b269733829fa98d05106cdcaa9b40",
+              "effect": "sha256-7fa3589eb8d274531bd83302d352f806e64bf0661d7e021c34c523ebb04823ad",
               "attempt": 1,
               "delivery": "d0"
             },
@@ -1174,7 +1230,7 @@
       "history": {
         "schemaVersion": "1.1.0",
         "execution": "example",
-        "revision": "sha256-fefae676c7fb665fbaa67d6b68b39b7a3bbeca79d342de1a2b4d227b3277b52c",
+        "revision": "sha256-a6110171089f98bcdc2cd46bad1faefdb4a8850a5bb11b95b9514c62ac64eb63",
         "input": "sha256-b877779ac06172b31e4a08e64406b767d6a1427a0be9b8d342e9c39749364aa9",
         "deployment": "sha256-77f64d097888467982dd8f91534b969894a51d2e8eb7d2960ab15f22159d94e0",
         "events": [
@@ -1183,12 +1239,12 @@
             "delivery": {
               "schemaVersion": "1.0.0",
               "execution": "example",
-              "revision": "sha256-fefae676c7fb665fbaa67d6b68b39b7a3bbeca79d342de1a2b4d227b3277b52c",
+              "revision": "sha256-a6110171089f98bcdc2cd46bad1faefdb4a8850a5bb11b95b9514c62ac64eb63",
               "step": "go",
               "itemPath": [
                 0
               ],
-              "effect": "sha256-fe22ffa8351ac707db98c7b2797dc02627959422fb381b4f9e4833ef7d313911",
+              "effect": "sha256-be254b0c654fc530b108ca29a4cf2293cf4087b4989b333c4bbd3fa726f1c604",
               "attempt": 1,
               "delivery": "d0"
             },
@@ -1199,12 +1255,12 @@
             "delivery": {
               "schemaVersion": "1.0.0",
               "execution": "example",
-              "revision": "sha256-fefae676c7fb665fbaa67d6b68b39b7a3bbeca79d342de1a2b4d227b3277b52c",
+              "revision": "sha256-a6110171089f98bcdc2cd46bad1faefdb4a8850a5bb11b95b9514c62ac64eb63",
               "step": "go",
               "itemPath": [
                 2
               ],
-              "effect": "sha256-007262d77eef25d955dc8ebe542fc44d8ee2c989b23e7a7a2f13dcb95c1c5502",
+              "effect": "sha256-65860153c8cdc9d4491dbf6dda298915771803cc868e6fa44526f25827c92c70",
               "attempt": 1,
               "delivery": "d1"
             },
@@ -1214,12 +1270,12 @@
             "delivery": {
               "schemaVersion": "1.0.0",
               "execution": "example",
-              "revision": "sha256-fefae676c7fb665fbaa67d6b68b39b7a3bbeca79d342de1a2b4d227b3277b52c",
+              "revision": "sha256-a6110171089f98bcdc2cd46bad1faefdb4a8850a5bb11b95b9514c62ac64eb63",
               "step": "go",
               "itemPath": [
                 2
               ],
-              "effect": "sha256-007262d77eef25d955dc8ebe542fc44d8ee2c989b23e7a7a2f13dcb95c1c5502",
+              "effect": "sha256-65860153c8cdc9d4491dbf6dda298915771803cc868e6fa44526f25827c92c70",
               "attempt": 1,
               "delivery": "d1"
             },
@@ -1233,12 +1289,12 @@
             "delivery": {
               "schemaVersion": "1.0.0",
               "execution": "example",
-              "revision": "sha256-fefae676c7fb665fbaa67d6b68b39b7a3bbeca79d342de1a2b4d227b3277b52c",
+              "revision": "sha256-a6110171089f98bcdc2cd46bad1faefdb4a8850a5bb11b95b9514c62ac64eb63",
               "step": "go",
               "itemPath": [
                 0
               ],
-              "effect": "sha256-fe22ffa8351ac707db98c7b2797dc02627959422fb381b4f9e4833ef7d313911",
+              "effect": "sha256-be254b0c654fc530b108ca29a4cf2293cf4087b4989b333c4bbd3fa726f1c604",
               "attempt": 1,
               "delivery": "d0"
             },
@@ -1297,7 +1353,7 @@
       "history": {
         "schemaVersion": "1.1.0",
         "execution": "example",
-        "revision": "sha256-fefae676c7fb665fbaa67d6b68b39b7a3bbeca79d342de1a2b4d227b3277b52c",
+        "revision": "sha256-a6110171089f98bcdc2cd46bad1faefdb4a8850a5bb11b95b9514c62ac64eb63",
         "input": "sha256-b877779ac06172b31e4a08e64406b767d6a1427a0be9b8d342e9c39749364aa9",
         "deployment": "sha256-77f64d097888467982dd8f91534b969894a51d2e8eb7d2960ab15f22159d94e0",
         "events": [
@@ -1306,12 +1362,12 @@
             "delivery": {
               "schemaVersion": "1.0.0",
               "execution": "example",
-              "revision": "sha256-fefae676c7fb665fbaa67d6b68b39b7a3bbeca79d342de1a2b4d227b3277b52c",
+              "revision": "sha256-a6110171089f98bcdc2cd46bad1faefdb4a8850a5bb11b95b9514c62ac64eb63",
               "step": "go",
               "itemPath": [
                 0
               ],
-              "effect": "sha256-fe22ffa8351ac707db98c7b2797dc02627959422fb381b4f9e4833ef7d313911",
+              "effect": "sha256-be254b0c654fc530b108ca29a4cf2293cf4087b4989b333c4bbd3fa726f1c604",
               "attempt": 1,
               "delivery": "d0"
             },
@@ -1322,12 +1378,12 @@
             "delivery": {
               "schemaVersion": "1.0.0",
               "execution": "example",
-              "revision": "sha256-fefae676c7fb665fbaa67d6b68b39b7a3bbeca79d342de1a2b4d227b3277b52c",
+              "revision": "sha256-a6110171089f98bcdc2cd46bad1faefdb4a8850a5bb11b95b9514c62ac64eb63",
               "step": "go",
               "itemPath": [
                 2
               ],
-              "effect": "sha256-007262d77eef25d955dc8ebe542fc44d8ee2c989b23e7a7a2f13dcb95c1c5502",
+              "effect": "sha256-65860153c8cdc9d4491dbf6dda298915771803cc868e6fa44526f25827c92c70",
               "attempt": 1,
               "delivery": "d1"
             },
@@ -1337,12 +1393,12 @@
             "delivery": {
               "schemaVersion": "1.0.0",
               "execution": "example",
-              "revision": "sha256-fefae676c7fb665fbaa67d6b68b39b7a3bbeca79d342de1a2b4d227b3277b52c",
+              "revision": "sha256-a6110171089f98bcdc2cd46bad1faefdb4a8850a5bb11b95b9514c62ac64eb63",
               "step": "go",
               "itemPath": [
                 2
               ],
-              "effect": "sha256-007262d77eef25d955dc8ebe542fc44d8ee2c989b23e7a7a2f13dcb95c1c5502",
+              "effect": "sha256-65860153c8cdc9d4491dbf6dda298915771803cc868e6fa44526f25827c92c70",
               "attempt": 1,
               "delivery": "d1"
             },
@@ -1356,12 +1412,12 @@
             "delivery": {
               "schemaVersion": "1.0.0",
               "execution": "example",
-              "revision": "sha256-fefae676c7fb665fbaa67d6b68b39b7a3bbeca79d342de1a2b4d227b3277b52c",
+              "revision": "sha256-a6110171089f98bcdc2cd46bad1faefdb4a8850a5bb11b95b9514c62ac64eb63",
               "step": "go",
               "itemPath": [
                 0
               ],
-              "effect": "sha256-fe22ffa8351ac707db98c7b2797dc02627959422fb381b4f9e4833ef7d313911",
+              "effect": "sha256-be254b0c654fc530b108ca29a4cf2293cf4087b4989b333c4bbd3fa726f1c604",
               "attempt": 1,
               "delivery": "d0"
             },
@@ -1416,7 +1472,7 @@
       "history": {
         "schemaVersion": "1.1.0",
         "execution": "example",
-        "revision": "sha256-7b99ec4f2239907dcbd365e2b8312cbcd9df648e9274500fd36deb30f52eb900",
+        "revision": "sha256-be593b950090b857f08badbe78c0b4cf50ba1a15a7cd0310c091d990efc22658",
         "input": "sha256-b877779ac06172b31e4a08e64406b767d6a1427a0be9b8d342e9c39749364aa9",
         "deployment": "sha256-77f64d097888467982dd8f91534b969894a51d2e8eb7d2960ab15f22159d94e0",
         "events": [
@@ -1425,12 +1481,12 @@
             "delivery": {
               "schemaVersion": "1.0.0",
               "execution": "example",
-              "revision": "sha256-7b99ec4f2239907dcbd365e2b8312cbcd9df648e9274500fd36deb30f52eb900",
+              "revision": "sha256-be593b950090b857f08badbe78c0b4cf50ba1a15a7cd0310c091d990efc22658",
               "step": "go",
               "itemPath": [
                 1
               ],
-              "effect": "sha256-abc38653e3fc4921937ae3afd272e5713d8b269733829fa98d05106cdcaa9b40",
+              "effect": "sha256-7fa3589eb8d274531bd83302d352f806e64bf0661d7e021c34c523ebb04823ad",
               "attempt": 1,
               "delivery": "d0"
             },
@@ -1444,12 +1500,12 @@
             "delivery": {
               "schemaVersion": "1.0.0",
               "execution": "example",
-              "revision": "sha256-7b99ec4f2239907dcbd365e2b8312cbcd9df648e9274500fd36deb30f52eb900",
+              "revision": "sha256-be593b950090b857f08badbe78c0b4cf50ba1a15a7cd0310c091d990efc22658",
               "step": "go",
               "itemPath": [
                 1
               ],
-              "effect": "sha256-abc38653e3fc4921937ae3afd272e5713d8b269733829fa98d05106cdcaa9b40",
+              "effect": "sha256-7fa3589eb8d274531bd83302d352f806e64bf0661d7e021c34c523ebb04823ad",
               "attempt": 1,
               "delivery": "d0"
             },
@@ -1478,7 +1534,7 @@
       "history": {
         "schemaVersion": "1.1.0",
         "execution": "example",
-        "revision": "sha256-73c28351750718af4444538282cc0524793b70ae6ed7490389d3d3f78dce67ea",
+        "revision": "sha256-a18f363d3a221d30873844ea309699b5e7a1b5853e6e1a602b31131cd8f3ab5a",
         "input": "sha256-b877779ac06172b31e4a08e64406b767d6a1427a0be9b8d342e9c39749364aa9",
         "deployment": "sha256-77f64d097888467982dd8f91534b969894a51d2e8eb7d2960ab15f22159d94e0",
         "events": [

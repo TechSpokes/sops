@@ -21,7 +21,7 @@
           "dialect": "https://json-schema.org/draft/2020-12/schema",
           "id": "https://example.org/sops/checks/1.0.0",
           "imports": [],
-          "integrity": "sha256-26fb7504eece00e96f3efdb573e0630e2b646b8e8fb15423da4d8d8709ae3f6b",
+          "integrity": "sha256-53d7fe5e907c2a1c0662c57722f4d291f3a31713f979b63e6434de717c767c57",
           "retrieval": "https://example.org/sops/checks/1.0.0",
           "version": "1.0.0"
         }
@@ -214,7 +214,7 @@
     "start": "compare",
     "workflow": "https://example.org/workflows/orders/1"
   },
-  "revision": "sha256-148a028390c8af651357fc703fb605be493c48d324e70ccea6c3b3d22ddee62a",
+  "revision": "sha256-c69896787304cb739a03fe4772132c229ffc91eb3ca918de64e20e8c36c7c3f3",
   "sourceMap": {
     "charge": {
       "pointer": "/steps/charge"

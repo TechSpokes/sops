@@ -137,14 +137,15 @@ function declaredEffects() {
 // ---- Checks
 const safe = Number.MAX_SAFE_INTEGER
 const checkInputs = {
-  integerGreaterThan: [[101, 100], [100, 100], [99, 100], [safe, safe - 1], [-safe, safe]],
-  integerAtLeast: [[101, 100], [100, 100], [99, 100], [-safe, -safe]],
-  integerEquals: [[0, 0], [1, -1], [safe, safe], [safe, safe - 1]],
+  // The three compare numbers of any kind, with or without a fraction.
+  integerGreaterThan: [[101, 100], [100, 100], [99, 100], [safe, safe - 1], [-safe, safe], [12.5, 12], [12, 12.5]],
+  integerAtLeast: [[101, 100], [100, 100], [99, 100], [-safe, -safe], [0.1, 0.1], [19.99, 20]],
+  integerEquals: [[0, 0], [1, -1], [safe, safe], [safe, safe - 1], [0.5, 0.5], [1e21, 1e21], [0.1, 0.10000000000000002]],
   stringEquals: [['', ''], ['a', 'A'], ['é', 'e\u0301'], ['a ', 'a'], ['1', '1']],
   isEmpty: [[''], [' '], [[]], [[null]], [{}], [{ a: null }]]
 }
 const wrongInputs = {
-  integerGreaterThan: [{ value: 1.5, than: 1 }, { value: '2', than: 1 }, { value: 1 }, { value: safe + 1, than: 1 }],
+  integerGreaterThan: [{ value: '2', than: 1 }, { value: 1 }],
   integerAtLeast: [{ value: true, than: 1 }],
   integerEquals: [{ value: null, than: null }, { value: 1, than: 1, unit: 'EUR' }],
   stringEquals: [{ value: 'a', than: 1 }],

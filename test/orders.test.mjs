@@ -41,6 +41,11 @@ test('every check has true and false results and rejects other types', () => {
     assert.deepEqual([...new Set(results)].sort(), [false, true], name)
     assert.ok(checks.invalidInputs.some(r => r.operation === name), name)
   }
+  // The three comparisons take any number, with or without a fraction.
+  const answer = (operation, value, than) => checks.results.find(r => r.operation === operation && r.input.value === value && r.input.than === than)?.output.result
+  assert.deepEqual([answer('integerGreaterThan', 12.5, 12), answer('integerGreaterThan', 12, 12.5), answer('integerAtLeast', 0.1, 0.1),
+    answer('integerAtLeast', 19.99, 20), answer('integerEquals', 0.5, 0.5), answer('integerEquals', 1e21, 1e21),
+    answer('integerEquals', 0.1, 0.10000000000000002)], [true, false, true, false, true, true, false])
 })
 
 test('checks leave no delivery in a history and cannot be claimed', () => {
