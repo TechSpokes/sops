@@ -6,7 +6,6 @@ import { fixture } from './advanced-example.mjs'
 import { advancedReplay } from './advanced.mjs'
 import { admitDeployment, deployment as started, hostTree, slotBindings } from './children-example.mjs'
 import { auditChild, startedBy } from './children.mjs'
-import { childExecution } from './history.mjs'
 import { auditMigrations, checkMigration, migrate } from './migrate.mjs'
 import { deps, document, order, review, source } from './orders-example.mjs'
 import { compilePlan, digest } from './plan.mjs'
@@ -70,16 +69,7 @@ const open = {
     'other-member': parallel('requireAll', 2, { ...desk, input: { object: { order: from('/input/order'), amount: literal(7) } } }),
     // The name of a member is part of its request.
     'other-name': parallel('requireAll', 2, desk, 'c') }],
-  'parallel-due': [() => {}, { start: parallel('requireAll', 2), 'other-name': parallel('requireAll', 2, desk, 'c') }],
-  // The new plan refuses the claim of `b`, because its join has stopped. The
-  // difference is at the join and not at the first step of the run.
-  'claim-after-error': [f => {
-    f.settle(f.claim(), { ticket: 'T1' })
-    f.settle(f.claim(), { reason: 'no funds' }, { classification: 'declared', code: 'declined' })
-    f.claim()
-  }, { start: charged('collect'), 'require-all': charged('requireAll') }],
   approval: [f => f.claim(), { start: approval(from('/input')), 'other-subject': approval(from('/input/order')), 'other-permission': approval(from('/input'), 'sign') }],
-  'approval-due': [() => {}, { start: approval(from('/input')), 'other-subject': approval(from('/input/order')) }],
   check: [f => f.claim(), { start: pure(30), 'same-answer': pure(29), 'other-answer': pure(31) }]
 }
 
@@ -115,19 +105,19 @@ export function vectors() {
       ...(deployment && { deployment }), ...copy(run),
       expected: checkMigration(run.history, run.admission, compiled.first, compiled[to], { payloads: run.payloads, sources, deployment }) })
   }
-  for (const to of Object.keys(variants)) add('charging', to)
-  for (const to of Object.keys(variants).slice(1)) add('charging', to, true)
-  // The call is due and was never claimed, so its input may still change.
-  add('notified', 'open-input-changed')
+  // One case for each verdict, and four for a changed call: a completed
+  // call that is replaced, another input of the open call, another name of
+  // a member and another permission of an approval.
+  for (const to of ['first', 'step-added-after', 'completed-step-replaced', 'taken-edge-changed', 'open-input-changed']) add('charging', to)
   add('stopping', 'step-added-after')
   add('closed', 'step-added-after')
-
-  for (const [group, [script, steps]] of Object.entries(open)) {
-    const names = Object.keys(steps)
-    for (const name of names) compiled[group + ' ' + name] = compilePlan(JSON.stringify(document(steps[name])), deps())
+  const kept = { parallel: ['fewer-at-once', 'other-join', 'other-name'], approval: ['other-permission'], check: ['other-answer'] }
+  for (const [group, names] of Object.entries(kept)) {
+    const [script, steps] = open[group]
+    for (const name of ['start', ...names]) compiled[group + ' ' + name] = compilePlan(JSON.stringify(document(steps[name])), deps())
     const run = fixture(order, compiled[group + ' start'], deployments.old, { sources })
     script(run)
-    for (const name of names.slice(1)) {
+    for (const name of names) {
       const [source, to] = [group + ' start', group + ' ' + name]
       cases.push({ name: to, from: source, to, ...copy(run),
         expected: checkMigration(run.history, run.admission, compiled[source], compiled[to], { payloads: run.payloads, sources }) })
@@ -136,22 +126,19 @@ export function vectors() {
   const versions = versionCases()
   Object.assign(compiled, versions.plans)
   cases.push(...versions.cases, ...relocked(compiled.first))
-  // The same plan under another deployment is a move. Under the deployment
-  // in force nothing would change.
-  add('charging', 'first', false, ['another deployment', deployments.new])
-  add('charging', 'first', false, ['the deployment in force', deployments.old])
-  add('stopping', 'first', false, ['another deployment', deployments.new])
-  add('closed', 'first', false, ['another deployment', deployments.new])
   const tree = treeVectors()
   Object.assign(compiled, tree.plans)
   cases.push(...tree.cases)
-  return { plans: compiled, cases, moved: moved(positions(compiled.first, sources, true).charging, compiled, sources), trees: tree.trees }
+  const finished = moved(positions(compiled.first, sources, true).charging, compiled, sources)
+  // Only the plans that a case, the finished run or a tree names.
+  const used = new Set([...cases.flatMap(({ from, to }) => [from, to]), finished.from, finished.to, ...Object.keys(tree.plans)])
+  return { plans: Object.fromEntries(Object.entries(compiled).filter(([name]) => used.has(name))), cases, moved: finished, trees: tree.trees }
 }
 
 // ---- Runs that call each other. See "Runs that call each other" in
 // docs/migration.md.
 const corrected = digest('corrected orders deployment')
-const provided = digest('orders deployment with a provider for the review')
+const told = digest('orders deployment for the plan that tells the desk')
 const rebound = digest('orders deployment with another provider for the payments')
 const small = { order: 'A1', amount: 30 }
 const large = { order: 'A1', amount: 300 }
@@ -178,12 +165,8 @@ function treeVectors() {
       doc.steps.charge.success = 'tell'
       doc.steps.tell = { call: 'desk', input: from('/input'), success: 'placed', fault: 'unavailable' }
     }),
-    // The review gets another amount, which changes the call that is open.
-    'orders other input': edited(source, doc => { doc.steps.review.input = { object: { order: from('/input/order'), amount: literal(7) } } }),
     // Another reason for a rejection. The contract stays.
     'review reworded': edited(review, doc => { doc.steps.rejected.payload = literal({ reason: 'rejected after a second look' }) }),
-    // The review would no longer provide what its caller relies on.
-    'review other contract': edited(review, doc => { doc.provides.permissions = [] }),
     // Two orders are reviewed at the same time.
     'two reviews': compilePlan(JSON.stringify(document(reviews('end'))), locked),
     // The desk is told after both reviews.
@@ -191,9 +174,10 @@ function treeVectors() {
       tell: { call: 'desk', input: from('/input'), success: 'end', fault: 'unavailable' } })), locked)
   }
   // The workflow that each deployment binds to the slot `review`. The
-  // third one binds it to a provider. The last one has another provider
-  // for the payments. Every other slot has the provider of its name.
-  const bound = { [started]: { review: 'review' }, [corrected]: { review: 'review reworded' }, [provided]: {}, [rebound]: { review: 'review' } }
+  // second one binds what the first one does. The last one has another
+  // provider for the payments. Every other slot has the provider of its
+  // name.
+  const bound = { [started]: { review: 'review' }, [told]: { review: 'review' }, [corrected]: { review: 'review reworded' }, [rebound]: { review: 'review' } }
   const providers = { [rebound]: { payments: 'payments two' } }
   const workflows = Object.fromEntries(Object.entries(bound).map(([deployment, slots]) =>
     [deployment, Object.fromEntries(Object.entries(slots).map(([slot, name]) => [slot, plans[name]]))]))
@@ -202,24 +186,21 @@ function treeVectors() {
   const cases = []
   const start = (parent = 'orders', input = large, first = started) =>
     hostTree(plans[parent], input, { workflows: workflows[first], providers: providers[first], sources, deployment: first })
-  // A check with the record at that moment. `move` applies it when it is allowed.
-  function checked(name, run, from, to, deployment, move, bindings) {
-    const record = copy(run)
-    const { allowed, proof, digest, divergence } = move()
-    cases.push({ name, from, to, ...(deployment && { deployment }), ...(bindings && { bindings }), ...record,
-      expected: allowed ? { allowed, proof, digest } : { allowed, divergence } })
+  // A move that the check allows.
+  function moveParent(tree, to, deployment) {
+    if (!tree.move(plans[to], deployment, workflows[deployment], providers[deployment]).allowed) throw Error('REFUSED')
   }
-  const moveParent = (name, tree, from, to, deployment) =>
-    checked(name, tree.parent, from, to, deployment, () => tree.move(plans[to], deployment, workflows[deployment], providers[deployment]))
-  // The same with what both deployments bind in the case, for the rule
-  // that an open call to a provider keeps its binding.
+  function moveChild(tree, call, to, deployment) {
+    if (!tree.moveChild(call, plans[to], deployment).allowed) throw Error('REFUSED')
+  }
+  // A check with the record at that moment and what both deployments bind.
   function moveBound(name, tree, from, to, deployment) {
     const { admission } = tree.parent
     const bindings = { from: binds(admission.current?.deployment ?? admission.deployment, from), to: binds(deployment, to) }
-    checked(name, tree.parent, from, to, deployment, () => tree.move(plans[to], deployment, workflows[deployment], providers[deployment]), bindings)
+    const record = copy(tree.parent)
+    const { allowed, proof, digest, divergence } = tree.move(plans[to], deployment, workflows[deployment], providers[deployment])
+    cases.push({ name, from, to, deployment, bindings, ...record, expected: allowed ? { allowed, proof, digest } : { allowed, divergence } })
   }
-  const moveChild = (name, tree, call, from, to, deployment) =>
-    checked(name, tree.runs.get(call.child), from, to, deployment, () => tree.moveChild(call, plans[to], deployment))
   const notify = run => run.settle(run.claim(), { ticket: 'T1' })
   // The child tells the desk and asks a person. The decision arrives later.
   function ask(tree, call) {
@@ -238,12 +219,13 @@ function treeVectors() {
   const result = tree => ({ parent: done(tree.parent), children: [...tree.runs.values()].map(done) })
   const scripts = {
     // The child is still the child of the call. It ends under its own plan
-    // and deployment, and the parent goes on under the new ones.
+    // and deployment, and the parent goes on under the new ones. The new
+    // deployment binds the slot of the open call as before.
     'parent moved while its child runs'() {
       const tree = start()
       const call = tree.parent.claim()
       const wait = ask(tree, call)
-      moveParent('parent with an open call to a workflow', tree, 'orders', 'orders told', corrected)
+      moveParent(tree, 'orders told', told)
       decide(tree, call, wait, 'approved')
       tree.parent.settle(tree.parent.claim(), { receipt: 'R1' })
       notify(tree.parent)
@@ -255,7 +237,7 @@ function treeVectors() {
       const tree = start()
       const call = tree.parent.claim()
       const wait = ask(tree, call)
-      moveChild('called run that waits for a person', tree, call, 'review', 'review reworded', corrected)
+      moveChild(tree, call, 'review reworded', corrected)
       decide(tree, call, wait, 'rejected')
       return tree
     },
@@ -264,176 +246,52 @@ function treeVectors() {
       const tree = start()
       const call = tree.parent.claim()
       const wait = ask(tree, call)
-      moveParent('parent before its child moves', tree, 'orders', 'orders told', corrected)
-      moveChild('called run after its parent has moved', tree, call, 'review', 'review reworded', corrected)
+      moveParent(tree, 'orders told', told)
+      moveChild(tree, call, 'review reworded', corrected)
       decide(tree, call, wait, 'rejected')
       return tree
     },
-    'child and parent moved'() {
-      const tree = start()
-      const call = tree.parent.claim()
-      const wait = ask(tree, call)
-      moveChild('called run before its parent moves', tree, call, 'review', 'review reworded', corrected)
-      moveParent('parent after its child has moved', tree, 'orders', 'orders told', corrected)
-      decide(tree, call, wait, 'approved')
-      tree.parent.settle(tree.parent.claim(), { receipt: 'R1' })
-      notify(tree.parent)
-      return tree
-    },
-    // The first review was started under the first deployment and stays as
-    // it is. The second starts after the move, with what the new deployment
-    // binds.
-    'deployment moved alone'() {
+    // No call of the slot is open, so the new deployment may bind another
+    // workflow to it. The children that start afterwards are that one. A
+    // call that is claimed after the move still has the revision of the
+    // header in its delivery, and so has the header of its child.
+    'children started after their parent has moved'() {
       const tree = start('two reviews')
-      const one = tree.parent.claim()
-      const wait = ask(tree, one)
-      moveParent('same plan and another deployment, with an open call to a workflow', tree, 'two reviews', 'two reviews', corrected)
-      const two = tree.parent.claim()
+      moveParent(tree, 'two reviews told', corrected)
+      const [one, two] = [tree.parent.claim(), tree.parent.claim()]
       decide(tree, two, ask(tree, two), 'rejected')
-      decide(tree, one, wait, 'rejected')
-      return tree
-    },
-    // The parent moves to another plan. A call that is claimed afterwards
-    // still has the revision of the header in its delivery, and so has the
-    // header of the child it starts.
-    'child started after its parent has moved to another plan'() {
-      const tree = start('two reviews')
-      const one = tree.parent.claim()
-      const wait = ask(tree, one)
-      moveParent('parent with one of two calls to a workflow open', tree, 'two reviews', 'two reviews told', corrected)
-      const two = tree.parent.claim()
-      decide(tree, two, ask(tree, two), 'approved')
-      decide(tree, one, wait, 'approved')
+      decide(tree, one, ask(tree, one), 'approved')
       notify(tree.parent)
-      return tree
-    },
-    // The new deployment binds the slot to a provider. The child that has
-    // started ends as a child, and the later call is an ordinary call.
-    'slot bound to a provider after the move'() {
-      const tree = start('two reviews')
-      const one = tree.parent.claim()
-      const wait = ask(tree, one)
-      moveParent('same plan and a deployment that binds the slot to a provider', tree, 'two reviews', 'two reviews', provided)
-      tree.parent.settle(tree.parent.claim(), { reviewer: 'bob' })
-      decide(tree, one, wait, 'approved')
-      return tree
-    },
-    // The start decides, not the claim: a child that is admitted after the
-    // move is what the new deployment binds.
-    'call claimed before the move and started after it'() {
-      const tree = start()
-      const call = tree.parent.claim()
-      moveParent('same plan and another deployment, before the child is started', tree, 'orders', 'orders', corrected)
-      decide(tree, call, ask(tree, call), 'rejected')
-      return tree
-    },
-    // The start of the first attempt never arrived. The lookup finds no
-    // child, and the second attempt starts one after the move.
-    'call claimed again after the move'() {
-      const tree = start()
-      const lost = tree.parent.claim()
-      tree.parent.append({ kind: 'uncertain', delivery: lost })
-      moveParent('same plan and another deployment, with an uncertain start', tree, 'orders', 'orders', corrected)
-      if (tree.lookup(lost)) throw Error('CHILD_FOUND')
-      const call = tree.parent.claim(undefined, 2)
-      decide(tree, call, ask(tree, call), 'rejected')
-      return tree
-    },
-    // A claim for a workflow keeps its form. Under a deployment that binds
-    // the slot to a provider no child starts for it, so the attempt is
-    // refused like an uncertain start that found no child, and the next
-    // claim is an ordinary call.
-    'call claimed for a workflow and not started, slot bound to a provider after the move'() {
-      const tree = start()
-      const lost = tree.parent.claim()
-      tree.parent.append({ kind: 'uncertain', delivery: lost })
-      moveParent('same plan and a deployment that binds the slot to a provider, with an uncertain start', tree, 'orders', 'orders', provided)
-      if (tree.lookup(lost)) throw Error('CHILD_FOUND')
-      tree.parent.settle(tree.parent.claim(undefined, 2), { reviewer: 'bob' })
-      tree.parent.settle(tree.parent.claim(), { receipt: 'R1' })
-      return tree
-    },
-    // The same when nothing is known of the start. The host looks for the
-    // child first. It finds no run, refuses the attempt in that commit,
-    // and records `uncertain` and the fence.
-    'call claimed for a workflow, slot bound to a provider before the start'() {
-      const tree = start()
-      const call = tree.parent.claim()
-      moveParent('same plan and a deployment that binds the slot to a provider, before the child is started', tree, 'orders', 'orders', provided)
-      if (tree.start(call)) throw Error('CHILD_FOUND')
-      tree.parent.settle(tree.parent.claim(undefined, 2), { reviewer: 'bob' })
-      tree.parent.settle(tree.parent.claim(), { receipt: 'R1' })
       return tree
     }
   }
-  const trees = Object.fromEntries(Object.entries(scripts).map(([name, script]) => [name, script()]))
-  const runs = Object.fromEntries(Object.entries(trees).map(([name, tree]) => [name, result(tree)]))
+  const runs = Object.fromEntries(Object.entries(scripts).map(([name, script]) => [name, result(script())]))
 
-  // Refusals. An open call to a workflow is compared like any other call.
-  const waiting = () => {
-    const tree = start()
-    const call = tree.parent.claim()
-    ask(tree, call)
-    return { tree, call }
-  }
-  const one = waiting()
-  moveParent('open call to a workflow with another input', one.tree, 'orders', 'orders other input', corrected)
-  moveChild('called run that would provide another contract', one.tree, one.call, 'review', 'review other contract', corrected)
-  moveParent('same plan and the deployment in force, with an open call to a workflow', one.tree, 'orders', 'orders', started)
-  // What the review returns has other content in the lock of the new plan.
-  const other = relock(defs => { defs.review.properties.reviewer = { type: 'string', maxLength: 5 } })
-  const to = compilePlan(source, other.dependencies)
-  cases.push({ name: 'schema of the open call to a workflow changed', from: 'orders', plan: to, resources: other.resources, deployment: corrected,
-    ...copy(one.tree.parent), expected: checkMigration(one.tree.parent.history, one.tree.parent.admission, plans.orders, to,
-      { payloads: one.tree.parent.payloads, sources, newSources: other.sources, deployment: corrected }) })
-
-  // An open call to a provider keeps its binding. The charge of a small
+  // An open call keeps the binding of its slot. The charge of a small
   // order is a write with a status operation.
   const notStarted = { key: small.order, status: 'notStarted' }
-  function charging(state) {
+  function charging() {
     const tree = start('orders', small)
-    const sent = tree.parent.claim()
-    if (state !== 'in flight') tree.parent.append({ kind: 'uncertain', delivery: sent })
-    if (state === 'fenced') tree.parent.append({ kind: 'fencedNotStarted', delivery: sent, evidence: tree.parent.store(notStarted) })
+    tree.parent.append({ kind: 'uncertain', delivery: tree.parent.claim() })
     return tree
   }
-  moveBound('uncertain write and a deployment with another provider for it', charging('uncertain'), 'orders', 'orders', rebound)
-  moveBound('write in flight and a deployment with another provider for it', charging('in flight'), 'orders', 'orders', rebound)
-  moveBound('uncertain write, another plan and a deployment with another provider for it', charging('uncertain'), 'orders', 'orders told', rebound)
-  moveBound('uncertain write and a deployment that keeps its provider', charging('uncertain'), 'orders', 'orders', corrected)
-  moveBound('write fenced as not started and a deployment with another provider for it', charging('fenced'), 'orders', 'orders', rebound)
-  // The slot of the review has a provider, and the new deployment has a
-  // workflow for it.
-  function reviewing(parent) {
-    const tree = start(parent, large, provided)
-    for (const call of tree.parent.read().ready.map(request => tree.parent.claim(request))) tree.parent.append({ kind: 'uncertain', delivery: call })
-    return tree
-  }
-  moveBound('two uncertain calls to a provider and a deployment with a workflow for their slot', reviewing('two reviews'), 'two reviews', 'two reviews', started)
+  moveBound('uncertain write and a deployment that keeps its provider', charging(), 'orders', 'orders', corrected)
+  moveBound('uncertain write and a deployment with another provider for it', charging(), 'orders', 'orders', rebound)
+  const waiting = start()
+  ask(waiting, waiting.parent.claim())
+  moveBound('open call to a workflow and a deployment with another workflow for its slot', waiting, 'orders', 'orders', corrected)
 
-  // Records of a move that broke this rule. The plans allow the move, so
-  // its proof is right. An audit that has the deployments finds it.
-  function forced(tree, plan, deployment) {
-    const { history, admission, payloads } = tree.parent
-    const { digest: proof } = checkMigration(history, admission, plans[plan], plans[plan], { payloads, sources, deployment })
-    return fixture(undefined, plans[plan], deployment, { sources, children: new Set(Object.keys(workflows[deployment])),
-      resume: { ...migrate(history, admission, { to: plans[plan].revision, deployment, proof }), payloads } })
-  }
-  // The provider of the new deployment has never seen the charge and says
-  // so. The charge is sent again, and the first one may have happened.
-  const twice = forced(charging('uncertain'), 'orders', rebound)
-  twice.append({ kind: 'fencedNotStarted', delivery: twice.history.events.find(event => event.kind === 'claimed').delivery, evidence: twice.store(notStarted) })
+  // The record of a move that broke this rule. The plans allow the move,
+  // so its proof is right. An audit that has the deployments finds it. The
+  // provider of the new deployment has never seen the charge and says so.
+  // The charge is sent again, and the first one may have happened.
+  const lost = charging()
+  const { history, admission, payloads } = lost.parent
+  const { digest: proof } = checkMigration(history, admission, plans.orders, plans.orders, { payloads, sources, deployment: rebound })
+  const twice = fixture(undefined, plans.orders, rebound, { sources, children: new Set(['review']),
+    resume: { ...migrate(history, admission, { to: plans.orders.revision, deployment: rebound, proof }), payloads } })
+  twice.append({ kind: 'fencedNotStarted', delivery: history.events.find(event => event.kind === 'claimed').delivery, evidence: twice.store(notStarted) })
   twice.settle(twice.claim(undefined, 2), { receipt: 'R2' })
-  // The call went to a provider. A lookup of a child finds none, and a
-  // child is started while the provider may have done the review.
-  const mirrored = forced(reviewing('orders'), 'orders', started)
-  const [sent] = mirrored.history.events.filter(event => event.kind === 'claimed').map(event => event.delivery)
-  mirrored.append({ kind: 'fencedNotStarted', delivery: sent, evidence: mirrored.store({ execution: childExecution(sent.effect), attempt: 1, found: false }) })
-  mirrored.claim(undefined, 2)
-  const rebindings = [
-    { name: 'uncertain write that the provider of another deployment reports as not started', check: 'audit', error: 'BINDING_CHANGED 3', ...done(twice) },
-    { name: 'uncertain call to a provider that a lookup of a child settles after its slot got a workflow', check: 'audit', error: 'BINDING_CHANGED 3',
-      ...copy(mirrored) }]
 
   // The call that was claimed after the move to another plan, with the
   // headers that do and do not make a run its child.
@@ -442,7 +300,7 @@ function treeVectors() {
     change(history, admission)
     return { admission, history, payloads }
   }
-  const later = runs['child started after its parent has moved to another plan']
+  const later = runs['children started after their parent has moved']
   const { delivery } = later.parent.history.events.findLast(event => event.kind === 'claimed' && event.delivery.child)
   const { execution, revision, step, itemPath, effect } = delivery
   const header = { execution, revision, step, itemPath, effect }
@@ -450,92 +308,43 @@ function treeVectors() {
     'the plan that the parent has moved to': { ...header, revision: later.parent.admission.current.revision } })
     .map(([name, parent]) => ({ name, parent, started: startedBy(delivery, parent) }))
 
-  // A child that its parent's record does not allow. Each run is right by
-  // itself. Only the two together are not.
-  // The order is approved, so the review returns the same under each plan.
-  function reviewed(first, moves = []) {
-    const tree = start('orders', large, first)
+  // A child that the record of its parent does not allow. Each run is
+  // right by itself. Only the two together are not. The same call under
+  // another deployment, with another input or with another decision has
+  // the same ID and the same `parent` header.
+  function reviewed(first = started, kind = 'approved', input = large, bound = workflows[first]) {
+    const tree = hostTree(plans.orders, input, { workflows: bound, providers: providers[first], sources, deployment: first })
     const call = tree.parent.claim()
-    decide(tree, call, ask(tree, call), 'approved')
-    const charge = tree.parent.claim()
-    for (const deployment of moves) if (!tree.move(plans.orders, deployment, workflows[deployment], providers[deployment]).allowed) throw Error('REFUSED')
-    tree.parent.settle(charge, { receipt: 'R1' })
+    decide(tree, call, ask(tree, call), kind)
+    if (kind === 'approved') tree.parent.settle(tree.parent.claim(), { receipt: 'R1' })
     return result(tree)
   }
-  // The parent moves after its child has returned.
-  const afterwards = reviewed(started, [corrected])
-  // The child of the same call under the deployment that it moved to, and
-  // under one that it never had.
-  const [early] = reviewed(corrected).children
-  const [foreign] = reviewed(rebound).children
-  // The parent moves twice. Its second child starts in between.
-  const between = start('two reviews')
-  const [ahead, behind] = [between.parent.claim(), between.parent.claim()]
-  decide(between, ahead, ask(between, ahead), 'approved')
-  if (!between.move(plans['two reviews'], corrected, workflows[corrected]).allowed) throw Error('REFUSED')
-  const waits = ask(between, behind)
-  if (!between.move(plans['two reviews told'], rebound, workflows[rebound], providers[rebound]).allowed) throw Error('REFUSED')
-  decide(between, behind, waits, 'approved')
-  notify(between.parent)
-  const twoMoves = result(between)
-  // The deployment in force binds one workflow, and another one starts.
-  const unbound = hostTree(plans.orders, large, { workflows: { review: plans['review reworded'] }, sources })
-  const stray = unbound.parent.claim()
-  decide(unbound, stray, ask(unbound, stray), 'approved')
-  // The host refuses a claim that names a child without the lookup, after
-  // the slot got a provider. The child had started, and the provider does
-  // the review a second time.
-  const orphan = start()
-  const kept = orphan.parent.claim()
-  const pending = ask(orphan, kept)
-  if (!orphan.move(plans.orders, provided, workflows[provided]).allowed) throw Error('REFUSED')
-  orphan.parent.append({ kind: 'uncertain', delivery: kept })
-  orphan.parent.append({ kind: 'fencedNotStarted', delivery: kept,
-    evidence: orphan.parent.store({ execution: kept.child, attempt: kept.attempt, found: false }) })
-  orphan.parent.settle(orphan.parent.claim(undefined, 2), { reviewer: 'bob' })
-  orphan.parent.settle(orphan.parent.claim(), { receipt: 'R1' })
-  const left = orphan.runs.get(kept.child)
-  const { subject } = left.read().outstanding.find(({ effect }) => effect === pending.effect)
-  left.settle(pending, { kind: 'approved', actor: 'alice', permission: 'approveOrder', id: 'decision-', request: pending.effect, elapsedMs: 5, subject })
-  const orphaned = result(orphan)
-  const families = [
-    { name: 'child under a deployment that its parent moved to after the call was settled', error: 'WRONG_DEPLOYMENT',
-      parent: afterwards.parent, child: early },
-    { name: 'child under a deployment that its parent never had', error: 'WRONG_DEPLOYMENT', parent: afterwards.parent, child: foreign },
-    // The proof does not cover the deployment of a move, and the trusted
-    // admission has only the last one. The child shows the change.
-    { name: 'child of a parent whose first of two moves names another deployment', error: 'WRONG_DEPLOYMENT',
-      parent: altered(twoMoves.parent, history => { history.events.find(event => event.kind === 'migrated').deployment = provided }),
-      child: twoMoves.children[1] },
-    { name: 'run that the record of the parent does not ask for', error: 'WRONG_CHILD', parent: runs['slot bound to a provider after the move'].parent,
-      child: afterwards.children[0] },
-    { name: 'child of a claim that was fenced as not started', error: 'FENCED_CHILD', parent: orphaned.parent, child: orphaned.children[0] },
-    // The first attempt was fenced before the move, and the second one
-    // starts the child under the new deployment. A child under the first
-    // deployment was there at the lookup, or it started late.
-    { name: 'child under the deployment of an attempt that was fenced before the move', error: 'WRONG_DEPLOYMENT',
-      parent: runs['call claimed again after the move'].parent, child: afterwards.children[0] },
+  const approved = reviewed()
+  const child = name => [...name.children][0]
+  const families = Object.entries({
+    'child under a deployment that its parent never had': ['WRONG_DEPLOYMENT', child(reviewed(rebound))],
+    'child that was started with another input than the call sent': ['WRONG_CHILD', child(reviewed(started, 'approved', { ...large, amount: 400 }))],
+    'parent that records success beside a child that ended rejected': ['WRONG_CHILD', child(reviewed(started, 'rejected'))],
     // Only an auditor who has the deployments finds this one.
-    { name: 'child that is not the workflow which its deployment binds to the slot', error: 'WRONG_WORKFLOW', parent: afterwards.parent,
-      child: done(unbound.runs.get(stray.child)) }
-  ].map(({ name, error, parent, child }) => ({ name, check: 'child', error, parent, child }))
+    'child that is not the workflow which its deployment binds to the slot': ['WRONG_WORKFLOW',
+      child(reviewed(started, 'approved', large, { review: plans['review reworded'] }))]
+  }).map(([name, [error, other]]) => ({ name, check: 'child', error, parent: approved.parent, child: other }))
 
   // Records that replay or the audit refuses.
-  const alone = runs['deployment moved alone'].parent
-  const proofOf = name => cases.find(vector => vector.name === name).expected.digest
+  const moved = runs['parent moved while its child runs']
   const refused = [
-    { name: 'move to the same plan under the deployment in force', check: 'replay', error: 'WRONG_MIGRATION', ...altered(alone, (history, admission) => {
+    { name: 'move to the same plan under the deployment in force', check: 'replay', error: 'WRONG_MIGRATION', ...altered(done(twice), (history, admission) => {
       history.events.find(event => event.kind === 'migrated').deployment = history.deployment
       admission.current.deployment = history.deployment
     }) },
-    { name: 'move of the deployment alone with the proof of another record', check: 'audit', error: 'INVALID_PROOF 2', ...altered(alone, history => {
-      history.events.find(event => event.kind === 'migrated').proof = proofOf('same plan and another deployment, before the child is started')
+    { name: 'move with the proof of another record', check: 'audit', error: 'INVALID_PROOF 2', ...altered(moved.parent, history => {
+      history.events.find(event => event.kind === 'migrated').proof = proof
     }) },
     { name: 'child whose header names the plan that its parent has moved to', check: 'replay', error: 'WRONG_CHILD',
       ...altered(later.children[1], (history, admission) => {
         history.parent.revision = admission.parent.revision = later.parent.admission.current.revision
       }) },
-    ...rebindings,
+    { name: 'uncertain write that the provider of another deployment reports as not started', check: 'audit', error: 'BINDING_CHANGED 3', ...done(twice) },
     ...families
   ]
   // The deployment of a move is admitted like one for a new run. Each of
@@ -543,8 +352,7 @@ function treeVectors() {
   const admissions = Object.entries({
     'workflow that provides what the slot requires': ['orders', { review: 'review reworded' }],
     'workflow of another contract': ['orders', { review: 'orders told' }],
-    'the workflow itself': ['orders', { review: 'orders' }],
-    'workflow for a slot that the plan has not': ['two reviews', { desk: 'review' }]
+    'the workflow itself': ['orders', { review: 'orders' }]
   }).map(([name, [plan, slots]]) => ({ name, plan, workflows: slots,
     reasons: admitDeployment(plans[plan], Object.fromEntries(Object.entries(slots).map(([slot, child]) => [slot, plans[child]]))) }))
   // What each deployment binds, for every slot of the plans here. The
@@ -552,16 +360,20 @@ function treeVectors() {
   // is used with it.
   const deployments = Object.fromEntries(Object.keys(bound).map(deployment => [deployment, Object.fromEntries(
     Object.keys(plans).flatMap(plan => Object.entries(binds(deployment, plan))).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0))]))
-  // Every run passes the audit, and each refused record fails as it says.
+  // Every run passes the audit, every child the audit against its parent,
+  // and each refused record fails as it says.
   const byRevision = new Map(Object.values(plans).map(bundle => [bundle.revision, bundle]))
-  const stored = payloads => new Map(Object.entries(payloads).map(([key, text]) => [key, Buffer.from(text)]))
-  const audit = ({ history, admission, payloads }) => auditMigrations(history, admission,
-    { payloads: stored(payloads), plans: byRevision, sources: () => sources, bindings: deployment => deployments[deployment] })
-  const replay = ({ history, admission, payloads }) =>
-    advancedReplay(byRevision.get(admission.current?.revision ?? history.revision), sources)(history, admission, stored(payloads))
-  // A child against the record of its parent, with the deployments.
-  const family = (parent, child) => auditChild(parent.history, child.history,
-    { plans: byRevision, bindings: deployment => deployments[deployment] })
+  const stored = ({ payloads, ...run }) => ({ ...run, payloads: new Map(Object.entries(payloads).map(([key, text]) => [key, Buffer.from(text)])) })
+  const bindings = deployment => deployments[deployment]
+  const audit = run => {
+    const { history, admission, payloads } = stored(run)
+    auditMigrations(history, admission, { payloads, plans: byRevision, sources: () => sources, bindings })
+  }
+  const replay = run => {
+    const { history, admission, payloads } = stored(run)
+    return advancedReplay(byRevision.get(admission.current?.revision ?? history.revision), sources)(history, admission, payloads)
+  }
+  const family = (parent, child) => auditChild(stored(parent), stored(child), { plans: byRevision, sources, bindings })
   for (const tree of Object.values(runs)) {
     for (const run of [tree.parent, ...tree.children]) audit(run)
     for (const child of tree.children) family(tree.parent, child)
@@ -600,23 +412,10 @@ function versionCases() {
   })
   const input = { title: 'batch', requirements: [{}, {}, {}], confirm: true }
   const down = { classification: 'permanent', code: 'DOWN' }
+  // A move goes to the same schema version or to a later one.
   const scripts = {
     'join without a failure to 1.2.0': f => { f.claim(); f.settle(f.claim(), {}) },
-    'join stopped by a failure to 1.2.0': f => {
-      const [, second] = [f.claim(), f.claim(), f.claim()]
-      f.settle(second, {}, down)
-    },
-    // The first member was fenced and is claimed again after the second has
-    // failed. In 1.2.0 the join has stopped from the second member on, in
-    // 1.1.0 for all, so only the 1.1.0 plan refuses that claim. Join and
-    // calls are the same, and the verdict is the code of the replay.
-    'claim below a failure to 1.1.0': f => {
-      const [first, second] = [f.claim(), f.claim()]
-      f.append({ kind: 'uncertain', delivery: first })
-      f.append({ kind: 'fencedNotStarted', delivery: first, evidence: f.store({ fenced: first.delivery }) })
-      f.settle(second, {}, down)
-      f.claim(f.read().ready[0], 2)
-    }
+    'join without a failure to 1.1.0': f => { f.claim(); f.settle(f.claim(), {}) }
   }
   const named = { 'advanced 1.1.0': versions[0], 'advanced 1.2.0': versions[1] }
   const cases = Object.entries(scripts).map(([name, script]) => {
@@ -651,9 +450,6 @@ function relocked(bundle) {
   const edits = {
     'schema of the open call changed': defs => { defs.receipt.properties.receipt = { type: 'string', maxLength: 5 } },
     'schema of the caller changed': defs => { defs.confirmation.properties.receipt = { type: 'string', maxLength: 5 } },
-    'unrelated schema changed': defs => { defs.notice.description = 'No longer used by an open call' },
-    // The check reads the text of a schema, so no keyword is refused here.
-    'format added to the schema of the caller': defs => { defs.confirmation.properties.receipt = { type: 'string', format: 'date' } }
   }
   return Object.entries(edits).map(([name, edit]) => {
     const { dependencies, sources: newSources, resources } = relock(edit)

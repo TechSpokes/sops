@@ -209,11 +209,6 @@ without a policy gets the default of the host. If the host has none, no
 other attempt is allowed and rule 3 applies at once. A host may have a
 deadline of its own beside `deadlineMs`. The earlier of the two counts.
 
-The policy counts the attempts that were sent under its binding. An attempt
-that named a child and was
-[refused after a move](migration.md#a-claim-that-names-a-child-under-a-provider)
-counts for neither `maxAttempts` nor the deadline.
-
 ## Vectors
 
 [writes.json](../conformance/writes.json) covers a restart under a new

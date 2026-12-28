@@ -21,8 +21,7 @@ force. The deployment in force is `current.deployment` of the admission, or
 `deployment` of the header if the run has not moved. The check asks whether
 the two deployment revisions are equal. A move that names no deployment
 keeps the one in force. Of the deployments themselves the check reads
-only what they bind to the slots, for
-[open calls to a provider](#open-calls-to-a-provider).
+only what they bind to the slots, for [open calls](#open-calls).
 
 First apply these rules in order. None of them names a step.
 
@@ -30,6 +29,7 @@ First apply these rules in order. None of them names a step.
 | --- | --- |
 | `CLOSED`, `CANCELLED` | The run has ended, or cancellation was requested |
 | `SAME_PLAN` | Both plan revisions are equal, and the deployment of the move is the one in force |
+| `EARLIER_VERSION` | The new plan has an earlier schema version than the plan in force |
 | `CONTRACT_CHANGED` | `provides` differs, or the content of a schema it refers to |
 
 Then drop recorded `transition` events and list the facts of each plan in
@@ -60,17 +60,13 @@ validates no value with them, so it refuses no keyword. Replay under each
 plan still applies [the rules of that plan](checking.md#exact-rules).
 
 The move is allowed if both lists and the open effect IDs are equal, the
-new plan can replay the record, and every
-[open call to a provider](#open-calls-to-a-provider) keeps its binding.
+new plan can replay the record, and every [open call](#open-calls) keeps
+the binding of its slot.
 
 If the new plan cannot read the record to its end, its list ends with the
 fact of the step where it stops. That fact has no `stopRule` and no
-`contracts`, and the two are not compared at that step. A plan reads the
-record twice: every event by the rules of the [journal](history.md), then
-the steps. If the journal of the new plan refuses an event, the steps are
-read from the events before it, and the list ends with the step that the
-event belongs to. `JOIN_STOPPED` is such a refusal: the record has a claim
-in a join that has stopped under the new plan.
+`contracts`, and the two are not compared at that step. If the new plan
+can read nothing of the record, the verdict names no step.
 
 ### The request
 
@@ -100,30 +96,29 @@ step with a claim therefore gives `CALLS_CHANGED`. The name of the slot is
 not covered. It says which requirement the member uses, and the operation
 behind it is covered.
 
-### Open calls to a provider
+### Open calls
 
 An attempt is settled only under the binding it was sent under. Only the
 provider that got the request knows its effect ID. Another provider
 honestly reports that it never started, and the call would be sent again.
+A call to a workflow is no different: its child is the workflow that the
+slot was bound to.
 
-The open attempt of a call is its last claim, until an event settles it or
-fences it as not started. If that claim names no child, the binding of its
-slot must be the same in the deployment in force and in the deployment of
-the move. The binding is the entry of the slot in the
+An open call is one with a claim that no event has settled or fenced as not
+started. The binding of its slot must be the same in the deployment in
+force and in the deployment of the move, whether the slot is bound to a
+provider or to a workflow. The binding is the entry of the slot in the
 [binding document](provider-bindings.md), without the name of the slot,
 because a new plan may name the slot differently. Two bindings are the same
 if they are equal member by member.
 
 Otherwise the move is refused with `BINDING_CHANGED` and `effects`, the
 sorted effect IDs of every such call. This holds for a move of any kind,
-not only for one of the deployment alone. Settle those calls under the
-binding in force, then check again.
-
-- A claim that names a [child](children.md) was sent to no provider. The
-  child is looked up, whatever the slot is bound to afterwards.
-- A call that is due and has no claim has no open attempt, and neither has
-  one whose last attempt was fenced. Their binding may change.
-- A wait and an approval have no slot.
+not only for one of the deployment alone. To bind a slot to something else,
+wait until no call of the slot is open, or settle those calls under the
+binding in force. A call that is due and has no claim is not open, and
+neither is one whose last attempt was fenced. A wait and an approval have
+no slot.
 
 The check applies the rule when it is given what both deployments bind: the
 binding in force for each slot of the old plan, and the binding of the move
@@ -158,15 +153,7 @@ old plan that differs, and the first reason that applies to it.
    here. For example `INVALID_CLAIM` if fewer calls may now be open.
 
 `BINDING_CHANGED` names no step. It has `effects`, as
-[above](#open-calls-to-a-provider).
-
-A refusal of the journal comes last as well, at the step of the refused
-event and not at the first step of the run. `JOIN_STOPPED` is the verdict
-only if `join` and `calls` of that step are the same in both plans, so that
-only the version of the new plan stops the join earlier. An example is a
-move from 1.2.0 to 1.1.0, where the first recorded failure stops the whole
-join, with a record that claims a member below the failed one. With another
-`join` the verdict is `JOIN_CHANGED`.
+[above](#open-calls).
 
 If an edge now leads to another step, the difference shows at the step that
 the old plan went to.
@@ -200,25 +187,19 @@ Replay compares `current` with the last `migrated` event, and rejects the old
 plan with `WRONG_PLAN`. A run can move more than once. A 1.0.0 history
 continues at 1.1.0, with its earlier events unchanged.
 
-An open call to a provider keeps its binding, or
-[the check refuses the move](#open-calls-to-a-provider). An open call to a
-workflow whose child has started needs nothing from the new deployment,
-because [that child stays](#runs-that-call-each-other). A child that has
-not started is started by the new deployment.
-
 ## The deployment alone
 
 A deployment decides who fulfils each slot. A move can change it and keep
 the plan: `from` and `to` are then the plan in force, and the deployment
 revision is another one. This is how a correction in a called workflow
-reaches a parent that is running. The new deployment binds the slot to the
-corrected workflow, and every child that starts from then on is that one.
+reaches a parent that is running. Once no call of the slot is open, the new
+deployment binds the slot to the corrected workflow, and every child that
+starts from then on is that one.
 
 - The deployment is admitted first, as for any move.
 - `CLOSED`, `CANCELLED` and `SAME_PLAN` apply as for any move.
 - Nothing of the plan can differ, so the check allows it, unless an
-  [open call to a provider](#open-calls-to-a-provider) would get another
-  binding.
+  [open call](#open-calls) would get another binding.
 - The proof has the same fields, with `from` equal to `to`. It proves the
   state of the record at the move and nothing of either deployment. The
   deployment is in the `migrated` event. The trusted admission holds only
@@ -244,48 +225,16 @@ call like any other. `calls`, `contracts` and the open effect IDs decide.
   history, the step, the item path and the effect. A move changes none of
   them. The revision is never the plan in force. So the child is still the
   child, under the same ID.
-- Nothing of the child is compared with the new plan or the new deployment
-  of the parent. A child that has started goes on under its own admission,
-  with its own plan revision and deployment, also if the new deployment
-  binds the slot to another workflow or to a provider.
-- A child is admitted with the workflow that the deployment in force of the
-  parent binds to the slot at that moment. The new binding therefore holds
-  for every child that starts after the move: for a later call, for a later
-  attempt, and for a call that was claimed before the move and had not
-  started. Only a child that exists is kept. In the records, the deployment
-  in the header of a child is therefore one that was in force for its
-  parent between the claim that started it and the event that settles the
-  call. [The audit of a child](#a-child-and-its-parent) checks this.
-- A claim keeps its form. If the new deployment binds the slot to a
-  provider, no child starts for a claim that names one. Its
-  [steps](#a-claim-that-names-a-child-under-a-provider) are below.
-
-### A claim that names a child under a provider
-
-The deployment in force binds the slot to a provider, and an open claim of
-the call names a child. Whether a start was sent or not, do this:
-
-1. Look up the run under the ID of the child.
-2. If it is the child, keep it. The call waits for it and takes its result
-   as before the move. If another run has the ID, the call ends with
-   [`WRONG_CHILD`](children.md#start-and-wait).
-3. If no run has the ID, refuse this attempt from now on, in the same
-   commit that found nothing. Record `uncertain`, unless the record has it,
-   and then `fencedNotStarted` with the lookup result as evidence. A fence
-   directly after the claim is no valid transition.
-4. Claim again. The new claim has the next attempt and no `child`. It is an
-   ordinary call to the provider.
-
-Never refuse without the lookup. A child that has started would go on
-without a caller, and the provider would do its work a second time. The
-[audit of a child](#a-child-and-its-parent) refuses such a pair of records
-with `FENCED_CHILD`.
-
-The refused attempt does not count for the
-[retry policy](writes.md#retry) of the provider binding, because it was
-never sent under that binding. The policy counts its attempts and its
-deadline from the first claim without `child`. In the record the attempt
-numbers go on, so that claim has attempt 2 or more.
+- Nothing of the child is compared with the new plan of the parent. A
+  child that has started goes on under its own admission, with its own
+  plan revision and deployment.
+- The slot of an open call [keeps its binding](#open-calls), so the child
+  of a call is always the workflow that the slot was bound to at the claim.
+  A child is admitted with the deployment in force of the parent at that
+  moment. In the records, the deployment in the header of a child is
+  therefore one that was in force for its parent between the claim that
+  started it and the event that settles the call.
+  [The audit of a child](#a-child-and-its-parent) checks this.
 
 **The child moves.** Its own check decides. `CONTRACT_CHANGED` refuses a
 plan that provides something else, down to the schemas, so the caller still
@@ -317,7 +266,7 @@ another point of the record, is an `INVALID_PROOF`.
 
 The proof does not cover what a deployment binds. An auditor who has the
 deployments gives what each one binds, and the audit repeats the rule for
-[open calls to a provider](#open-calls-to-a-provider) at every move. A move
+[open calls](#open-calls) at every move. A move
 that broke it is a `BINDING_CHANGED`, with the sequence of the event.
 
 ### A child and its parent
@@ -328,20 +277,23 @@ history of the parent and the history of the child.
 
 | Code | Meaning |
 | --- | --- |
-| `WRONG_CHILD` | No claim of the parent names the run as its child, or the `parent` header of the run does not name that call |
-| `FENCED_CHILD` | The claim that would have started the run was fenced as not started |
+| `WRONG_CHILD` | No claim of the parent names the run as its child, the `parent` header of the run does not name that call, the run was started with another input than the call sent, or the parent recorded another result than the run ended with |
 | `WRONG_DEPLOYMENT` | The deployment in the header of the run was not in force for the parent between that claim and the event that settles the call |
 | `WRONG_WORKFLOW` | No such deployment binds the plan revision in the header of the run to the slot of the call |
 
-The claim that started a child is the last one that names it. A claim
-before it was fenced after a lookup that found no run, and a fenced claim
-starts nothing. The call is settled by its `succeeded` or `failed` event. A
-record without one is open to its end. The deployments in force in that
-time are the one at the claim and the one of every `migrated` event in
-between. So a child cannot start under a deployment that its parent moved
-to after the call was settled, or never had, or left before the claim.
-`WRONG_WORKFLOW` needs what each deployment binds, as for the open calls
-above. The other three need the two records alone.
+The claim that started a child is the last one that names it and was not
+fenced: a fence follows a lookup that found no run. The call is settled by
+its `succeeded` or `failed` event. A record without one is open to its end.
+The deployments in force in that time are the one at the claim and the one
+of every `migrated` event in between.
+
+The input and the result are compared by an auditor who has the plans. The
+input in the header of the child must equal the input of the call under the
+plan of the parent. The event that settles the call must be what the
+[outcome table](children.md#outcome) gives for the last event of the child.
+A result that the parent recorded as an answer that cannot be used is not
+compared. `WRONG_WORKFLOW` needs what each deployment binds as well. The
+first two comparisons and the deployment need the two records alone.
 
 This also guards the deployment of an earlier move. The proof does not
 cover it, and the trusted admission holds only the last one. A record whose

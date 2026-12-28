@@ -1,5 +1,6 @@
 // How a call to a workflow starts it and takes its result. See docs/children.md.
 import { isDeepStrictEqual } from 'node:util'
+import { advancedReplay } from './advanced.mjs'
 import { childExecution } from './history.mjs'
 
 // Admit the run that a committed claim asks for. The host pins the plan
@@ -55,23 +56,51 @@ function slotOf(bundle, { step, itemPath }) {
   return node?.parallel ? node.parallel[Object.keys(node.parallel).sort()[itemPath[0]]]?.slot : node?.slot
 }
 
-// Check a run against the record of its parent. `parent` and `child` are
-// the two histories. The record must ask for the run. The claim that
-// started it is the last one that names it: an earlier one was fenced after
-// a lookup that found no run, and a fenced claim starts nothing. The
-// deployment in the header of the run must have been in force for the
-// parent between that claim and the event that settles the call. `plans`
-// by revision and `bindings`, what a deployment binds to each slot of a
-// plan, are for an auditor who has the deployments. The run must then be
-// the workflow that such a deployment binds to the slot of the call.
-export function auditChild(parent, child, { plans, bindings } = {}) {
-  const claim = childClaims(parent).findLast(({ delivery }) => delivery.child === child.execution)
-  if (!claim || !startedBy(claim.delivery, child.parent)) throw Error('WRONG_CHILD')
-  if (parent.events.some(event => event.kind === 'fencedNotStarted' && event.delivery.delivery === claim.delivery.delivery)) throw Error('FENCED_CHILD')
-  const inForce = claim.inForce.filter(({ deployment }) => deployment === child.deployment)
+// Check a run against the record of its parent. Each of the two is a run
+// with `history`, `admission` and `payloads`. The record must ask for the
+// run. The claim that started it is the last one that names it and was not
+// fenced: a fence follows a lookup that found no run. The deployment in the
+// header of the run must have been in force for the parent between that
+// claim and the event that settles the call.
+// `plans` by revision and `sources` are for an auditor who has the plans.
+// The run must then have got the input of the call, and the parent must
+// have recorded what the run ended with. `bindings`, what a deployment
+// binds to each slot of a plan, are for one who has the deployments. The
+// run must then be the workflow that such a deployment binds to the slot.
+export function auditChild(parent, child, { plans, sources, bindings } = {}) {
+  const { events } = parent.history
+  const fenced = ({ delivery }) => events.some(event => event.kind === 'fencedNotStarted' && event.delivery.delivery === delivery.delivery)
+  const claim = childClaims(parent.history).findLast(claim => claim.delivery.child === child.history.execution && !fenced(claim))
+  if (!claim || !startedBy(claim.delivery, child.history.parent)) throw Error('WRONG_CHILD')
+  const inForce = claim.inForce.filter(({ deployment }) => deployment === child.history.deployment)
   if (!inForce.length) throw Error('WRONG_DEPLOYMENT')
+  if (plans && sources) {
+    const read = ({ history, admission, payloads }, hooks) => {
+      const bundle = plans.get(admission.current?.revision ?? history.revision)
+      if (!bundle) throw Error('UNKNOWN_PLAN')
+      return advancedReplay(bundle, sources)(history, admission, payloads, hooks)
+    }
+    const load = ({ payloads }, key) => JSON.parse(payloads.get(key))
+    const { effect } = claim.delivery
+    // What the call sent is what the child was started with.
+    let input
+    read(parent, { onBatch({ calls }) {
+      for (const call of calls) if (call.effect === effect) input = call.input
+    } })
+    if (!isDeepStrictEqual(load(child, child.history.input), input)) throw Error('WRONG_CHILD')
+    // What the parent took is what the child ended with. An answer that
+    // cannot be used has no payload to compare.
+    const settled = events.find(event => ['succeeded', 'failed'].includes(event.kind) && event.delivery.effect === effect)
+    if (settled && settled.classification !== 'invalidOutput') {
+      const { status, value } = read(child)
+      const { value: taken, failure } = status === 'pending' || status === 'cancelling' ? {} : childOutcome({ status, value })
+      const same = settled.kind === (failure ? 'failed' : 'succeeded') && settled.classification === failure?.classification &&
+        settled.code === failure?.code && isDeepStrictEqual(load(parent, settled.payload), taken)
+      if (!same) throw Error('WRONG_CHILD')
+    }
+  }
   const starts = ({ revision, deployment }) =>
-    isDeepStrictEqual(bindings(deployment, revision)?.[slotOf(plans.get(revision), claim.delivery)], { workflow: child.revision })
+    isDeepStrictEqual(bindings(deployment, revision)?.[slotOf(plans.get(revision), claim.delivery)], { workflow: child.history.revision })
   if (bindings && !inForce.some(starts)) throw Error('WRONG_WORKFLOW')
 }
 

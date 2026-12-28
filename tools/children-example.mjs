@@ -54,26 +54,13 @@ export function hostTree(bundle, input, { workflows, providers, sources, executi
     const { bundle, workflows } = deployments.get(revision)
     return { deployment: revision, child: workflows[bundle.plan.nodes.find(node => node.id === delivery.step).slot] }
   }
-  // Refuse an attempt that started no child, in the commit that found no
-  // run under its ID. The record takes `uncertain` first if it has not got
-  // it, because only an uncertain attempt can be fenced.
-  function refuse(delivery) {
-    refused.set(delivery.child, delivery.attempt)
-    if (!parent.history.events.some(event => event.kind === 'uncertain' && event.delivery.delivery === delivery.delivery))
-      parent.append({ kind: 'uncertain', delivery })
-    parent.append({ kind: 'fencedNotStarted', delivery, evidence: parent.store({ execution: delivery.child, attempt: delivery.attempt, found: false }) })
-  }
   // Deliver a committed claim. A second delivery finds the same child. One
-  // that a lookup has ruled out starts nothing. Under a deployment with a
-  // provider for the slot a claim that names a child starts none either: a
-  // child that exists is kept, and otherwise the attempt is refused. The
-  // parent then claims again, and that claim names no child.
+  // that a lookup has ruled out starts nothing.
   function start(delivery) {
     if (!runs.has(delivery.child)) {
       if (delivery.attempt <= (refused.get(delivery.child) ?? 0)) throw Error('LATE_START')
       const request = parent.read().outstanding.find(({ effect }) => effect === delivery.effect)
       const { child, deployment } = bound(delivery)
-      if (!child) return refuse(delivery)
       const admission = childAdmission(delivery, { plan: child.revision, deployment })
       runs.set(delivery.child, fixture(request.input, child, deployment,
         { sources, execution: admission.execution, parent: admission.parent }))
@@ -98,7 +85,6 @@ export function hostTree(bundle, input, { workflows, providers, sources, executi
   // that this call did not start ends the call at once.
   function report(delivery) {
     const run = start(delivery)
-    if (!run) return false
     const header = run.admission.parent
     if (!startedBy(delivery, header)) return parent.settle(delivery, { execution: delivery.child, parent: header ?? null }, wrongChild)
     const { value, failure } = childOutcome(run.read())
@@ -124,7 +110,10 @@ export function hostTree(bundle, input, { workflows, providers, sources, executi
     if (!delivery.child) throw Error('NO_CHILD')
     if (childOf(delivery)) return true
     if (runs.has(delivery.child)) report(delivery)
-    else refuse(delivery)
+    else {
+      refused.set(delivery.child, delivery.attempt)
+      parent.append({ kind: 'fencedNotStarted', delivery, evidence: parent.store({ execution: delivery.child, attempt: delivery.attempt, found: false }) })
+    }
     return false
   }
   // Cancellation reaches the children of this parent and no other run.
@@ -138,9 +127,8 @@ export function hostTree(bundle, input, { workflows, providers, sources, executi
   // them the bindings stay. The deployment is admitted first, as for a new
   // run, and a refusal there refuses the move with every reason. Then the
   // check decides. It is given what both deployments bind, so an open call
-  // to a provider keeps its binding. A started child is kept as it is. A
-  // child that is admitted from now on is what the new deployment binds.
-  // Returns the verdict.
+  // keeps the binding of its slot. A child that is admitted from now on is
+  // what the new deployment binds. Returns the verdict.
   function move(to, next, workflows, providers) {
     const { history, admission, payloads } = parent
     const current = deployments.get(admission.current?.deployment ?? admission.deployment)

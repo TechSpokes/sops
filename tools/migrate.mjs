@@ -2,7 +2,6 @@
 // See docs/migration.md.
 import { isDeepStrictEqual } from 'node:util'
 import { advancedReplay, recordedTransition } from './advanced.mjs'
-import { replayHistory } from './history.mjs'
 import { lockedDocuments } from './locked-schemas.mjs'
 import { digest } from './plan.mjs'
 
@@ -27,34 +26,6 @@ function referenced(document, call) {
 
 const code = ({ message }) => /^[A-Z][A-Z_]+/.exec(message)?.[0] ?? 'REPLAY_FAILED'
 
-// The journal of a plan reads every event before the first step is read.
-// This is the first event that it refuses, with the record before it. A
-// move stays in that record, because the admission names it.
-function refusal(plan, history, admission) {
-  const before = count => ({ ...history,
-    events: history.events.filter((event, i) => i < count || event.kind === 'migrated').map((event, i) => ({ ...event, sequence: i + 1 })) })
-  const refuses = count => {
-    try {
-      replayHistory(before(count), admission, plan)
-    } catch (error) {
-      return error
-    }
-  }
-  const error = refuses(history.events.length)
-  if (!error) return
-  // Not an event: nothing of the record can be read.
-  if (refuses(0)) return { code: code(error) }
-  // The journal goes through the events in order, so a longer record is
-  // refused as well.
-  let [read, refused] = [0, history.events.length]
-  while (refused - read > 1) {
-    const middle = (read + refused) >> 1
-    if (refuses(middle)) refused = middle
-    else read = middle
-  }
-  return { code: code(error), history: before(read), effect: history.events[read].delivery?.effect }
-}
-
 // Everything that has happened under one plan, in order, and where it waits.
 // `slots` takes the slot of each open call under this plan.
 function observe(bundle, sources, { history, admission, payloads }, slots) {
@@ -76,35 +47,23 @@ function observe(bundle, sources, { history, admission, payloads }, slots) {
     facts.push({ step, itemPath: [], ...(sent.some(call => claimed.has(call.effect)) && { join, calls: sent.map(call => digest(call)),
       ...(open && { stopRule: stopRule(), contracts: sent.map(call => digest(referenced(schemas, call))) }) }) })
   }
-  // The reading stops at the request with the effect `last`.
-  const halt = {}
-  const hooks = last => ({
+  const hooks = {
     onBatch(value) {
       batch = value
-      if (value.calls.some(call => call.effect === last)) throw halt
     },
     onEdge(entry, { outcome }) {
       requests(false)
       facts.push({ ...recordedTransition(entry), ...(outcome && { outcome: digest(outcome) }) })
     }
-  })
-  // If the journal refuses an event, the steps are read from the events
-  // before it, up to the request of that event. The plan stops there as it
-  // does at an error of a step.
-  const refused = refusal(bundle.plan, history, admission)
+  }
   try {
-    if (refused) {
-      if (refused.history) replay(refused.history, admission, payloads, hooks(refused.effect))
-      requests(false)
-      return { error: refused.code, facts }
-    }
-    const { status, outstanding = [] } = replay(history, admission, payloads, hooks())
+    const { status, outstanding = [] } = replay(history, admission, payloads, hooks)
     requests(true)
     for (const { effect, slot } of outstanding) if (slot) slots.set(effect, slot)
     return { status, facts, open: outstanding.map(({ effect }) => effect).sort() }
   } catch (error) {
     requests(false)
-    return { error: error === halt ? refused.code : code(error), facts }
+    return { error: code(error), facts }
   }
 }
 
@@ -112,6 +71,8 @@ function observe(bundle, sources, { history, admission, payloads }, slots) {
 const reasons = [['join', 'JOIN_CHANGED'], ['stopRule', 'JOIN_CHANGED'], ['calls', 'CALLS_CHANGED'], ['contracts', 'CONTRACT_CHANGED'],
   ['reads', 'READS_CHANGED'], ['outcome', 'OUTCOME_CHANGED']]
 function divergence(before, after) {
+  // The new plan read nothing of the record.
+  if (after.error && !after.facts.length) return { reason: after.error }
   const index = before.facts.findIndex((fact, i) => !isDeepStrictEqual(fact, after.facts[i]))
   const fact = before.facts[index] ?? before.facts.at(-1)
   const other = after.facts[index]
@@ -149,9 +110,9 @@ function observations(history, admission) {
 // revision that the move puts in force. Without it the deployment stays.
 // `bindings` holds what the deployment in force binds to each slot of the
 // old plan in `from`, and what the deployment of the move binds to each
-// slot of the new plan in `to`. With it, an open call that was sent to a
-// provider must keep its binding. The result holds a proof and its digest,
-// or the first difference.
+// slot of the new plan in `to`. With it, an open call must keep the binding
+// of its slot. The result holds a proof and its digest, or the first
+// difference.
 export function checkMigration(history, admission, oldPlan, newPlan, { payloads, sources, newSources = sources, deployment, bindings }) {
   const refuse = reason => ({ allowed: false, divergence: { reason } })
   // The record itself has to be valid first.
@@ -163,6 +124,8 @@ export function checkMigration(history, admission, oldPlan, newPlan, { payloads,
   // of the deployment are compared, not what they bind.
   const inForce = admission.current?.deployment ?? history.deployment
   if (from === to && (deployment ?? inForce) === inForce) return refuse('SAME_PLAN')
+  // A move never goes to an earlier schema version.
+  if (newPlan.plan.schemaVersion < oldPlan.plan.schemaVersion) return refuse('EARLIER_VERSION')
   // The caller of this run relies on its contract, down to the schemas.
   const contract = ({ plan }, bytes) => [plan.provides, referenced(lockedDocuments(plan.lock, bytes), plan.provides)]
   if (!isDeepStrictEqual(contract(oldPlan, sources), contract(newPlan, newSources))) return refuse('CONTRACT_CHANGED')
@@ -174,16 +137,14 @@ export function checkMigration(history, admission, oldPlan, newPlan, { payloads,
   const moved = migrate(stripped.history, stripped.admission, { to, deployment: deployment ?? unused, proof: unused })
   const after = observe(newPlan, newSources, { ...moved, payloads }, newSlots)
   if (!isDeepStrictEqual(before, after)) return { allowed: false, divergence: divergence(before, after) }
-  // An attempt is settled under the binding it was sent under. The open
-  // attempt of a call is its last claim. One that names a child was sent to
-  // no provider: the child is looked up, whatever the slot is bound to.
+  // An attempt is settled under the binding it was sent under, whether the
+  // slot is bound to a provider or to a workflow.
   if (bindings) {
-    const sent = effect => !history.events.findLast(event => event.kind === 'claimed' && event.delivery.effect === effect).delivery.child
     const kept = effect => {
       const [was, is] = [bindings.from[oldSlots.get(effect)], bindings.to[newSlots.get(effect)]]
       return was !== undefined && isDeepStrictEqual(was, is)
     }
-    const effects = before.open.filter(effect => oldSlots.has(effect) && sent(effect) && !kept(effect))
+    const effects = before.open.filter(effect => oldSlots.has(effect) && !kept(effect))
     if (effects.length) return { allowed: false, divergence: { reason: 'BINDING_CHANGED', effects } }
   }
   const transitions = before.facts.filter(fact => fact.edge).map(({ step, itemPath, edge, reads }) => ({ step, itemPath, edge, reads }))
