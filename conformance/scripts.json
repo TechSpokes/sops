@@ -2189,6 +2189,159 @@
       ]
     },
     {
+      "name": "two tables with the same content, of which the second takes nothing",
+      "script": {
+        "schemaVersion": "1.0.0",
+        "workflow": "checklist.json",
+        "dependencies": "../plans",
+        "cases": [
+          {
+            "name": "no confirmation needed",
+            "input": {
+              "title": "list",
+              "requirements": [
+                {
+                  "urgent": true
+                },
+                {
+                  "urgent": false
+                }
+              ]
+            },
+            "answers": {
+              "review/0": {
+                "answers": {
+                  "look": {
+                    "ok": {
+                      "pages": 1
+                    }
+                  }
+                }
+              },
+              "review/1": {
+                "answers": {
+                  "look": {
+                    "ok": {
+                      "pages": 1
+                    }
+                  }
+                }
+              }
+            },
+            "expect": {
+              "status": "returned",
+              "step": "done"
+            }
+          }
+        ],
+        "workflows": [
+          "requirement.json"
+        ]
+      },
+      "files": {
+        "checklist.json": "{\"schemaVersion\":\"1.2.0\",\"id\":\"https://example.org/workflows/checklist/1\",\"provides\":{\"cancellation\":\"cooperative\",\"contract\":\"https://contracts.example.org/review/1\",\"effects\":\"read\",\"errors\":{\"unresolved\":{\"$ref\":\"https://schemas.example.org/unresolved/1\"}},\"idempotency\":\"natural\",\"input\":{\"$ref\":\"https://schemas.example.org/checklist/1\"},\"interaction\":\"requestReply\",\"operation\":\"reviewChecklist\",\"output\":{\"$ref\":\"https://schemas.example.org/report/1\"},\"permissions\":[\"reviewRequirement\"]},\"requires\":{\"reviewer\":{\"contract\":\"https://contracts.example.org/reviewer/1\",\"operation\":\"reviewRequirement\"}},\"start\":\"review\",\"steps\":{\"review\":{\"call\":\"reviewer\",\"input\":{\"from\":\"/input/requirements\"},\"map\":{\"item\":{\"$ref\":\"https://schemas.example.org/requirement/1\"},\"join\":\"collect\",\"maxConcurrency\":2},\"success\":\"done\",\"error\":\"failed\"},\"done\":{\"return\":{\"object\":{\"findings\":{\"from\":\"/steps/review/output\"}}}},\"failed\":{\"fail\":\"unresolved\",\"payload\":{\"value\":{\"reason\":\"incomplete\"}}}}}",
+        "requirement.json": "{\"schemaVersion\":\"1.1.0\",\"id\":\"https://example.org/workflows/requirement/1\",\"provides\":{\"contract\":\"https://contracts.example.org/reviewer/1\",\"operation\":\"reviewRequirement\",\"input\":{\"$ref\":\"https://schemas.example.org/requirement/1\"},\"output\":{\"$ref\":\"https://schemas.example.org/finding/1\"},\"errors\":{\"unresolved\":{\"$ref\":\"https://schemas.example.org/unresolved/1\"}},\"interaction\":\"requestReply\",\"permissions\":[],\"cancellation\":\"cooperative\",\"effects\":\"read\",\"idempotency\":\"natural\"},\"requires\":{\"publisher\":{\"contract\":\"https://contracts.example.org/publisher/1\",\"operation\":\"assembleReport\"}},\"start\":\"route\",\"steps\":{\"route\":{\"decide\":{\"from\":\"/input/urgent\"},\"then\":\"look\",\"else\":\"found\"},\"look\":{\"call\":\"publisher\",\"input\":{\"value\":{\"title\":\"report\",\"findings\":[]}},\"success\":\"found\",\"error\":\"failed\"},\"found\":{\"return\":{\"value\":{\"kind\":\"reviewed\"}}},\"failed\":{\"fail\":\"unresolved\",\"payload\":{\"value\":{\"reason\":\"no report\"}}}}}"
+      },
+      "cases": [
+        {
+          "name": "no confirmation needed",
+          "problems": [
+            "UNUSED_ANSWER review/1.look"
+          ],
+          "stubbed": [],
+          "status": "returned",
+          "step": "done",
+          "value": {
+            "findings": [
+              {
+                "kind": "success",
+                "value": {
+                  "kind": "reviewed"
+                }
+              },
+              {
+                "kind": "success",
+                "value": {
+                  "kind": "reviewed"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "names in order that no call has",
+      "script": {
+        "schemaVersion": "1.0.0",
+        "workflow": "../orders/workflow.yaml",
+        "dependencies": "../orders",
+        "workflows": [
+          "../orders/review.yaml"
+        ],
+        "cases": [
+          {
+            "name": "a person approves a large order",
+            "input": {
+              "order": "A1",
+              "amount": 101
+            },
+            "answers": {
+              "review": {
+                "answers": {
+                  "notify": {
+                    "ok": {
+                      "ticket": "T1"
+                    }
+                  },
+                  "ask": {
+                    "signal": {
+                      "kind": "approved"
+                    }
+                  }
+                },
+                "order": [
+                  "ask",
+                  "review",
+                  "notify"
+                ]
+              },
+              "charge": {
+                "ok": {
+                  "receipt": "R1"
+                }
+              }
+            },
+            "expect": {
+              "status": "returned",
+              "step": "placed",
+              "value": {
+                "receipt": "R1"
+              }
+            },
+            "order": [
+              "charge",
+              "ship"
+            ]
+          }
+        ]
+      },
+      "cases": [
+        {
+          "name": "a person approves a large order",
+          "problems": [
+            "UNUSED_ORDER review.review ship"
+          ],
+          "stubbed": [],
+          "status": "returned",
+          "step": "placed",
+          "value": {
+            "receipt": "R1"
+          }
+        }
+      ]
+    },
+    {
       "name": "answer in two forms",
       "script": {
         "schemaVersion": "1.0.0",
@@ -2701,6 +2854,176 @@
           "name": "a person approves a large order",
           "problems": [
             "RUN_LIMIT review"
+          ],
+          "stubbed": []
+        }
+      ]
+    },
+    {
+      "name": "call without an answer at the limit",
+      "script": {
+        "schemaVersion": "1.0.0",
+        "workflow": "../orders/workflow.yaml",
+        "dependencies": "../orders",
+        "workflows": [
+          "../orders/review.yaml"
+        ],
+        "cases": [
+          {
+            "name": "a small order needs no review",
+            "input": {
+              "order": "A1",
+              "amount": 100
+            },
+            "answers": {},
+            "expect": {
+              "status": "returned",
+              "step": "placed",
+              "value": {
+                "receipt": "R1"
+              }
+            }
+          }
+        ]
+      },
+      "turns": 1,
+      "cases": [
+        {
+          "name": "a small order needs no review",
+          "problems": [
+            "RUN_LIMIT"
+          ],
+          "stubbed": []
+        }
+      ]
+    },
+    {
+      "name": "call without an answer before the limit is reached",
+      "script": {
+        "schemaVersion": "1.0.0",
+        "workflow": "../orders/workflow.yaml",
+        "dependencies": "../orders",
+        "workflows": [
+          "../orders/review.yaml"
+        ],
+        "cases": [
+          {
+            "name": "a small order needs no review",
+            "input": {
+              "order": "A1",
+              "amount": 100
+            },
+            "answers": {},
+            "expect": {
+              "status": "returned",
+              "step": "placed",
+              "value": {
+                "receipt": "R1"
+              }
+            }
+          }
+        ]
+      },
+      "turns": 2,
+      "cases": [
+        {
+          "name": "a small order needs no review",
+          "problems": [
+            "UNANSWERED charge"
+          ],
+          "stubbed": []
+        }
+      ]
+    },
+    {
+      "name": "report that cannot tell, at the limit",
+      "script": {
+        "schemaVersion": "1.0.0",
+        "workflow": "../orders/workflow.yaml",
+        "dependencies": "../orders",
+        "cases": [
+          {
+            "name": "the status report supplies the receipt",
+            "input": {
+              "order": "A1",
+              "amount": 100
+            },
+            "answers": {
+              "charge": {
+                "unusable": {
+                  "ok": {
+                    "receipt": 7
+                  }
+                },
+                "report": {
+                  "key": "A1",
+                  "status": "unknown"
+                }
+              }
+            },
+            "expect": {
+              "status": "returned",
+              "step": "placed",
+              "value": {
+                "receipt": "R1"
+              }
+            }
+          }
+        ]
+      },
+      "turns": 2,
+      "cases": [
+        {
+          "name": "the status report supplies the receipt",
+          "problems": [
+            "UNCERTAIN charge"
+          ],
+          "stubbed": []
+        }
+      ]
+    },
+    {
+      "name": "report that cannot tell, one turn before",
+      "script": {
+        "schemaVersion": "1.0.0",
+        "workflow": "../orders/workflow.yaml",
+        "dependencies": "../orders",
+        "cases": [
+          {
+            "name": "the status report supplies the receipt",
+            "input": {
+              "order": "A1",
+              "amount": 100
+            },
+            "answers": {
+              "charge": {
+                "unusable": {
+                  "ok": {
+                    "receipt": 7
+                  }
+                },
+                "report": {
+                  "key": "A1",
+                  "status": "unknown"
+                }
+              }
+            },
+            "expect": {
+              "status": "returned",
+              "step": "placed",
+              "value": {
+                "receipt": "R1"
+              }
+            }
+          }
+        ]
+      },
+      "turns": 1,
+      "cases": [
+        {
+          "name": "the status report supplies the receipt",
+          "problems": [
+            "RUN_LIMIT"
           ],
           "stubbed": []
         }
@@ -4174,6 +4497,48 @@
           }
         ]
       }
+    }
+  ],
+  "texts": [
+    {
+      "name": "anchor and alias",
+      "text": "schemaVersion: 1.0.0\nworkflow: ../orders/workflow.yaml\ndependencies: ../orders\ncases:\n  - name: a small order needs no review\n    input: { order: A1, amount: 100 }\n    answers:\n      charge: &same { ok: { receipt: R1 } }\n    expect: { status: returned, step: placed, value: *same }\n",
+      "error": "UNSUPPORTED_YAML 8:21"
+    },
+    {
+      "name": "anchor that nothing uses",
+      "text": "schemaVersion: 1.0.0\nworkflow: ../orders/workflow.yaml\ndependencies: ../orders\ncases:\n  - name: a small order needs no review\n    input: { order: A1, amount: 100 }\n    answers:\n      charge: &same { ok: { receipt: R1 } }\n    expect: { status: returned, step: placed }\n",
+      "error": "UNSUPPORTED_YAML 8:21"
+    },
+    {
+      "name": "tag",
+      "text": "schemaVersion: 1.0.0\nworkflow: ../orders/workflow.yaml\ndependencies: ../orders\ncases:\n  - name: a small order needs no review\n    input: { order: A1, amount: !!int 100 }\n    answers:\n      charge: { ok: { receipt: R1 } }\n    expect: { status: returned, step: placed }\n",
+      "error": "UNSUPPORTED_YAML 6:39"
+    },
+    {
+      "name": "YAML 1.1",
+      "text": "%YAML 1.1\n---\nschemaVersion: 1.0.0\nworkflow: ../orders/workflow.yaml\ndependencies: ../orders\ncases:\n  - name: a small order needs no review\n    input: { order: A1, amount: 100 }\n    answers:\n      charge: { ok: { receipt: R1 } }\n    expect: { status: returned, step: placed }\n",
+      "error": "UNSUPPORTED_YAML 1:1"
+    },
+    {
+      "name": "key that is a number",
+      "text": "schemaVersion: 1.0.0\nworkflow: ../orders/workflow.yaml\ndependencies: ../orders\ncases:\n  - name: a small order needs no review\n    input: { order: A1, amount: 100, 7: x }\n    answers:\n      charge: { ok: { receipt: R1 } }\n    expect: { status: returned, step: placed }\n",
+      "error": "INVALID_KEY 6:38"
+    },
+    {
+      "name": "key with an anchor",
+      "text": "schemaVersion: 1.0.0\nworkflow: ../orders/workflow.yaml\ndependencies: ../orders\ncases:\n  - name: a small order needs no review\n    input: { order: A1, amount: 100 }\n    answers:\n      &step charge: { ok: { receipt: R1 } }\n    expect: { status: returned, step: placed }\n",
+      "error": "INVALID_KEY 8:13"
+    },
+    {
+      "name": "number that is no number",
+      "text": "schemaVersion: 1.0.0\nworkflow: ../orders/workflow.yaml\ndependencies: ../orders\ncases:\n  - name: a small order needs no review\n    input: { order: A1, amount: .nan }\n    answers:\n      charge: { ok: { receipt: R1 } }\n    expect: { status: returned, step: placed }\n",
+      "error": "INVALID_NUMBER 6:33"
+    },
+    {
+      "name": "key written twice",
+      "text": "schemaVersion: 1.0.0\nworkflow: ../orders/workflow.yaml\nworkflow: other.yaml\ndependencies: ../orders\ncases:\n  - name: a small order needs no review\n    input: { order: A1, amount: 100 }\n    answers:\n      charge: { ok: { receipt: R1 } }\n    expect: { status: returned, step: placed }\n",
+      "error": "INVALID_SCRIPT"
     }
   ]
 }

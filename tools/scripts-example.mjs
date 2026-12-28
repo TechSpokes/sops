@@ -1,15 +1,14 @@
 // Vectors for docs/testing.md: what every example script gives, and scripts
 // that go wrong. node tools/scripts-example.mjs writes them with the results.
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { parseDocument } from 'yaml'
 import { explore, scriptInputs } from './explore.mjs'
 import { loadDependencies } from './plan-example.mjs'
-import { prepareScript } from './script.mjs'
+import { parseScript, prepareScript } from './script.mjs'
 import { runCases } from './test-workflow.mjs'
 
 const directory = new URL('../examples/scripts/', import.meta.url)
 const names = readdirSync(directory).filter(file => file.endsWith('.yaml')).map(file => file.replace('.yaml', '')).sort()
-const read = name => parseDocument(readFileSync(new URL(name + '.yaml', directory), 'utf8')).toJS()
+const read = name => parseScript(readFileSync(new URL(name + '.yaml', directory), 'utf8'))
 
 // The cases and, if the script has samples, the report of the explorer.
 // `files` holds workflows that are not examples, by their path in the script.
@@ -113,6 +112,8 @@ const flat = item => {
   delete item.answers.review
 }
 const receipt = { key: 'A1', status: 'completed', output: { receipt: 'R1' } }
+// The turns after which a report of `unknown` has left the charge open.
+const UNCERTAIN_TURNS = 2
 const changed = {
   // ---- A workflow answers a call
   'answers for the leaves only, without the workflow': ['orders-tree', 0, (item, script) => {
@@ -156,6 +157,18 @@ const changed = {
   '1.1.0 workflow that answers the calls of a 1.2.0 workflow, with the answers under the step for every item': ['advanced', 0,
     under('requirement.json', [true, false]), tree],
   'answers under the step that no item takes': ['advanced', 0, under('requirement.json', [false, false]), tree],
+  // ---- Tables with the same content, and names in `order`
+  // One object stands at both places here, as an alias in a file would give
+  // it. They are two tables all the same.
+  'two tables with the same content, of which the second takes nothing': ['advanced', 0, (item, script) => {
+    under('requirement.json', [true, false])(item, script)
+    const same = { look: { ok: { pages: 1 } } }
+    item.answers = { 'review/0': { answers: same }, 'review/1': { answers: same } }
+  }, tree],
+  'names in order that no call has': ['orders-tree', 0, item => {
+    item.order = ['charge', 'ship']
+    item.answers.review.order = ['ask', 'review', 'notify']
+  }],
   // ---- A script or an answer of the wrong form
   'answer in two forms': ['orders-tree', 0, item => { item.answers.charge = { ok: { receipt: 'R1' }, fault: {} } }],
   'listed workflow that does not compile': ['orders-tree', 0, (item, script) => { script.workflows = ['old.json'] }, { 'old.json': old }],
@@ -168,6 +181,14 @@ const changed = {
   'run that needs one more turn': ['orders-tree', 5, () => {}, undefined, { turns: 1 }],
   'called workflow that takes as many turns as it may': ['orders-tree', 0, () => {}, undefined, { turns: 4 }],
   'called workflow that needs one more turn': ['orders-tree', 0, () => {}, undefined, { turns: 3 }],
+  // At the limit a run is over the limit before its next call is asked for
+  // an answer, and it is uncertain before it is over the limit.
+  'call without an answer at the limit': ['orders-tree', 5, item => { delete item.answers.charge }, undefined, { turns: 1 }],
+  'call without an answer before the limit is reached': ['orders-tree', 5, item => { delete item.answers.charge }, undefined, { turns: 2 }],
+  'report that cannot tell, at the limit': ['orders-unusable', 0,
+    item => { item.answers.charge.report = { key: 'A1', status: 'unknown' } }, undefined, { turns: UNCERTAIN_TURNS }],
+  'report that cannot tell, one turn before': ['orders-unusable', 0,
+    item => { item.answers.charge.report = { key: 'A1', status: 'unknown' } }, undefined, { turns: UNCERTAIN_TURNS - 1 }],
   // ---- An answer that cannot be used
   'answer that fits, given as unusable': ['orders-unusable', 0, item => { item.answers.charge.unusable = { ok: { receipt: 'R1' } } }],
   'declared error that fits, given as unusable': ['orders-unusable', 1, item => {
@@ -183,6 +204,29 @@ const changed = {
 }
 // The explorer needs the workflow or a sample for the step, and a sample
 // for each call inside the workflow.
+// Script files that are more than plain data, as they are written. Each is
+// refused with the code, the line and the column.
+const plain = `schemaVersion: 1.0.0
+workflow: ../orders/workflow.yaml
+dependencies: ../orders
+cases:
+  - name: a small order needs no review
+    input: { order: A1, amount: 100 }
+    answers:
+      charge: { ok: { receipt: R1 } }
+    expect: { status: returned, step: placed }
+`
+const texts = {
+  'anchor and alias': plain.replace('charge: {', 'charge: &same {').replace('placed }', 'placed, value: *same }'),
+  'anchor that nothing uses': plain.replace('charge: {', 'charge: &same {'),
+  'tag': plain.replace('amount: 100', 'amount: !!int 100'),
+  'YAML 1.1': '%YAML 1.1\n---\n' + plain,
+  'key that is a number': plain.replace('amount: 100 }', 'amount: 100, 7: x }'),
+  'key with an anchor': plain.replace('  charge:', '  &step charge:'),
+  'number that is no number': plain.replace('amount: 100', 'amount: .nan'),
+  'key written twice': plain.replace('dependencies:', 'workflow: other.yaml\ndependencies:')
+}
+
 const explored = {
   'samples for the leaves only, without the workflow': script => { delete script.workflows },
   'call inside the workflow without a sample': script => { delete script.samples.review.samples },
@@ -214,7 +258,15 @@ export function vectors() {
       change(script)
       return { name, script, ...results(script, {}, true) }
     }), ...Object.entries(reports).map(([name, [script, files, options]]) =>
-      ({ name, script, files: written(files), ...options, ...results(script, written(files), true, options) }))]
+      ({ name, script, files: written(files), ...options, ...results(script, written(files), true, options) }))],
+    texts: Object.entries(texts).map(([name, text]) => {
+      try {
+        parseScript(text)
+      } catch ({ message }) {
+        return { name, text, error: message.startsWith('INVALID_SCRIPT ') ? 'INVALID_SCRIPT' : message }
+      }
+      throw Error(name + ' was accepted')
+    })
   }
 }
 

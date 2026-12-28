@@ -16,6 +16,10 @@ A [script](../schemas/script/1.0.0.schema.json) names a workflow, its
 dependency directory and a list of cases. Paths are relative to the script.
 See the [examples](../examples/scripts).
 
+A script file is plain data, like a [workflow](workflow.md): YAML 1.2 or
+JSON with unique text keys and without anchors, aliases and tags. A number
+may have a fraction, because an answer may hold one.
+
 ```yaml
 schemaVersion: 1.0.0
 workflow: ../support/workflow.yaml
@@ -59,10 +63,14 @@ nothing that is not true of its run.
 An answer is named by its keys from the top of the case, joined with a dot,
 as in `review.ask`. Each of the two problems is listed once, with all its
 answers in [canonical key order](plans.md), after the differences from
-`expect`. Answers under one that no call took are not read.
+`expect`. Answers under one that no call took are not read. What a table
+gave is kept under the name of the table, so two tables with the same
+content are two tables.
 
 Calls start as early as allowed and finish in position order. List names in
-`order` to finish those first. A failed case prints the path it took.
+`order` to finish those first. A name there that no call of the run had is
+the problem `UNUSED_ORDER`, named and listed like an unused answer. A failed
+case prints the path it took.
 
 ## Answers that cannot be used
 
@@ -235,6 +243,9 @@ A script that cannot be prepared is refused as a whole, and nothing runs.
 | Code | Reason |
 | --- | --- |
 | `INVALID_SCRIPT` | The file is not YAML with unique keys, or it does not fit the [schema](../schemas/script/1.0.0.schema.json) |
+| `UNSUPPORTED_YAML` | The file has an anchor, an alias or a tag, or it names another YAML version than 1.2. The line and the column follow, as in `UNSUPPORTED_YAML 8:21` |
+| `INVALID_KEY` | A key is no plain text, or it has an anchor or a tag. The line and the column follow |
+| `INVALID_NUMBER` | A number is `.inf` or `.nan`. The line and the column follow |
 | A code of the compiler | A workflow of the script does not compile |
 | `AMBIGUOUS_WORKFLOW`, `UNUSED_WORKFLOW`, `WRONG_PORT`, `CYCLE`, `WORKFLOW_DEPTH` | The [listed workflows](#called-workflows) do not fit together |
 
@@ -247,6 +258,11 @@ A case that cannot run to its end has one problem.
 | `UNCERTAIN step` | A report of `unknown` left the call open. It names every such call |
 | `RUN_LIMIT`, `STUCK` | As for the [explorer](#explore) |
 
+Before each turn a run is looked at in this order: it has ended, it is
+`UNCERTAIN` or `STUCK`, it is at the `RUN_LIMIT`, its next call is
+`UNANSWERED`. So a run that ends with its last turn has ended, and a call
+without an answer at the limit is a `RUN_LIMIT`.
+
 | Code after `INVALID_ANSWER` | Reason |
 | --- | --- |
 | `EXPECTED_SIGNAL` | A wait or an approval got an answer that is no `signal` |
@@ -256,7 +272,7 @@ A case that cannot run to its end has one problem.
 | Any other code | The host refuses the answer as it would refuse a real one, with `INVALID_PAYLOAD` for a value that does not fit its schema and `UNKNOWN_ERROR` for a code that is not declared |
 
 A case that runs to its end lists what differs from `expect`, then
-`UNKNOWN_STEP`, `UNUSED_ANSWER` and `STUBBED`.
+`UNKNOWN_STEP`, `UNUSED_ANSWER`, `UNUSED_ORDER` and `STUBBED`.
 
 The explorer refuses a script with `MISSING_SAMPLE step` when a call that a
 run reaches has no `ok` sample, and with `MISSING_SAMPLE step code` when one
@@ -271,8 +287,10 @@ is its `problems`, its `stubbed` answers and how the run ended. `changed`
 holds scripts that go wrong, with the problem of the case or the code that
 refuses the script. A script there with `whole` was run with `--whole`,
 and one with `turns` with that number as `--max-turns`. `files` holds the
-workflows of a script that are no examples. Every code of this page has a
-vector. Regenerate the file with `node tools/scripts-example.mjs`.
+workflows of a script that are no examples. `texts` holds script files as
+they are written that are refused before anything is read from them. Every
+code of this page has a vector. Regenerate the file with
+`node tools/scripts-example.mjs`.
 
 Every result of a case is normative. Every report under `explore` is
 complete. Compare [what a report fixes](#what-a-report-fixes) of it. The

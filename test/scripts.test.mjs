@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { explore, scriptInputs } from '../tools/explore.mjs'
 import { compilePlan } from '../tools/plan.mjs'
 import { planExample } from '../tools/plan-example.mjs'
-import { checkTree, prepareScript, readScript } from '../tools/script.mjs'
+import { checkTree, parseScript, prepareScript, readScript } from '../tools/script.mjs'
 import { vectors } from '../tools/scripts-example.mjs'
 import { runCase, runScript } from '../tools/test-workflow.mjs'
 import { readWorkflow } from '../tools/workflow.mjs'
@@ -261,6 +261,51 @@ test('a 1.1.0 workflow answers the calls of a 1.2.0 workflow', () => {
   assert.deepEqual(absent.flags.map(flag => flag.code + ' ' + flag.detail), ['EVALUATION_FAULT review/0: route MISSING_VALUE'])
 })
 
+test('two tables with the same content are two tables', () => {
+  const name = 'two tables with the same content, of which the second takes nothing'
+  assert.equal(told(name), 'UNUSED_ANSWER review/1.look')
+  // The stored script has the table twice. An alias in a file gives one
+  // object at both places, which must not make them one table.
+  const tree = prepared(name)
+  const [item] = tree.script.cases
+  const same = { look: { ok: { pages: 1 } } }
+  const shared = { ...item, answers: { 'review/0': { answers: same }, 'review/1': { answers: same } } }
+  assert.deepEqual(item.answers, shared.answers)
+  for (const written of [item, shared]) assert.deepEqual(runCase(tree, written).problems, ['UNUSED_ANSWER review/1.look'])
+  // The same object under two steps that both take it is no problem.
+  assert.deepEqual(runCase(tree, { ...item, input: { title: 'list', requirements: [{ urgent: true }, { urgent: true }] }, answers: shared.answers }).problems, [])
+})
+
+test('a script file is plain data', () => {
+  assert.deepEqual(stored.texts.map(({ name, error }) => [name, error]), [
+    ['anchor and alias', 'UNSUPPORTED_YAML 8:21'], ['anchor that nothing uses', 'UNSUPPORTED_YAML 8:21'], ['tag', 'UNSUPPORTED_YAML 6:39'],
+    ['YAML 1.1', 'UNSUPPORTED_YAML 1:1'], ['key that is a number', 'INVALID_KEY 6:38'], ['key with an anchor', 'INVALID_KEY 8:13'],
+    ['number that is no number', 'INVALID_NUMBER 6:33'], ['key written twice', 'INVALID_SCRIPT']])
+  for (const { name, text, error } of stored.texts)
+    assert.throws(() => parseScript(text), ({ message }) => error === 'INVALID_SCRIPT' ? message.startsWith(error + ' ') : message === error, name)
+  // A workflow with the same text is refused with the same code.
+  const review = readFileSync(new URL('../examples/workflows/repeated-review.yaml', import.meta.url), 'utf8')
+  assert.throws(() => readWorkflow(review.replace('start: review', 'start: &x review')), { code: 'UNSUPPORTED_YAML' })
+  assert.throws(() => parseScript('schemaVersion: &x 1.0.0\n'), { message: 'UNSUPPORTED_YAML 1:19' })
+  // Every example is plain data, and a fraction is a number like any other.
+  for (const name of names) parseScript(readFileSync(script(name), 'utf8'))
+  assert.deepEqual(parseScript('{ "a": [1.5, -2, 1e3, "x", null, true] }'), { a: [1.5, -2, 1000, 'x', null, true] })
+})
+
+test('a name in order that no call has is a problem', () => {
+  assert.equal(told('names in order that no call has'), 'UNUSED_ORDER review.review ship')
+  const tree = readScript(script('orders-tree'))
+  const [approved] = tree.script.cases
+  const ordered = (order, inner) => runCase(tree, { ...approved, order,
+    answers: { ...approved.answers, review: { ...approved.answers.review, ...(inner && { order: inner }) } } }).problems
+  assert.deepEqual(ordered(['charge', 'review'], ['ask', 'notify']), [])
+  assert.deepEqual(ordered(['review/0']), ['UNUSED_ORDER review/0'])
+  assert.deepEqual(ordered(['notify'], ['charge']), ['UNUSED_ORDER notify review.charge'])
+  // It comes after an unused answer and before a stubbed one.
+  const all = runCase(tree, { ...approved, order: ['ship'], answers: { ...approved.answers, review: { ok: { reviewer: 'alice' } }, ship: { ok: {} } } }, { whole: true })
+  assert.deepEqual(all.problems, ['UNKNOWN_STEP ship', 'UNUSED_ORDER ship', 'STUBBED review'])
+})
+
 test('a run has a number of turns, and one more is RUN_LIMIT', () => {
   assert.deepEqual(['run that takes as many turns as it may', 'run that needs one more turn', 'called workflow that takes as many turns as it may',
     'called workflow that needs one more turn'].map(name => [stored.changed.find(vector => vector.name === name).turns, told(name)]),
@@ -272,6 +317,11 @@ test('a run has a number of turns, and one more is RUN_LIMIT', () => {
   assert.deepEqual([0, 1, 2, 3].map(turns => problems(small, turns)), [['RUN_LIMIT'], ['RUN_LIMIT'], [], []])
   assert.deepEqual([1, 2, 3, 4].map(turns => problems(approved, turns)), [['RUN_LIMIT'], ['RUN_LIMIT review'], ['RUN_LIMIT review'], []])
   assert.deepEqual(problems(approved), [])
+  // At the limit a run is uncertain before it is over the limit, and over
+  // the limit before its next call is asked for an answer.
+  assert.deepEqual(['call without an answer at the limit', 'call without an answer before the limit is reached',
+    'report that cannot tell, at the limit', 'report that cannot tell, one turn before'].map(name => [stored.changed.find(vector => vector.name === name).turns, told(name)]),
+  [[1, 'RUN_LIMIT'], [2, 'UNANSWERED charge'], [2, 'UNCERTAIN charge'], [1, 'RUN_LIMIT']])
   // A call whose workflow reaches no ending has nothing to try.
   const stuck = stored.changed.find(vector => vector.name === 'called workflow that reaches no ending within the turns')
   assert.equal(stuck.turns, 2)

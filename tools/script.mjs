@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs'
 import { isDeepStrictEqual } from 'node:util'
 import Ajv from 'ajv/dist/2020.js'
-import { parseDocument } from 'yaml'
+import { isAlias, isMap, isScalar, isSeq, LineCounter, parseDocument } from 'yaml'
 import { fixture } from './advanced-example.mjs'
 import { childOutcome } from './children.mjs'
 import { usableSchemas } from './locked-schemas.mjs'
@@ -20,12 +20,37 @@ const WORKFLOW_DEPTH = 8
 const valid = new Ajv({ ownProperties: true }).compile(
   JSON.parse(readFileSync(new URL('../schemas/script/1.0.0.schema.json', import.meta.url))))
 
-// Paths in a script are relative to the script file.
-export function readScript(url) {
-  const tree = parseDocument(readFileSync(url, 'utf8'), { uniqueKeys: true, logLevel: 'silent' })
+// The data of a script as it is written in a file. A script is plain data
+// like a workflow, so what makes a document more than that is refused with
+// the codes of the workflow reader, followed by the line and the column.
+// A number may have a fraction, because an answer may hold one.
+export function parseScript(source) {
+  const lineCounter = new LineCounter()
+  const tree = parseDocument(source, { lineCounter, uniqueKeys: true, logLevel: 'silent' })
   if (tree.errors.length || tree.warnings.length) throw Error('INVALID_SCRIPT ' + (tree.errors[0] ?? tree.warnings[0]).message)
-  return prepareScript(tree.toJS(), url)
+  function reject(code, node) {
+    const { line, col } = lineCounter.linePos(node?.range[0] ?? 0)
+    throw Error(code + ' ' + line + ':' + col)
+  }
+  if (tree.directives.yaml.version !== '1.2') reject('UNSUPPORTED_YAML')
+  function inspect(node) {
+    if (!node) return
+    if (isAlias(node) || node.tag || node.anchor) reject('UNSUPPORTED_YAML', node)
+    if (isMap(node)) {
+      for (const { key, value } of node.items) {
+        if (!isScalar(key) || typeof key.value !== 'string' || key.tag || key.anchor) reject('INVALID_KEY', key)
+        inspect(value)
+      }
+    } else if (isSeq(node)) {
+      for (const item of node.items) inspect(item)
+    } else if (typeof node.value === 'number' && !Number.isFinite(node.value)) reject('INVALID_NUMBER', node)
+  }
+  inspect(tree.contents)
+  return tree.toJS()
 }
+
+// Paths in a script are relative to the script file.
+export const readScript = url => prepareScript(parseScript(readFileSync(url, 'utf8')), url)
 
 // Compile the workflows that a script document names. `read` gives the text
 // of a workflow by its path in the script.
