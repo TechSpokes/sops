@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { fixture } from './advanced-example.mjs'
 import { advancedReplay } from './advanced.mjs'
 import { admitDeployment, deployment as started, hostTree, slotBindings } from './children-example.mjs'
-import { startedBy } from './children.mjs'
+import { auditChild, startedBy } from './children.mjs'
 import { childExecution } from './history.mjs'
 import { auditMigrations, checkMigration, migrate } from './migrate.mjs'
 import { deps, document, order, review, source } from './orders-example.mjs'
@@ -425,6 +425,11 @@ function treeVectors() {
 
   // The call that was claimed after the move to another plan, with the
   // headers that do and do not make a run its child.
+  const altered = (run, change) => {
+    const { admission, history, payloads } = structuredClone(run)
+    change(history, admission)
+    return { admission, history, payloads }
+  }
   const later = runs['child started after its parent has moved to another plan']
   const { delivery } = later.parent.history.events.findLast(event => event.kind === 'claimed' && event.delivery.child)
   const { execution, revision, step, itemPath, effect } = delivery
@@ -433,12 +438,55 @@ function treeVectors() {
     'the plan that the parent has moved to': { ...header, revision: later.parent.admission.current.revision } })
     .map(([name, parent]) => ({ name, parent, started: startedBy(delivery, parent) }))
 
-  // Records that replay or the audit refuses.
-  const altered = (run, change) => {
-    const { admission, history, payloads } = structuredClone(run)
-    change(history, admission)
-    return { admission, history, payloads }
+  // A child that its parent's record does not allow. Each run is right by
+  // itself. Only the two together are not.
+  // The order is approved, so the review returns the same under each plan.
+  function reviewed(first, moves = []) {
+    const tree = start('orders', large, first)
+    const call = tree.parent.claim()
+    decide(tree, call, ask(tree, call), 'approved')
+    const charge = tree.parent.claim()
+    for (const deployment of moves) if (!tree.move(plans.orders, deployment, workflows[deployment], providers[deployment]).allowed) throw Error('REFUSED')
+    tree.parent.settle(charge, { receipt: 'R1' })
+    return result(tree)
   }
+  // The parent moves after its child has returned.
+  const afterwards = reviewed(started, [corrected])
+  // The child of the same call under the deployment that it moved to, and
+  // under one that it never had.
+  const [early] = reviewed(corrected).children
+  const [foreign] = reviewed(rebound).children
+  // The parent moves twice. Its second child starts in between.
+  const between = start('two reviews')
+  const [ahead, behind] = [between.parent.claim(), between.parent.claim()]
+  decide(between, ahead, ask(between, ahead), 'approved')
+  if (!between.move(plans['two reviews'], corrected, workflows[corrected]).allowed) throw Error('REFUSED')
+  const waits = ask(between, behind)
+  if (!between.move(plans['two reviews told'], rebound, workflows[rebound], providers[rebound]).allowed) throw Error('REFUSED')
+  decide(between, behind, waits, 'approved')
+  notify(between.parent)
+  const twoMoves = result(between)
+  // The deployment in force binds one workflow, and another one starts.
+  const unbound = hostTree(plans.orders, large, { workflows: { review: plans['review reworded'] }, sources })
+  const stray = unbound.parent.claim()
+  decide(unbound, stray, ask(unbound, stray), 'approved')
+  const families = [
+    { name: 'child under a deployment that its parent moved to after the call was settled', error: 'WRONG_DEPLOYMENT',
+      parent: afterwards.parent, child: early },
+    { name: 'child under a deployment that its parent never had', error: 'WRONG_DEPLOYMENT', parent: afterwards.parent, child: foreign },
+    // The proof does not cover the deployment of a move, and the trusted
+    // admission has only the last one. The child shows the change.
+    { name: 'child of a parent whose first of two moves names another deployment', error: 'WRONG_DEPLOYMENT',
+      parent: altered(twoMoves.parent, history => { history.events.find(event => event.kind === 'migrated').deployment = provided }),
+      child: twoMoves.children[1] },
+    { name: 'run that the record of the parent does not ask for', error: 'WRONG_CHILD', parent: runs['slot bound to a provider after the move'].parent,
+      child: afterwards.children[0] },
+    // Only an auditor who has the deployments finds this one.
+    { name: 'child that is not the workflow which its deployment binds to the slot', error: 'WRONG_WORKFLOW', parent: afterwards.parent,
+      child: done(unbound.runs.get(stray.child)) }
+  ].map(({ name, error, parent, child }) => ({ name, check: 'child', error, parent, child }))
+
+  // Records that replay or the audit refuses.
   const alone = runs['deployment moved alone'].parent
   const proofOf = name => cases.find(vector => vector.name === name).expected.digest
   const refused = [
@@ -453,7 +501,8 @@ function treeVectors() {
       ...altered(later.children[1], (history, admission) => {
         history.parent.revision = admission.parent.revision = later.parent.admission.current.revision
       }) },
-    ...rebindings
+    ...rebindings,
+    ...families
   ]
   // The deployment of a move is admitted like one for a new run. Each of
   // these is the plan of the run and the workflow for each slot.
@@ -474,13 +523,27 @@ function treeVectors() {
   const stored = payloads => new Map(Object.entries(payloads).map(([key, text]) => [key, Buffer.from(text)]))
   const audit = ({ history, admission, payloads }) => auditMigrations(history, admission,
     { payloads: stored(payloads), plans: byRevision, sources: () => sources, bindings: deployment => deployments[deployment] })
-  for (const tree of Object.values(runs)) for (const run of [tree.parent, ...tree.children]) audit(run)
+  const replay = ({ history, admission, payloads }) =>
+    advancedReplay(byRevision.get(admission.current?.revision ?? history.revision), sources)(history, admission, stored(payloads))
+  // A child against the record of its parent, with the deployments.
+  const family = (parent, child) => auditChild(parent.history, child.history,
+    { plans: byRevision, bindings: deployment => deployments[deployment] })
+  for (const tree of Object.values(runs)) {
+    for (const run of [tree.parent, ...tree.children]) audit(run)
+    for (const child of tree.children) family(tree.parent, child)
+  }
   for (const { name, check, error, ...record } of refused) {
-    const bundle = byRevision.get(record.admission.current?.revision ?? record.history.revision)
     let found
     try {
-      if (check === 'audit') audit(record)
-      else advancedReplay(bundle, sources)(record.history, record.admission, stored(record.payloads))
+      if (check === 'child') {
+        // Each of the two runs replays and passes the audit by itself.
+        for (const run of [record.parent, record.child]) {
+          replay(run)
+          audit(run)
+        }
+        family(record.parent, record.child)
+      } else if (check === 'audit') audit(record)
+      else replay(record)
     } catch ({ message }) {
       found = message
     }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { coffee, fixture } from '../tools/advanced-example.mjs'
 import { admitDeployment, deployment as started, hostTree, slotBindings } from '../tools/children-example.mjs'
-import { childOutcome, startedBy } from '../tools/children.mjs'
+import { auditChild, childClaims, childOutcome, startedBy } from '../tools/children.mjs'
 import { advancedReplay } from '../tools/advanced.mjs'
 import { appendReceipt, childExecution, replayHistory } from '../tools/history.mjs'
 import { auditMigrations, checkMigration, migrate } from '../tools/migrate.mjs'
@@ -230,19 +230,12 @@ const audited = ({ history, admission, payloads }, bindings) =>
 // What a deployment of the trees binds to each slot.
 const bindingsOf = deployment => committed.trees.deployments[deployment]
 // Each claim of a call to a workflow with the deployments that were in
-// force for the parent from then on.
-function claims({ history }) {
-  const found = []
-  let current = history.deployment
-  for (const event of history.events) {
-    if (event.kind === 'migrated') {
-      current = event.deployment
-      for (const claim of found) claim.later.push(current)
-    }
-    if (event.kind === 'claimed' && event.delivery.child) found.push({ delivery: event.delivery, deployment: current, later: [current] })
-  }
-  return found
-}
+// force for the parent while the call was open.
+const claims = ({ history }) => childClaims(history).map(({ delivery, inForce }) =>
+  ({ delivery, deployment: inForce[0].deployment, open: inForce.map(({ deployment }) => deployment) }))
+// A child against the record of its parent, with and without the deployments.
+const related = (parent, child, known = true) =>
+  auditChild(parent.history, child.history, known ? { plans: everyPlan, bindings: bindingsOf } : undefined)
 
 test('runs that call each other move one by one', () => {
   const { deployments, runs } = committed.trees
@@ -260,14 +253,16 @@ test('runs that call each other move one by one', () => {
       assert.notEqual(run.expected.status, 'pending', name)
     }
     // A child is the workflow that a deployment binds to the slot which
-    // was in force for the parent at the claim or later. It keeps that plan
-    // and that deployment in its header, and its `parent` header names the
-    // call as the delivery does.
+    // was in force for the parent while the call was open. It keeps that
+    // plan and that deployment in its header, and its `parent` header names
+    // the call as the delivery does.
     for (const child of children) {
+      related(parent, child)
+      related(parent, child, false)
       const [first] = claims(parent).filter(({ delivery }) => delivery.child === child.history.execution)
       const { delivery } = first
       assert.equal(delivery.child, childExecution(delivery.effect))
-      assert.ok(first.later.includes(child.history.deployment), name)
+      assert.ok(first.open.includes(child.history.deployment), name)
       assert.deepEqual(deployments[child.history.deployment].review, { workflow: child.history.revision }, name)
       assert.ok(startedBy(delivery, child.history.parent), name)
       assert.deepEqual(child.history.parent, child.admission.parent)
@@ -380,9 +375,78 @@ test('after a move the child is still the child, by the revision in the header o
     ['move of the deployment alone with the proof of another record', 'audit', 'INVALID_PROOF 2'],
     ['child whose header names the plan that its parent has moved to', 'replay', 'WRONG_CHILD'],
     ['uncertain write that the provider of another deployment reports as not started', 'audit', 'BINDING_CHANGED 3'],
-    ['uncertain call to a provider that a lookup of a child settles after its slot got a workflow', 'audit', 'BINDING_CHANGED 3']])
-  for (const { name, check: kind, error, ...record } of refused)
-    assert.throws(() => kind === 'audit' ? audited(record, bindingsOf) : replayed(record), { message: error }, name)
+    ['uncertain call to a provider that a lookup of a child settles after its slot got a workflow', 'audit', 'BINDING_CHANGED 3'],
+    ['child under a deployment that its parent moved to after the call was settled', 'child', 'WRONG_DEPLOYMENT'],
+    ['child under a deployment that its parent never had', 'child', 'WRONG_DEPLOYMENT'],
+    ['child of a parent whose first of two moves names another deployment', 'child', 'WRONG_DEPLOYMENT'],
+    ['run that the record of the parent does not ask for', 'child', 'WRONG_CHILD'],
+    ['child that is not the workflow which its deployment binds to the slot', 'child', 'WRONG_WORKFLOW']])
+  for (const { name, check: kind, error, ...record } of refused) {
+    if (kind === 'child') assert.throws(() => related(record.parent, record.child), { message: error }, name)
+    else assert.throws(() => kind === 'audit' ? audited(record, bindingsOf) : replayed(record), { message: error }, name)
+  }
+})
+
+test('a child is checked against the record of its parent', () => {
+  const families = Object.fromEntries(committed.trees.refused.filter(({ check: kind }) => kind === 'child').map(({ name, ...rest }) => [name, rest]))
+  const [first, corrected, provided, rebound] = Object.keys(committed.trees.deployments)
+  // Each of the two runs is right by itself: it replays, and its moves
+  // pass the audit. Only the two together are refused.
+  for (const [name, { parent, child }] of Object.entries(families)) for (const run of [parent, child]) {
+    assert.doesNotThrow(() => replayed(run), name)
+    assert.doesNotThrow(() => audited(run, bindingsOf), name)
+  }
+  const deployed = ({ history }) => [history.deployment, ...history.events.filter(event => event.kind === 'migrated').map(event => event.deployment)]
+  const kinds = ({ history }) => history.events.map(event => event.kind)
+
+  // The parent moved to the deployment of the child, but only after the
+  // call was settled. The header of the child names the call as it is.
+  const late = families['child under a deployment that its parent moved to after the call was settled']
+  assert.deepEqual([deployed(late.parent), late.child.history.deployment], [[first, corrected], corrected])
+  assert.ok(kinds(late.parent).indexOf('succeeded') < kinds(late.parent).indexOf('migrated'))
+  const [claim] = childClaims(late.parent.history)
+  assert.ok(startedBy(claim.delivery, late.child.history.parent))
+  assert.deepEqual(claim.inForce, [{ revision: late.parent.history.revision, deployment: first }])
+  // The same record with the move before the settlement allows the child.
+  const moved = structuredClone(late.parent.history)
+  const at = kind => moved.events.findIndex(event => event.kind === kind)
+  moved.events.splice(at('succeeded'), 0, ...moved.events.splice(at('migrated'), 1))
+  assert.deepEqual(childClaims(moved)[0].inForce.map(({ deployment }) => deployment), [first, corrected])
+  assert.doesNotThrow(() => auditChild(moved, late.child.history, { plans: everyPlan, bindings: bindingsOf }))
+
+  // A deployment that the parent never had.
+  const foreign = families['child under a deployment that its parent never had']
+  assert.deepEqual([deployed(foreign.parent), foreign.child.history.deployment], [[first, corrected], rebound])
+  // The proof does not cover the deployment of a move, and the trusted
+  // admission holds only the last one. The child shows that the first of
+  // two moves was replaced.
+  const replaced = families['child of a parent whose first of two moves names another deployment']
+  assert.deepEqual([deployed(replaced.parent), replaced.child.history.deployment], [[first, provided, rebound], corrected])
+  const honest = structuredClone(replaced.parent)
+  honest.history.events.find(event => event.kind === 'migrated').deployment = corrected
+  assert.doesNotThrow(() => related(honest, replaced.child))
+  // A run that no claim of the record names, and a run whose header does
+  // not name the call.
+  assert.throws(() => related(families['run that the record of the parent does not ask for'].parent, late.child), { message: 'WRONG_CHILD' })
+  const renamed = structuredClone(late.child)
+  renamed.history.parent.step = 'other'
+  assert.throws(() => related(honest, renamed), { message: 'WRONG_CHILD' })
+  // The deployment was in force, but it binds another workflow to the
+  // slot. This needs the deployments.
+  const other = families['child that is not the workflow which its deployment binds to the slot']
+  assert.deepEqual([other.child.history.deployment, other.child.history.revision], [first, committed.plans['review reworded'].revision])
+  assert.doesNotThrow(() => related(other.parent, other.child, false))
+  assert.throws(() => related(other.parent, other.child), { message: 'WRONG_WORKFLOW' })
+  assert.throws(() => auditChild(other.parent.history, other.child.history, { plans: new Map(), bindings: bindingsOf }), { message: 'UNKNOWN_PLAN' })
+  // The other refusals need the records alone.
+  for (const [name, { parent, child, error }] of Object.entries(families))
+    if (error !== 'WRONG_WORKFLOW') assert.throws(() => related(parent, child, false), { message: error }, name)
+
+  // The window of a call that is not settled is open to the end.
+  const { parent } = committed.trees.runs['deployment moved alone']
+  const open = { ...parent.history, events: parent.history.events.filter(event => !['succeeded', 'failed'].includes(event.kind)) }
+  assert.deepEqual(childClaims(open).map(({ inForce }) => inForce.map(({ deployment }) => deployment)), [[first, corrected], [corrected]])
+  assert.deepEqual(childClaims(parent.history).map(({ inForce }) => inForce.map(({ deployment }) => deployment)), [[first, corrected], [corrected]])
 })
 
 test('an open call to a provider keeps its binding in a move', () => {

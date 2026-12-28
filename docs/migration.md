@@ -250,7 +250,8 @@ call like any other. `calls`, `contracts` and the open effect IDs decide.
   attempt, and for a call that was claimed before the move and had not
   started. Only a child that exists is kept. In the records, the deployment
   in the header of a child is therefore one that was in force for its
-  parent at the first claim of the call or later.
+  parent between the first claim of the call and the event that settles
+  it. [The audit of a child](#a-child-and-its-parent) checks this.
 - A claim keeps its form. If the new deployment binds the slot to a
   provider, no child starts for a claim that names one. Refuse that attempt
   and claim again, as after an [uncertain start](children.md#after-a-crash)
@@ -288,6 +289,31 @@ The proof does not cover what a deployment binds. An auditor who has the
 deployments gives what each one binds, and the audit repeats the rule for
 [open calls to a provider](#open-calls-to-a-provider) at every move. A move
 that broke it is a `BINDING_CHANGED`, with the sequence of the event.
+
+### A child and its parent
+
+Each run of a tree passes replay and this audit by itself. What ties a
+child to its parent is checked with both records. `auditChild` takes the
+history of the parent and the history of the child.
+
+| Code | Meaning |
+| --- | --- |
+| `WRONG_CHILD` | No claim of the parent names the run as its child, or the `parent` header of the run does not name that call |
+| `WRONG_DEPLOYMENT` | The deployment in the header of the run was not in force for the parent while the call was open |
+| `WRONG_WORKFLOW` | No such deployment binds the plan revision in the header of the run to the slot of the call |
+
+The call is open from its first claim that names the child to its
+`succeeded` or `failed` event, or to the end of the record without one. The
+deployments in force in that time are the one at the claim and the one of
+every `migrated` event in between. So a child cannot start under a
+deployment that its parent moved to after the call was settled, or never
+had. `WRONG_WORKFLOW` needs what each deployment binds, as for the open
+calls above. The other two need the two records alone.
+
+This also guards the deployment of an earlier move. The proof does not
+cover it, and the trusted admission holds only the last one. A record whose
+earlier `migrated` event names another deployment no longer fits a child
+that started under the real one.
 
 ## Identity after a move
 
@@ -335,10 +361,13 @@ stands for the deployment of every plan that is used with it. `admissions`
 has deployments as the plan of a run and the workflow of each slot, with
 the reasons that refuse them at the first step of the move.
 
-Every run passes the audit, also with these bindings. `headers` has the
-`parent` headers that do and do not make a run the child of `delivery`, a
-call that was claimed after a move. `refused` holds records that a replay
-or the audit refuses, as `check` says, with the code in `error`. Two of
-them moved while a call to a provider was uncertain. The audit needs the
-bindings to refuse them.
+Every run passes the audit, also with these bindings, and every child
+passes the audit against its parent. `headers` has the `parent` headers
+that do and do not make a run the child of `delivery`, a call that was
+claimed after a move. `refused` holds records that a replay or the audit
+refuses, as `check` says, with the code in `error`. Two of them moved while
+a call to a provider was uncertain. The audit needs the bindings to refuse
+them. With the check `child` an entry holds a `parent` and a `child`. Each
+of the two replays and passes the audit by itself, and the audit of the
+child against the parent refuses the two together.
 Regenerate the file with `node tools/migration-example.mjs`.

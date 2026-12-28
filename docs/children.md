@@ -21,7 +21,9 @@ same child.
    [history](history.md) names the `parent` execution, revision, step, item
    path and effect. If the child exists already, do nothing, also when the
    parent [has moved](migration.md#runs-that-call-each-other) to another
-   deployment since.
+   deployment since. The header also pins that deployment. An
+   [audit](migration.md#a-child-and-its-parent) compares it with the record
+   of the parent.
 3. Release the worker. The parent stays suspended until the child ends, also
    for days.
 

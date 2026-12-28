@@ -30,6 +30,48 @@ export function childOutcome({ status, value }) {
   return fault === 'evaluation' ? permanent(code) : { value, failure: { classification: fault, code } }
 }
 
+// Each claim of a record that names a child, with what was in force for
+// the run between that claim and the event that settles the call: the plan
+// revision and the deployment of the header, or of a move, in order. For a
+// call that is not settled it is all that was in force since the claim.
+export function childClaims({ revision, deployment, events }) {
+  const periods = [{ from: 0, revision, deployment }, ...events.flatMap((event, index) =>
+    event.kind === 'migrated' ? [{ from: index, revision: event.to, deployment: event.deployment }] : [])]
+  return events.flatMap((event, index) => {
+    if (event.kind !== 'claimed' || !event.delivery.child) return []
+    const settled = events.findIndex((later, at) => at > index && ['succeeded', 'failed'].includes(later.kind) &&
+      later.delivery.effect === event.delivery.effect)
+    const end = settled < 0 ? events.length : settled
+    const inForce = periods.filter(({ from }, i) => from < end && (periods[i + 1]?.from ?? Infinity) > index)
+      .map(({ revision, deployment }) => ({ revision, deployment }))
+    return [{ delivery: event.delivery, inForce }]
+  })
+}
+
+// The slot of the call that a delivery belongs to.
+function slotOf(bundle, { step, itemPath }) {
+  if (!bundle) throw Error('UNKNOWN_PLAN')
+  const node = bundle.plan.nodes.find(node => node.id === step)
+  return node?.parallel ? node.parallel[Object.keys(node.parallel).sort()[itemPath[0]]]?.slot : node?.slot
+}
+
+// Check a run against the record of its parent. `parent` and `child` are
+// the two histories. The record must ask for the run, and the deployment in
+// the header of the run must have been in force for the parent between the
+// first claim of the call and the event that settles it. `plans` by
+// revision and `bindings`, what a deployment binds to each slot of a plan,
+// are for an auditor who has the deployments. The run must then be the
+// workflow that such a deployment binds to the slot of the call.
+export function auditChild(parent, child, { plans, bindings } = {}) {
+  const [claim] = childClaims(parent).filter(({ delivery }) => delivery.child === child.execution)
+  if (!claim || !startedBy(claim.delivery, child.parent)) throw Error('WRONG_CHILD')
+  const inForce = claim.inForce.filter(({ deployment }) => deployment === child.deployment)
+  if (!inForce.length) throw Error('WRONG_DEPLOYMENT')
+  const starts = ({ revision, deployment }) =>
+    isDeepStrictEqual(bindings(deployment, revision)?.[slotOf(plans.get(revision), claim.delivery)], { workflow: child.revision })
+  if (bindings && !inForce.some(starts)) throw Error('WRONG_WORKFLOW')
+}
+
 // The runs a history started, in the order of their first claim.
 export const childRuns = ({ events }) => [...new Map(events.filter(event => event.kind === 'claimed' && event.delivery.child)
   .map(({ delivery: { child, step, itemPath } }) => [child, { execution: child, step, itemPath }])).values()]
