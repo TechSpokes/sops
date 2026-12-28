@@ -7,6 +7,9 @@ goes to the next step.
 
 A procedure is built of steps. The steps carry the logic of the procedure.
 
+A step is an extension of a [concept](concept.md). It inherits `id`, `name`,
+`definition`, `details` and `schema`.
+
 ## Terms
 
 | Term | Meaning |
@@ -20,7 +23,8 @@ A procedure is built of steps. The steps carry the logic of the procedure.
 The name of a step is unique within its procedure.
 
 The address of a step is the address of its procedure and the name of the
-step, joined by a dot: `org.example.count-down.check`.
+step, joined by a dot: `org.example.count-down.check`. The address is the `id`
+of the step.
 
 ## What a step does
 
@@ -177,4 +181,5 @@ process:
 - What comes back to the step from a called procedure.
 - Whether a step that routes writes `expects`, since it is its `redirects`.
 - Different operations at the same time, waiting for all of them.
-- Whether a step is a concept, with a name and a definition.
+- The `name` of a step as a concept, when it is not written.
+- What the inherited `schema` means for a step.
