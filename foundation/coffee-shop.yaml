@@ -1,0 +1,189 @@
+id: coffee.shop
+name: Coffee shop
+definition: A shop where customers order, pay for and collect prepared drinks.
+depends:
+  - procedure:
+      id: bank.authorize-card
+      name: Authorize card
+      definition: Says whether a card can be charged a given amount.
+    definition: The shop asks whether the customer's card can be charged the price of the order and waits for yes or no.
+    details: The bank is outside the shop. Nothing inside the shop can decide this.
+
+units:
+  - id: coffee.customer
+    name: Customer
+    definition: A person in the shop who wants a drink.
+    provides:
+      - procedure:
+          id: coffee.announce-order
+          name: Announce order
+          definition: Tells the customer that the order can be collected.
+        definition: The customer hears the name or number being called.
+    procedures: [coffee.announce-order]
+    depends:
+      - procedure: coffee.take-order
+        definition: The customer says which drink, which size and a name, pays, and waits for the receipt.
+      - procedure: coffee.hand-over-drink
+        definition: The customer shows the receipt at the counter and waits for the drink.
+        details: The customer asks only after hearing the order announced.
+
+  - id: coffee.cashier
+    name: Cashier
+    definition: The person who takes orders and money.
+    provides:
+      - procedure:
+          id: coffee.take-order
+          name: Take order
+          definition: Takes what the customer wants and the payment for it, and returns a receipt.
+        definition: The cashier takes the order from the customer and answers with the receipt, or says that the payment was refused.
+    procedures: [coffee.take-order]
+    depends:
+      - procedure: coffee.price-order
+        definition: The cashier enters the order and waits for the price.
+      - procedure: coffee.take-payment
+        definition: The cashier asks for the price to be collected and waits for paid or refused.
+      - procedure: coffee.record-order
+        definition: The cashier asks for the paid order to be recorded and waits for the receipt.
+        details: An order is recorded only after it is paid. The cashier does not wait for the drink.
+
+  - id: coffee.terminal
+    name: Payment terminal
+    definition: The device that takes card payments.
+    provides:
+      - procedure:
+          id: coffee.take-payment
+          name: Take payment
+          definition: Collects the price of one order and says whether it was paid or refused.
+        definition: The terminal reads the customer's card and answers paid or refused.
+    procedures: [coffee.take-payment]
+    depends:
+      - procedure: bank.authorize-card
+        definition: The terminal asks whether the card can be charged the price and waits for yes or no.
+
+  - id: coffee.register
+    name: Register
+    definition: The point-of-sale terminal that prices and records orders.
+    provides:
+      - procedure:
+          id: coffee.price-order
+          name: Price order
+          definition: Gives the price of an order.
+        definition: The register answers with the price of the order entered.
+      - procedure:
+          id: coffee.record-order
+          name: Record order
+          definition: Stores a paid order, gives it a number and returns its receipt.
+        definition: The register stores the order, numbers it and answers with the printed receipt.
+    procedures: [coffee.price-order, coffee.record-order]
+    depends:
+      - procedure: coffee.print-receipt
+        definition: The register sends the numbered order to be printed and waits for the receipt.
+    triggers:
+      - procedure: coffee.print-ticket
+        definition: The register sends the numbered order to the barista's station and does not wait.
+        details: The cashier must be free for the next customer while the drink is made.
+
+  - id: coffee.receipt-printer
+    name: Receipt printer
+    definition: The printer at the till.
+    provides:
+      - procedure:
+          id: coffee.print-receipt
+          name: Print receipt
+          definition: Prints the receipt of one order, with its number.
+        definition: The printer prints the receipt and answers when it is printed.
+    procedures: [coffee.print-receipt]
+
+  - id: coffee.ticket-printer
+    name: Ticket printer
+    definition: The printer at the barista's station.
+    provides:
+      - procedure:
+          id: coffee.print-ticket
+          name: Print ticket
+          definition: Prints the ticket of one order, with its number and the drink to make.
+        definition: The printer prints the ticket when an order arrives.
+    procedures: [coffee.print-ticket]
+    triggers:
+      - procedure: coffee.prepare-drink
+        definition: A printed ticket tells the barista to make the drink on it. The printer does not wait.
+
+  - id: coffee.barista
+    name: Barista
+    definition: The person who makes drinks.
+    provides:
+      - procedure:
+          id: coffee.prepare-drink
+          name: Prepare drink
+          definition: Makes the drink on a ticket.
+        definition: The barista takes tickets in the order they arrive and makes each drink.
+    procedures: [coffee.prepare-drink]
+    triggers:
+      - procedure: coffee.stage-drink
+        definition: The barista hands the finished drink with its ticket to the counter and does not wait.
+
+  - id: coffee.server
+    name: Server
+    definition: The person at the pickup counter who hands drinks to customers.
+    provides:
+      - procedure:
+          id: coffee.stage-drink
+          name: Stage drink
+          definition: Takes a finished drink with its ticket and keeps it for collection.
+        definition: The server takes the drink from the barista and keeps it at the counter.
+      - procedure:
+          id: coffee.hand-over-drink
+          name: Hand over drink
+          definition: Gives the drink of an order to the holder of its receipt.
+        definition: The server checks the receipt against the ticket and hands over the drink.
+    procedures: [coffee.stage-drink, coffee.hand-over-drink]
+    triggers:
+      - procedure: coffee.announce-order
+        definition: The server calls out the name or number of a staged drink and does not wait.
+        details: A customer who has left does not hear it. The drink stays at the counter.
+
+interactions:
+  - unit: coffee.customer
+    relation: depends
+    procedure: coffee.take-order
+    by: coffee.cashier
+  - unit: coffee.customer
+    relation: depends
+    procedure: coffee.hand-over-drink
+    by: coffee.server
+  - unit: coffee.cashier
+    relation: depends
+    procedure: coffee.price-order
+    by: coffee.register
+  - unit: coffee.cashier
+    relation: depends
+    procedure: coffee.take-payment
+    by: coffee.terminal
+  - unit: coffee.cashier
+    relation: depends
+    procedure: coffee.record-order
+    by: coffee.register
+  - unit: coffee.terminal
+    relation: depends
+    procedure: bank.authorize-card
+    by: coffee.shop
+  - unit: coffee.register
+    relation: depends
+    procedure: coffee.print-receipt
+    by: coffee.receipt-printer
+  - unit: coffee.register
+    relation: triggers
+    procedure: coffee.print-ticket
+    by: coffee.ticket-printer
+  - unit: coffee.ticket-printer
+    relation: triggers
+    procedure: coffee.prepare-drink
+    by: coffee.barista
+  - unit: coffee.barista
+    relation: triggers
+    procedure: coffee.stage-drink
+    by: coffee.server
+  - unit: coffee.server
+    relation: triggers
+    procedure: coffee.announce-order
+    by: coffee.customer
