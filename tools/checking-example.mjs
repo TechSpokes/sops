@@ -428,7 +428,10 @@ export const catalog = [offered('look'), offered('put', { effects: 'write', idem
 // revisions. A run that calls one has its whole catalog as `catalog`.
 const single = {
   // A write whose input schema accepts a value without the key.
-  keep: [offered('keep', { input: payload('any'), effects: 'write', idempotency: 'keyed', businessKey: '/id' })]
+  keep: [offered('keep', { input: payload('any'), effects: 'write', idempotency: 'keyed', businessKey: '/id' })],
+  // A write with an operation that reports what became of an attempt.
+  pay: [offered('pay', { input: payload('any'), effects: 'write', idempotency: 'keyed', businessKey: '/id', reconcile: 'payStatus' }),
+    offered('payStatus', { input: payload('any') })]
 }
 const named = (operations, text) => operations.filter(({ operation }) => text.includes('"call":"' + operation + '"'))
 // The catalog that a document is compiled with.
@@ -521,17 +524,72 @@ const answer = (value, failure) => run => { run.settle(run.claim(), value, failu
 const forged = (kind, value, more) => run => ({ kind, delivery: run.claim(), payload: run.store(value), ...more })
 const reply = value => ({ kind: 'reply', source: 'https://example.org/events', type: 'order.seen', correlation: 'key', value })
 const signal = (run, value) => ({ request: run.read().ready[0].effect, elapsedMs: 5, id: 'hold', ...reply(value) })
+// A write that is left uncertain, and the report that says it was done.
+const pay = one('pay', from('/input'), { fault: 'end' })
+const report = output => ({ key: 'k', status: 'completed', output })
+function unsure(run) {
+  const delivery = run.claim()
+  run.append({ kind: 'uncertain', delivery })
+  return delivery
+}
+// Two calls that each answer with a value of 128 levels, and a step that
+// reads from what the join made of them.
+const twice = (join, reads, more) => ({ go: { call: 'free', input: literal([1, 2]), map: { item: payload('any'), join, maxConcurrency: 2 }, success: 'use' },
+  use: { call: 'free', input: typeof reads === 'string' ? from(reads) : reads, success: 'end', ...more }, end })
+const again = { map: { item: payload('any'), join: 'requireAll', maxConcurrency: 2 } }
+// One call that answers with a value of 128 levels, and the same step after it.
+const once = reads => ({ go: { call: 'free', input: literal(1), success: 'use' }, use: twice('collect', reads).use, end })
+// A loop whose second call fails with a declared error of 128 levels after a
+// state of 128 levels.
+const turns = reads => ({ go: { call: 'ask', input: from('/input'), loop: { done: from('/state/done'), maxIterations: 3 },
+  success: 'end', exhausted: 'end', error: 'use', fault: 'end' }, use: twice('collect', reads).use, end })
+function failing(run) {
+  run.settle(run.claim(), { done: false, v: nested(127) })
+  run.settle(run.claim(), nested(128), { classification: 'declared', code: 'refused' })
+}
+// Answer every call that is ready, the first two with 128 levels.
+function deep(run) {
+  for (const request of run.read().ready) run.claim(request)
+  for (const { delivery } of run.history.events.filter(event => event.kind === 'claimed')) run.settle(delivery, nested(128))
+}
+const then = (first, value = 1) => run => {
+  first(run)
+  if (run.read().ready.length) run.settle(run.claim(), value)
+}
 // A value at the limit of 128 levels and one beyond it, for each way into a
-// run: the steps, the input, and what the host does next.
+// run: the steps, the input, and what the host does next. A fourth entry is
+// the code with which a replay refuses the record.
 const depths = {
   'input of 128 levels': [{ end }, nested(128)],
   'input of 129 levels': [{ end }, nested(129)],
   'subject of 128 levels': [subject({ array: [v] }), { v: nested(127) }],
   'subject of 129 levels': [subject(wrapped), { v: nested(127) }],
+  'result of 128 levels': [{ end: { return: { array: [v] } } }, { v: nested(127) }],
   'result of 129 levels': [{ end: { return: wrapped } }, { v: nested(127) }],
   'seed of 128 levels': [sum(literal([]), { array: [v] }, from('/state'), payload('any')), { v: nested(127) }],
   'seed of 129 levels': [sum(literal([]), wrapped, from('/state'), payload('any')), { v: nested(127) }],
+  'combined state of 128 levels': [sum(from('/input'), literal(1), { array: [from('/item')] }, payload('any')), [nested(127)]],
   'combined state of 129 levels': [sum(from('/input'), literal(1), { array: [{ array: [from('/item')] }] }, payload('any')), [nested(127)]],
+  // The report as a whole is counted. Its output has one level less.
+  'status report of 128 levels': [pay, { id: 'k' }, run => { run.settle(unsure(run), nested(127), undefined, report(nested(127))) }],
+  'status report of 129 levels, recorded as evidence': [pay, { id: 'k' },
+    run => ({ kind: 'succeeded', delivery: unsure(run), payload: run.store(nested(128)), evidence: run.store(report(nested(128))) }), 'INVALID_EVIDENCE'],
+  // Values that the engine assembles from answers of 128 levels are deeper.
+  // A part of them can be read. A binding that reads one whole has built a
+  // value of more than 128 levels.
+  'two outputs of 128 levels, one of them read': [twice('requireAll', '/steps/go/output/0'), {}, then(deep)],
+  'two outputs of 128 levels, the list of them read': [twice('requireAll', '/steps/go/output'), {}, then(deep)],
+  'two outputs of 128 levels, a second map over the list of them': [twice('requireAll', '/steps/go/output', again), {}, then(deep)],
+  // Only what a binding gives is checked, not what it goes through.
+  'two outputs of 128 levels, a part of each taken by a project over the list': [
+    twice('requireAll', { project: { source: from('/steps/go/output'), body: from('/item/0') } }), {}, then(deep)],
+  'two collected outputs of 128 levels, the value of one member read': [twice('collect', '/steps/go/output/1/value'), {}, then(deep)],
+  'two collected outputs of 128 levels, one member read': [twice('collect', '/steps/go/output/1'), {}, then(deep)],
+  'output of 128 levels, the value of the outcome read': [once('/steps/go/outcome/value'), {}, then(deep)],
+  'output of 128 levels, the outcome read': [once('/steps/go/outcome'), {}, then(deep)],
+  'output of 128 levels, the entry record read': [once('/entry'), {}, then(deep)],
+  'failed loop with a state of 128 levels, the state in its progress read': [turns('/steps/go/outcome/value/state'), { done: false }, then(failing)],
+  'failed loop with a state of 128 levels, its progress read': [turns('/steps/go/outcome/value'), { done: false }, then(failing)],
   'output of 128 levels': [ask, {}, answer(nested(128))],
   'output of 129 levels, recorded as an answer that cannot be used': [ask, {},
     answer({}, { classification: 'invalidOutput', code: 'INVALID_OUTPUT' })],
@@ -588,9 +646,11 @@ export function vectors() {
     if (status !== 'terminated' || value.fault !== 'evaluation') throw Error(name + ': ' + status)
     return { name, document: doc, ...(operations.length > catalog.length && { catalog: operations }), input, answers, value }
   })
-  const levels = Object.entries(depths).map(([name, [steps, input, act = () => {}]]) => {
+  const levels = Object.entries(depths).map(([name, [steps, input, act = () => {}, refusal = 'INVALID_PAYLOAD']]) => {
     const doc = calling(steps)
-    const { bundle } = compile(JSON.stringify(doc), { catalog, catalogIntegrity: catalogDigest(catalog), lock, sources })
+    const operations = offeredTo(doc)
+    const own = operations.length > catalog.length && { catalog: operations }
+    const { bundle } = compile(JSON.stringify(doc), { catalog: operations, catalogIntegrity: catalogDigest(operations), lock, sources })
     const run = fixture(input, bundle, digest('checking deployment'), { sources, record: true })
     let history = run.history
     const stored = () => Object.fromEntries([...run.payloads].map(([key, bytes]) => [key, bytes.toString()]))
@@ -603,10 +663,10 @@ export function vectors() {
       }
       // A run that waits is kept as it stands.
       if (run.read().status !== 'pending') run.finish()
-      return { name, document: doc, history, payloads: stored(), expected: run.read() }
+      return { name, document: doc, ...own, history, payloads: stored(), expected: run.read() }
     } catch ({ message }) {
-      if (message !== 'INVALID_PAYLOAD') throw Error(name + ': ' + message)
-      return { name, document: doc, history, payloads: stored(), error: message }
+      if (message !== refusal) throw Error(name + ': ' + message)
+      return { name, document: doc, ...own, history, payloads: stored(), error: message }
     }
   })
   const locked = deps()

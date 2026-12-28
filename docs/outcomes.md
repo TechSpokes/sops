@@ -269,16 +269,17 @@ internal error there.
 
 ## Depth of a value
 
-A run of a 1.2.0 plan uses no value that is nested deeper than 128 levels.
-A value that is no object and no list has one level. An object or a list
-has one level more than its deepest member, and two if it is empty. So `1`
-has one level, `[]` and `[1]` have two, and 127 objects or lists inside each
-other are the most that a value can have. A JSON reader that follows 128
-levels of nesting reads every such value. Count without recursion, so that
-a value of any depth gets the same answer from every implementation.
+No value that is nested deeper than 128 levels enters a run of a 1.2.0
+plan, and no binding builds one. A value that is no object and no list has
+one level. An object or a list has one level more than its deepest member,
+and two if it is empty. So `1` has one level, `[]` and `[1]` have two, and
+127 objects or lists inside each other are the most that such a value can
+have. Count without recursion, so that a value of any depth gets the same
+answer from every implementation.
 
-A deeper value fits no schema, whatever the schema allows. Where it enters
-the run decides what follows.
+The limit is checked in two places: where a value enters the run, and where
+a binding has built one. A deeper value fits no schema, whatever the schema
+allows. The place decides what follows.
 
 | Where | What follows |
 | --- | --- |
@@ -291,13 +292,40 @@ An approval or a rejection carries no value. The limit is on nesting alone.
 How many bytes a value may have is a limit of the host, which treats a
 larger value in the same way where it enters.
 
+**Values that the engine assembles.** The engine puts values that passed
+this check into values of its own. Those are not checked where they arise.
+They can be deeper than 128 levels, and the run goes on.
+
+| Value | Levels at most |
+| --- | --- |
+| The result of a `requireAll` join | 129 |
+| The result of a `collect` join | 130. Each member has up to 129 |
+| The [progress](#progress-of-a-failed-loop-or-join) of a failed loop | 129 |
+| The progress of a failed join | 130. Each member has up to 129 |
+| The outcome of a step, `/steps/x/outcome` | One more than its `value`: up to 129 after one answer, 130 after a failed loop and 131 after a join |
+| `/entry` | As that outcome, so up to 131 |
+
+A binding can read any part of such a value. What a binding gives is a
+value that it has built, also when it only reads. So a binding that reads
+one of these values whole is refused by the fourth row above once the value
+has more than 128 levels. After two outputs of 128 levels,
+`/steps/x/output/0` can be read, `/steps/x/output` cannot, and a second map
+over that list ends with `INVALID_BINDING_RESULT` at its input. Only the
+result of a binding is checked. A `project` can go through such a list as
+its source and give something smaller.
+
+A JSON reader that follows 128 levels reads every value that enters a run.
+An implementation that keeps the assembled values as JSON needs one that
+follows 131.
+
 Plans of 1.0.0 and 1.1.0 keep every result they have. A value of more than
 128 levels is outside the portable range there, and a host may refuse it.
 The reference tools end with `VALUE_DEPTH` where they cannot follow one.
 
 `levels` in [checking.json](../conformance/checking.json) has a history at
-128 and at 129 levels for each of these ways in. The values are JSON text in
-`payloads`.
+128 and at 129 levels for each of these ways in. It also has runs that
+read a part and the whole of a value that the engine assembled from
+answers of 128 levels. The values are JSON text in `payloads`.
 
 ## Several failures in one join
 

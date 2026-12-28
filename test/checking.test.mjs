@@ -14,6 +14,7 @@ import { fixture, source as advanced } from '../tools/advanced-example.mjs'
 import { nested, vectors as checking } from '../tools/checking-example.mjs'
 import { levels } from '../tools/levels.mjs'
 import { usableSchemas } from '../tools/locked-schemas.mjs'
+import { settlement } from '../tools/reconcile.mjs'
 import { deps, document, documents, source } from '../tools/support-example.mjs'
 
 const reports = JSON.parse(readFileSync(new URL('../conformance/reports.json', import.meta.url)))
@@ -507,23 +508,70 @@ test('a run of a 1.2.0 plan uses no value of more than 128 levels, wherever it e
   const sources = new Map([[JSON.parse(exact.resource).$id, Buffer.from(exact.resource)]])
   const given = { catalog: exact.catalog, catalogIntegrity: catalogDigest(exact.catalog), lock: exact.lock, sources }
   const results = {}
-  for (const { name, document: doc, history, payloads, expected, error } of exact.levels) {
-    const bundle = compilePlan(JSON.stringify(doc), given)
+  // The deepest value among the payloads of a record.
+  const deepest = {}
+  for (const { name, document: doc, catalog: operations = exact.catalog, history, payloads, expected, error } of exact.levels) {
+    const bundle = compilePlan(JSON.stringify(doc), { ...given, catalog: operations, catalogIntegrity: catalogDigest(operations) })
     const { events, ...admission } = history
     const replay = () => advancedReplay(bundle, sources)(history, admission, new Map(Object.entries(payloads).map(([key, text]) => [key, Buffer.from(text)])))
     if (error) assert.throws(replay, { message: error }, name)
     else assert.deepEqual(replay(), expected, name)
     results[name] = error ?? (expected.value?.code ?? expected.status)
+    deepest[name] = Math.max(...Object.values(payloads).map(text => levels(JSON.parse(text))))
   }
   assert.deepEqual(results, {
     'input of 128 levels': 'returned', 'input of 129 levels': 'INVALID_PAYLOAD',
-    'subject of 128 levels': 'pending', 'subject of 129 levels': 'INVALID_BINDING_RESULT', 'result of 129 levels': 'INVALID_BINDING_RESULT',
-    'seed of 128 levels': 'returned', 'seed of 129 levels': 'INVALID_STATE', 'combined state of 129 levels': 'INVALID_STATE',
+    'subject of 128 levels': 'pending', 'subject of 129 levels': 'INVALID_BINDING_RESULT',
+    'result of 128 levels': 'returned', 'result of 129 levels': 'INVALID_BINDING_RESULT',
+    'seed of 128 levels': 'returned', 'seed of 129 levels': 'INVALID_STATE',
+    'combined state of 128 levels': 'returned', 'combined state of 129 levels': 'INVALID_STATE',
+    'status report of 128 levels': 'returned', 'status report of 129 levels, recorded as evidence': 'INVALID_EVIDENCE',
+    'two outputs of 128 levels, one of them read': 'returned', 'two outputs of 128 levels, the list of them read': 'INVALID_BINDING_RESULT',
+    'two outputs of 128 levels, a second map over the list of them': 'INVALID_BINDING_RESULT',
+    'two outputs of 128 levels, a part of each taken by a project over the list': 'returned',
+    'two collected outputs of 128 levels, the value of one member read': 'returned',
+    'two collected outputs of 128 levels, one member read': 'INVALID_BINDING_RESULT',
+    'output of 128 levels, the value of the outcome read': 'returned', 'output of 128 levels, the outcome read': 'INVALID_BINDING_RESULT',
+    'output of 128 levels, the entry record read': 'INVALID_BINDING_RESULT',
+    'failed loop with a state of 128 levels, the state in its progress read': 'returned',
+    'failed loop with a state of 128 levels, its progress read': 'INVALID_BINDING_RESULT',
     'output of 128 levels': 'returned', 'output of 129 levels, recorded as an answer that cannot be used': 'returned',
     'output of 129 levels, recorded as a success': 'INVALID_PAYLOAD',
     'declared error of 128 levels': 'returned', 'declared error of 129 levels, recorded as an answer that cannot be used': 'returned',
     'declared error of 129 levels, recorded as declared': 'INVALID_PAYLOAD',
     'reply of 128 levels': 'returned', 'reply of 129 levels': 'INVALID_PAYLOAD' })
+  // Each way in has a record at 128 levels and one at 129.
+  for (const way of ['input', 'subject', 'result', 'seed', 'combined state', 'status report', 'output', 'declared error', 'reply'])
+    for (const count of [128, 129]) assert.ok(Object.keys(results).some(name => name.startsWith(way + ' of ' + count + ' levels')), way + ' ' + count)
+  // A value that the engine assembles is not checked where it arises. The
+  // run goes on, a part of it is read, and a binding that reads it whole
+  // has built a value of more than 128 levels. The fault names that binding.
+  const level = name => exact.levels.find(vector => vector.name === name)
+  const assembled = Object.entries(results).filter(([name]) => / read$| over the list/.test(name))
+  assert.deepEqual(assembled.map(([, code]) => code).sort(), [...Array(6).fill('INVALID_BINDING_RESULT'), ...Array(5).fill('returned')])
+  for (const [name, code] of assembled) {
+    const { history, expected } = level(name)
+    assert.equal(deepest[name], 128, name)
+    assert.ok(history.events.filter(event => event.kind === 'succeeded' || event.kind === 'failed').length >= 1, name)
+    if (code === 'returned') assert.deepEqual([expected.status, expected.value], ['returned', 1], name)
+    else assert.deepEqual(expected.value, { fault: 'evaluation', step: 'use', code,
+      findings: [{ location: '/steps/use/input/from', code }] }, name)
+  }
+  // A status report is counted as a whole. One of 129 levels is no
+  // evidence, also when the output in it has 128.
+  const reported = level('status report of 128 levels'), beyond = level('status report of 129 levels, recorded as evidence')
+  const settledWith = ({ document: doc, catalog: operations, history, payloads }, kind) => {
+    const { plan } = compilePlan(JSON.stringify(doc), { ...given, catalog: operations, catalogIntegrity: catalogDigest(operations) })
+    const valid = ({ $ref }, value) => usableSchemas(plan, sources).validate($ref, value)
+    const node = plan.nodes.find(node => node.id === 'go')
+    const event = history.events.find(event => event.kind === kind)
+    const stored = JSON.parse(payloads[event.evidence])
+    return { levels: levels(stored), output: levels(stored.output), settle: () => settlement({ ...node, businessKey: stored.key }, stored, valid) }
+  }
+  const within = settledWith(reported, 'succeeded'), over = settledWith(beyond, 'succeeded')
+  assert.deepEqual([within.levels, within.output, over.levels, over.output], [128, 127, 129, 128])
+  assert.equal(within.settle().kind, 'succeeded')
+  assert.throws(over.settle, { message: 'INVALID_REPORT' })
   // What a host asks before it records an answer.
   const [{ document: doc }] = exact.levels
   const any = { $ref: 'https://schemas.example.org/checking/any/1' }
