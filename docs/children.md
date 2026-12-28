@@ -27,6 +27,14 @@ A child is a full run with its own history, waits, retries and children. Both
 histories need version 1.1.0. Replay rejects a `child` or `parent` that does
 not follow from the effect with `WRONG_CHILD`.
 
+A run under the ID of the child is the child only if its `parent` header
+names this call, with the same execution, revision, step, item path and
+effect. A run without the header, or with another one, was not started by
+this call, for example a run that was created under that ID beforehand. The
+parent does not wait for it. The call ends as `failed`, classified
+`permanent`, with the code `WRONG_CHILD`, and the step takes its `fault` edge
+or the run ends without one. The other run is left as it is.
+
 ## Outcome
 
 | The child ends with | The parent records | The parent step takes |
@@ -36,6 +44,7 @@ not follow from the effect with `WRONG_CHILD`.
 | `terminated` by a provider fault | `failed` with the same classification and code | `fault` |
 | `terminated` by an evaluation fault | `failed`, `permanent`, the same code | `fault` |
 | `cancelled` | `failed`, `permanent`, code `cancelled` | `fault` |
+| Another run has its ID | `failed`, `permanent`, code `WRONG_CHILD` | `fault` |
 
 Deliver the result only after the child has committed its terminal event, and
 repeat until the parent has recorded it. A second delivery changes nothing. A
@@ -91,7 +100,8 @@ child or choose a child at run time.
 
 [children.json](../conformance/children.json) has both histories for each
 outcome, a cancellation during the wait, and an uncertain start that is
-resolved both ways. `compositions` has one that fits the plans and some that
+resolved both ways. `foreign` has a parent that finds another run under the
+ID of its child, and the headers that do and do not make a run its child. `compositions` has one that fits the plans and some that
 do not. `open` holds a pair in the middle of the wait, from which
 both sides can be replayed. The functions are in
 [children.mjs](../tools/children.mjs), and a synthetic host in

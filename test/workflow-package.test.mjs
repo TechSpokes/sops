@@ -132,24 +132,34 @@ test('a binding for a check is rejected', () => {
   assert.throws(() => admit({ ...withRetry('payments'), schemaVersion: '1.0.0' }), /INVALID_BINDINGS/)
 })
 
-// Every workflow provides the review contract and asks the next one.
-function chain(length, last = 'desk') {
-  const text = JSON.stringify({ schemaVersion: '1.2.0', id: 'https://example.org/workflows/chain/1',
+// Every workflow provides the review contract and asks the next one. Each
+// has its own ID and so its own plan revision, unless `same` is set.
+function chain(length, last = 'desk', same = false) {
+  const link = i => JSON.stringify({ schemaVersion: '1.2.0', id: 'https://example.org/workflows/chain/' + (same ? 0 : i),
     provides: locked.catalog.find(op => op.operation === 'review'), start: 'go',
     requires: { next: { contract: 'https://contracts.example.org/orders/review/1', operation: 'review' } },
     steps: { go: { call: 'next', input: { from: '/input' }, success: 'done', error: 'failed' },
       done: { return: { from: '/steps/go/output' } }, failed: { fail: 'expired', payload: { from: '/entry/value' } } } })
   const names = Array.from({ length }, (_, i) => 'w' + i)
-  const { plan } = compilePlan(text, locked)
+  const { plan } = compilePlan(link(0), locked)
   const requires = { next: { contract: plan.provides.contract, operation: plan.provides.operation } }
   const application = { schemaVersion: '1.1.0', entry: 'w0', components: Object.fromEntries(names.map(name =>
     [name, { kind: 'workflow', provides: [plan.provides], requires }])),
   bindings: Object.fromEntries(names.map((name, i) => [name, { next: names[i + 1] ?? last }])) }
   if (last === 'desk') application.components.desk = { kind: 'remote', provides: [plan.provides], requires: {} }
-  return build(Object.fromEntries(names.map(name => [name, text])), application)
+  return build(Object.fromEntries(names.map((name, i) => [name, link(i)])), application)
 }
 test('cycles and chains of more than eight workflows are rejected', () => {
   assert.equal(prepare(chain(8)).workflows.size, 8)
   assert.throws(() => prepare(chain(9)), /WORKFLOW_DEPTH/)
   assert.throws(() => prepare(chain(2, 'w0')), /CYCLE w0/)
+})
+
+test('two workflows of a package cannot have the same plan revision', () => {
+  // A binding names the child by its revision, so it would name all three.
+  const pkg = chain(3, 'desk', true)
+  assert.equal(new Set(Object.values(pkg.manifest.workflows)).size, 1)
+  assert.throws(() => prepare(pkg), /^Error: AMBIGUOUS_WORKFLOW w0 w1 w2$/)
+  assert.equal(new Set(Object.values(chain(3).manifest.workflows)).size, 3)
+  assert.equal(prepare(chain(3)).workflows.size, 3)
 })

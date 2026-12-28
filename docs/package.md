@@ -60,6 +60,11 @@ Hash `["sops.package","1.1.0",entry,plans,entries]`. `plans` is the list of
 `[path,role,integrity,workflow]` with `null` where no workflow is named,
 sorted by path.
 
+Each workflow of a package has its own plan revision. A binding names a
+child by its revision, and so does the header of a run, so two names with one
+revision could not be told apart. Preparation rejects them with
+`AMBIGUOUS_WORKFLOW` and the names.
+
 Preparation runs the [composition checker](ports.md) with the locked catalog.
 It then compares the composition with the compiled plans. What a component
 provides, what it requires and the workflow each slot is bound to must match,

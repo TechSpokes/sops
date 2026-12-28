@@ -109,6 +109,13 @@ export function preparePackage({ manifest, files }, trustedRevision, engine) {
   const single = manifest.schemaVersion === '1.0.0'
   const deployment = deploymentRevision(manifest, files, single ? manifest.planRevision : manifest.workflows)
   if (deployment !== trustedRevision) throw Error('UNTRUSTED_DEPLOYMENT')
+  // A binding names a child by its plan revision, and so does the header of
+  // a run. Two names with one revision could not be told apart.
+  if (!single) {
+    const names = Object.keys(manifest.workflows).sort()
+    const shared = names.filter(name => names.some(other => other !== name && manifest.workflows[other] === manifest.workflows[name]))
+    if (shared.length) throw Error('AMBIGUOUS_WORKFLOW ' + shared.join(' '))
+  }
   const roles = new Map()
   const payloads = new Map()
   const assets = new Map()

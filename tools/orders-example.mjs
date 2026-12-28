@@ -6,6 +6,7 @@ import { fixture } from './advanced-example.mjs'
 import { payloadValidator } from './advanced.mjs'
 import { contract, evaluateCheck, published } from './checks.mjs'
 import { hostTree } from './children-example.mjs'
+import { startedBy } from './children.mjs'
 import { compose } from './compose.mjs'
 import { checkComposition } from './package.mjs'
 import { catalogDigest, compilePlan, digest } from './plan.mjs'
@@ -422,7 +423,84 @@ export function childVectors() {
   notify(waiting.start(waiting.parent.claim()))
   const [review] = waiting.runs.values()
   review.claim()
-  return { plans: { parent, child }, compositions: compositions(locked, { orders: parent, review: child }), runs, open: { waiting: { parent: open(waiting.parent), children: [open(review)] } } }
+  // A run that nothing called has the ID of the child. The call does not
+  // wait for it, also when a person has been asked there already.
+  const taken = tree()
+  const call = taken.parent.claim()
+  const other = taken.occupy(call, large)
+  notify(other)
+  taken.report(call)
+  // The header that a run under that ID must have, and others it may be found with.
+  const { execution, revision, step, itemPath, effect } = call
+  const header = { execution, revision, step, itemPath, effect }
+  const headers = Object.entries({ 'this call': header, 'no header': undefined, 'another execution': { ...header, execution: 'order-A2' },
+    'another revision': { ...header, revision: child.revision }, 'another step': { ...header, step: 'charge' },
+    'another item': { ...header, itemPath: [0] }, 'another effect': { ...header, effect: digest('other') } })
+    .map(([name, parent]) => ({ name, ...(parent && { parent }), started: startedBy(call, parent) }))
+  return { plans: { parent, child }, compositions: compositions(locked, { orders: parent, review: child }), runs,
+    open: { waiting: { parent: open(waiting.parent), children: [open(review)] } },
+    foreign: { delivery: call, headers, runs: { 'run-without-parent': { parent: finished(taken.parent), other: open(other) } } },
+    cancelledWaits: cancelledWaits(locked, child) }
+}
+
+// A run that is cancelled while it waits for a signal or a decision. The
+// host closes the open request with a fence and the run ends then. An answer
+// that is recorded before the fence still settles its step. See docs/history.md.
+function cancelledWaits(locked, review) {
+  const hold = compilePlan(JSON.stringify(document({
+    hold: { wait: { source: 'https://example.org/events', type: 'order.released', correlation: from('/input/order'),
+      reply: { $ref: 'https://schemas.example.org/orders/confirmation/1' }, timeoutMs: 172800000 }, received: 'end', timeout: 'late' },
+    end: { return: from('/steps/hold/output') }, late: { return: literal({ receipt: 'none' }) }
+  })), locked)
+  // Start a run and claim its wait. `answer` is what arrives for it.
+  const kinds = {
+    wait: () => {
+      const f = fixture(large, hold, digest('orders deployment'), { sources: locked.sources, record: true })
+      const delivery = f.claim()
+      return { f, delivery, answer: { kind: 'reply', source: 'https://example.org/events', type: 'order.released', correlation: large.order,
+        value: receipt, id: 'event-1', request: delivery.effect, elapsedMs: 5 } }
+    },
+    approval: () => {
+      const f = fixture(large, review, digest('orders deployment'), { sources: locked.sources, record: true })
+      notify(f)
+      const delivery = f.claim()
+      return { f, delivery, answer: { kind: 'approved', actor: 'alice', permission: 'approveOrder', id: 'decision-1', request: delivery.effect,
+        elapsedMs: 5, subject: digest(large) } }
+    }
+  }
+  const request = { kind: 'cancelRequested' }
+  const fence = ({ f, delivery }) => ({ kind: 'fencedNotStarted', delivery, evidence: f.store({ request: delivery.effect, closed: 'cancelRequested' }) })
+  const orders = {
+    'closed by the cancellation': run => [request, fence(run), { kind: 'cancelled' }],
+    'answer after the request and before the fence': run => [request, 'answer', { kind: 'cancelled' }],
+    'answer before the request': run => ['answer', request, { kind: 'cancelled' }]
+  }
+  const refused = {
+    'closed while the request is open': [() => [request], () => ({ kind: 'cancelled' }), 'UNRESOLVED'],
+    'answer after the fence': [run => [request, fence(run)], () => 'answer', 'INVALID_TRANSITION']
+  }
+  const apply = (run, event) => event === 'answer' ? run.f.settle(run.delivery, run.answer) : run.f.append(event)
+  return { plan: hold, ...Object.fromEntries(Object.entries(kinds).map(([kind, start]) => [kind, {
+    runs: Object.fromEntries(Object.entries(orders).map(([name, events]) => {
+      const run = start()
+      for (const event of events(run)) apply(run, event)
+      return [name, finished(run.f)]
+    })),
+    refused: Object.entries(refused).map(([name, [before, last, error]]) => {
+      const run = start()
+      for (const event of before(run)) apply(run, event)
+      const event = last(run)
+      try {
+        apply(run, event)
+      } catch ({ message }) {
+        if (message !== error) throw Error(name + ': ' + message)
+        const payloads = Object.fromEntries([...run.f.payloads].map(([key, bytes]) => [key, bytes.toString()]))
+        // The event that is refused. For an answer it is the signal.
+        return { name, history: run.f.history, payloads, status: run.f.read().status, event: event === 'answer' ? { kind: 'succeeded', delivery: run.delivery, value: run.answer } : event, error }
+      }
+      throw Error(name + ' was accepted')
+    })
+  }])) }
 }
 
 // One change to the committed composition for each code.

@@ -1,11 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { fixture } from '../tools/advanced-example.mjs'
 import { advancedReplay, payloadValidator } from '../tools/advanced.mjs'
 import { contract, evaluateCheck, published } from '../tools/checks.mjs'
 import { hostTree } from '../tools/children-example.mjs'
-import { childAdmission, childOutcome, childRuns } from '../tools/children.mjs'
+import { childAdmission, childOutcome, childRuns, startedBy } from '../tools/children.mjs'
 import { childExecution, replayHistory } from '../tools/history.mjs'
 import { checkVectors, childVectors, deps, document, documents, order, withOperation as changed, writeVectors } from '../tools/orders-example.mjs'
 import { catalogDigest, compile, compilePlan, digest } from '../tools/plan.mjs'
@@ -250,6 +251,73 @@ test('a forged link is rejected', () => {
   assert.throws(() => replayHistory(history, admissionOf({ history })), /WRONG_CHILD/)
   assert.throws(() => childAdmission({ effect: 'a', child: 'b' }, {}), /WRONG_CHILD/)
   assert.throws(() => childOutcome({ status: 'pending' }), /CHILD_OPEN/)
+})
+
+test('a run that the call did not start is not its child', () => {
+  const { delivery, headers, runs } = children.foreign
+  // Only the header that names this call makes a run under the ID its child.
+  assert.deepEqual(Object.fromEntries(headers.map(({ name, parent, started }) => {
+    assert.equal(startedBy(delivery, parent), started, name)
+    return [name, started]
+  })), { 'this call': true, 'no header': false, 'another execution': false, 'another revision': false, 'another step': false,
+    'another item': false, 'another effect': false })
+  const { parent, other } = runs['run-without-parent']
+  assert.equal(other.history.execution, delivery.child)
+  assert.equal(other.history.parent, undefined)
+  // The parent does not wait. The call fails and the step takes its fault edge.
+  const failed = parent.history.events.find(event => event.kind === 'failed')
+  assert.deepEqual([failed.classification, failed.code, failed.delivery.child], ['permanent', 'WRONG_CHILD', delivery.child])
+  assert.deepEqual(JSON.parse(parent.payloads[failed.payload]), { execution: delivery.child, parent: null })
+  assert.deepEqual(replay(children.plans.parent, parent), parent.expected)
+  assert.deepEqual([parent.expected.status, parent.expected.value],
+    ['terminated', { code: 'unavailable', value: { step: 'review', code: 'WRONG_CHILD' } }])
+  // The other run goes on as before.
+  assert.deepEqual(replay(children.plans.child, other).outstanding.map(request => request.step), [])
+  assert.deepEqual(replay(children.plans.child, other).ready.map(request => request.step), ['ask'])
+  // Without the rule the host would pass on whatever that run ends with.
+  const tree = hostTree(children.plans.parent, { order: 'A1', amount: 300 }, { workflows: { review: children.plans.child }, sources: locked.sources })
+  const call = tree.parent.claim()
+  const mine = tree.start(call)
+  assert.ok(startedBy(call, mine.admission.parent))
+  assert.throws(() => tree.report(call), /CHILD_OPEN/)
+})
+
+test('a cancelled run closes its open wait with a fence and ends then', () => {
+  const { plan, ...kinds } = children.cancelledWaits
+  const plans = { wait: plan, approval: children.plans.child }
+  const step = { wait: 'hold', approval: 'ask' }
+  const tail = (kind, events) => events.map(event => event.kind).slice(kind === 'wait' ? 0 : 3).join(' ')
+  for (const [kind, { runs, refused }] of Object.entries(kinds)) {
+    assert.equal(plans[kind].plan.schemaVersion, '1.2.0')
+    assert.deepEqual(Object.fromEntries(Object.entries(runs).map(([name, { trace, ...run }]) => {
+      const result = replay(plans[kind], run)
+      assert.deepEqual(result, run.expected, name)
+      // The cancellation overtakes the edge, so the step has no entry.
+      assert.ok(!trace.includes(step[kind] + ' ->'), name)
+      return [name, [tail(kind, run.history.events), result.status]]
+    })), {
+      'closed by the cancellation': ['claimed cancelRequested fencedNotStarted cancelled', 'cancelled'],
+      'answer after the request and before the fence': ['claimed cancelRequested succeeded cancelled', 'cancelled'],
+      'answer before the request': ['claimed succeeded cancelRequested cancelled', 'cancelled']
+    }, kind)
+    // The run is not closed while the request is open, and a fenced one takes no answer.
+    assert.deepEqual(refused.map(({ name, history, payloads, status, event, error }) => {
+      assert.equal(replay(plans[kind], { history, payloads }).status, status, name)
+      const { value, ...rest } = event
+      const text = JSON.stringify(value ?? null)
+      const payload = 'sha256-' + createHash('sha256').update(text).digest('hex')
+      const events = [...history.events, { ...rest, ...(value && { payload }), sequence: history.events.length + 1 }]
+      assert.throws(() => replay(plans[kind], { history: { ...history, events }, payloads: { ...payloads, [payload]: text } }),
+        { message: error }, name)
+      return [name, tail(kind, events), status, error]
+    }), [
+      ['closed while the request is open', 'claimed cancelRequested cancelled', 'cancelling', 'UNRESOLVED'],
+      ['answer after the fence', 'claimed cancelRequested fencedNotStarted succeeded', 'cancelling', 'INVALID_TRANSITION']
+    ], kind)
+  }
+  // The published run of 1.1 has an answer after the request and no fence. It stays valid.
+  const { history } = load('conformance/advanced.json').cancelled
+  assert.deepEqual(history.events.map(event => event.kind), ['claimed', 'cancelRequested', 'succeeded', 'cancelled'])
 })
 
 test('a child fault keeps its class and an evaluation fault is permanent', () => {

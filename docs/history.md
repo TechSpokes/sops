@@ -59,6 +59,27 @@ transition in the committed journal is invalid. No event follows a terminal
 commit. Independent disjoint effects may finish in either order. Assemble by
 source index, never arrival order.
 
+## Cancel a run that waits
+
+A run with an open wait or approval ends when it is cancelled, not at the
+deadline of that request.
+
+1. After `cancelRequested` the host closes each open wait and approval with
+   `fencedNotStarted` on its delivery. The evidence is the host's record that
+   it closed the request. A closed attempt takes no signal or decision, and
+   the request is not claimed again.
+2. The host then closes the run with `cancelled`. A run is never closed
+   while a wait or approval is still claimed.
+3. A signal or decision that is recorded before the fence still settles its
+   step, also when it arrives after the request. The cancellation then
+   overtakes the edge of that step, [as in a trace](trace.md#entries). The
+   step has no entry and the workflow does not go on.
+
+A claimed call is different. It is reconciled before the run is closed, see
+[recovery](recovery.md). The `cancelledWaits` vectors in
+[children.json](../conformance/children.json) hold each order of events for
+a wait and for an approval of a 1.2.0 plan, and the two that are refused.
+
 ## Replay and trust
 
 [Replay](../tools/history.mjs) folds the complete prefix through the S3

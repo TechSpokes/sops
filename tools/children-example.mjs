@@ -1,7 +1,7 @@
 // A synthetic host that runs a parent and its children in one process.
 // Every run is an ordinary fixture with its own history.
 import { fixture } from './advanced-example.mjs'
-import { childAdmission, childOutcome } from './children.mjs'
+import { childAdmission, childOutcome, startedBy, wrongChild } from './children.mjs'
 import { digest } from './plan.mjs'
 
 export const deployment = digest('orders deployment')
@@ -27,9 +27,19 @@ export function hostTree(bundle, input, { workflows, sources, execution = 'order
     }
     return runs.get(delivery.child)
   }
-  // Pass the result on. Returns false when the parent has it already.
+  // A run that exists under the ID of the child before the call is
+  // delivered, and that nothing called.
+  function occupy(delivery, input) {
+    runs.set(delivery.child, fixture(input, workflows[slotOf(delivery.step)], deployment, { sources, execution: delivery.child }))
+    return runs.get(delivery.child)
+  }
+  // Pass the result on. Returns false when the parent has it already. A run
+  // that this call did not start ends the call at once.
   function report(delivery) {
-    const { value, failure } = childOutcome(start(delivery).read())
+    const run = start(delivery)
+    const header = run.admission.parent
+    if (!startedBy(delivery, header)) return parent.settle(delivery, { execution: delivery.child, parent: header ?? null }, wrongChild)
+    const { value, failure } = childOutcome(run.read())
     return parent.settle(delivery, value, failure)
   }
   // An uncertain start is settled by looking for the child. The same commit
@@ -46,5 +56,5 @@ export function hostTree(bundle, input, { workflows, sources, execution = 'order
     parent.append({ kind: 'cancelRequested' })
     for (const run of runs.values()) if (run.read().status === 'pending') run.append({ kind: 'cancelRequested' })
   }
-  return { parent, runs, start, report, lookup, cancel }
+  return { parent, runs, start, occupy, report, lookup, cancel }
 }

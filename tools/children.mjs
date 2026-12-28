@@ -1,4 +1,5 @@
 // How a call to a workflow starts it and takes its result. See docs/children.md.
+import { isDeepStrictEqual } from 'node:util'
 import { childExecution } from './history.mjs'
 
 // Admit the run that a committed claim asks for. The host pins the plan
@@ -7,6 +8,16 @@ export function childAdmission({ execution, revision, step, itemPath, effect, ch
   if (child !== childExecution(effect)) throw Error('WRONG_CHILD')
   return { execution: child, revision: plan, deployment, input, parent: { execution, revision, step, itemPath, effect } }
 }
+
+// Whether the run found under the ID of a child is the one this call
+// started. `header` is the `parent` of that run. A run that nothing called
+// has none.
+export const startedBy = ({ execution, revision, step, itemPath, effect }, header) =>
+  isDeepStrictEqual(header, { execution, revision, step, itemPath, effect })
+
+// What the parent records when another run has the ID of its child. It does
+// not wait for that run.
+export const wrongChild = { classification: 'permanent', code: 'WRONG_CHILD' }
 
 // The outcome a finished child gives to the step that called it.
 export function childOutcome({ status, value }) {
