@@ -38,6 +38,19 @@ const lattice = Object.fromEntries(Array.from({ length: 25 }, (_, i) => [
 // Objects that hold the next one, `length` names deep, and then `last`.
 const chain = (name, length, last) => Object.fromEntries(Array.from({ length }, (_, i) =>
   [name + i, closed({ next: i < length - 1 ? local(name + (i + 1)) : last })]))
+// A circle of `count` objects that hold each other. `more` gives fields
+// beside the next object, and `link` the schema that names the next object.
+const hoop = (name, count, { more = () => ({}), link = (next, i) => next, back = local(name + 0) } = {}) =>
+  Object.fromEntries(Array.from({ length: count }, (_, i) =>
+    [name + i, closed({ next: link(i < count - 1 ? local(name + (i + 1)) : back, i), ...more(i) }, [])]))
+// Every keyword that holds a schema, a list of schemas or a map of schemas,
+// except `$defs`, by what a step through it does: it stays at the value or
+// it enters something. `held` puts a schema under a keyword.
+const staying = ['allOf', 'anyOf', 'oneOf', 'not', 'if', 'then', 'else', 'dependentSchemas']
+const entering = ['prefixItems', 'items', 'contains', 'additionalProperties', 'propertyNames', 'unevaluatedItems',
+  'unevaluatedProperties', 'contentSchema', 'properties', 'patternProperties']
+const held = (keyword, schema) => ({ [keyword]: ['allOf', 'anyOf', 'oneOf', 'prefixItems'].includes(keyword) ? [schema] :
+  ['dependentSchemas', 'properties'].includes(keyword) ? { a: schema } : keyword === 'patternProperties' ? { '^a': schema } : schema })
 const shapes = {
   ...row('share', next => closed({ a: next, b: next }), integer),
   ...row('split', next => closed({ a: next, b: next }), { type: 'number' }),
@@ -77,6 +90,16 @@ const shapes = {
   // 64 steps on the way down from the payload that names the first, then
   // 65. A reference is a step, and so is a property.
   ...chain('deep', 32, integer), ...chain('steep', 32, closed({ last: integer })),
+  // 64 steps, and then schemas that are `true` or `false`.
+  ...chain('flat', 32, { properties: { q: true }, additionalProperties: false, items: true, not: false }),
+  // One step through each keyword and then 62 or 63 more. With the two
+  // steps that lead here from a payload these are 64 and 65.
+  ...Object.fromEntries([...staying, ...entering].flatMap(keyword =>
+    [['near-' + keyword, held(keyword, local('deep1'))], ['far-' + keyword, held(keyword, local('steep1'))]])),
+  // A schema under each keyword that names the schema it stands in.
+  ...Object.fromEntries([...staying, ...entering].map(keyword => ['self-' + keyword, held(keyword, local('self-' + keyword))])),
+  // A definition is held and never entered.
+  aside: { type: 'integer', $defs: { far: local('steep0'), odd: { minimun: 1 } } },
   // 65 steps in a row at one value from a reference to the first, and 64
   // from a reference to `almost`.
   ...Object.fromEntries(Array.from({ length: 33 }, (_, i) => ['wide' + i, i < 32 ? { anyOf: [local('wide' + (i + 1))] } : { const: 'a' }])),
@@ -84,13 +107,26 @@ const shapes = {
   // 32 objects that hold each other in a circle of 64 schemas, and 33.
   ...Object.fromEntries(Array.from({ length: 32 }, (_, i) => ['wheel' + i, closed({ next: local('wheel' + (i + 1) % 32) }, [])])),
   ...Object.fromEntries(Array.from({ length: 33 }, (_, i) => ['round' + i, closed({ next: local('round' + (i + 1) % 33) }, [])])),
+  // A circle of 65 schemas: 32 objects, and one of them names the next
+  // through one more schema.
+  ...hoop('never', 32, { link: (next, i) => i === 9 ? { not: next } : next }),
+  ...hoop('given', 32, { link: (next, i) => i === 9 ? { dependentSchemas: { a: next } } : next }),
+  // Circles that the payload itself is part of, of 65 and of 66 schemas.
+  ...hoop('inside', 32, { back: { $ref: 'https://schemas.example.org/checking/inside0/1' } }),
+  ...hoop('within', 32, { back: { $ref: 'https://schemas.example.org/checking/within0/1' },
+    link: (next, i) => i === 9 ? { anyOf: [next] } : next }),
+  // A circle of 62 schemas with a way out of 2 steps, and of 3.
+  ...hoop('exit', 31, { more: i => i === 17 ? { out: closed({ a: integer }) } : {} }),
+  ...hoop('leave', 31, { more: i => i === 17 ? { out: closed({ a: closed({ b: integer }) }) } : {} }),
   always: { allOf: [local('always')] }
 }
 
 // Schemas of this lock that a workflow can name as a payload.
 const payload = name => ({ $ref: 'https://schemas.example.org/checking/' + name + '/1' })
 const payloads = Object.fromEntries(['item', 'text', 'limit', 'short', 'tree', 'deep0', 'wheel0', 'typo', 'echo', 'there', 'always',
-  'steep0', 'wide0', 'almost', 'any', 'round0'].map(name => [name + 'Payload', { $id: payload(name).$ref, $ref: id + '#/$defs/' + name }]))
+  'steep0', 'wide0', 'almost', 'any', 'round0', 'flat0', 'aside', 'never0', 'given0', 'inside0', 'within0', 'exit0', 'leave0',
+  ...[...staying, ...entering].flatMap(keyword => ['near-' + keyword, 'far-' + keyword, 'self-' + keyword])
+].map(name => [name + 'Payload', { $id: payload(name).$ref, $ref: id + '#/$defs/' + name }]))
 export const resource = JSON.stringify({ $schema: dialect, $id: id, $defs: {
   ...payloads, text, labels, again: { $ref: '#/$defs/labels' }, item: { $anchor: 'item', ...integer },
   order: { $id: 'https://schemas.example.org/checking/order/1', ...closed({ id: { $ref: id + '#/$defs/text' } }) },
@@ -360,7 +396,25 @@ const used = {
   'schema that holds all of itself': [payload('always'), payload('always')],
   '65 steps on the way down': [payload('steep0'), payload('steep0')],
   '65 steps in a row at one value': [payload('wide0'), payload('text')],
-  'circle of 66 schemas': [payload('round0'), payload('round0')]
+  'circle of 66 schemas': [payload('round0'), payload('round0')],
+  // What a step is. A boolean schema is none, and neither is a definition.
+  '64 steps, then schemas that are true or false': [payload('flat0'), payload('flat0')],
+  'definition that no reference names, 65 steps deep and with a word that is no keyword': [payload('aside'), payload('aside'), [1]],
+  ...Object.fromEntries([...staying, ...entering].flatMap(keyword => [
+    ['64 steps, one of them through ' + keyword, [payload('near-' + keyword), payload('near-' + keyword)]],
+    ['65 steps, one of them through ' + keyword, [payload('far-' + keyword), payload('far-' + keyword)]]])),
+  ...Object.fromEntries(staying.map(keyword =>
+    ['schema that returns to itself through ' + keyword, [payload('self-' + keyword), payload('self-' + keyword)]])),
+  ...Object.fromEntries(entering.map(keyword =>
+    ['schema that contains itself through ' + keyword, [payload('self-' + keyword), payload('self-' + keyword)]])),
+  // What a circle costs: a step for each of its schemas but one, then the
+  // longest way out of it.
+  'circle of 65 schemas, one step through not': [payload('never0'), payload('never0')],
+  'circle of 65 schemas, one step through dependentSchemas': [payload('given0'), payload('given0')],
+  'payload in a circle of 65 schemas': [payload('inside0'), payload('inside0'), [{ next: { next: {} } }]],
+  'payload in a circle of 66 schemas': [payload('within0'), payload('within0')],
+  'circle of 62 schemas with a way out of 2 steps': [payload('exit0'), payload('exit0')],
+  'circle of 62 schemas with a way out of 3 steps': [payload('leave0'), payload('leave0')]
 }
 
 // Operations over this lock, for runs that end before anything is sent.

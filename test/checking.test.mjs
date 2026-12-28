@@ -260,14 +260,31 @@ test('the work is bounded by the schemas and not by the ways through them', () =
 test('a schema that cannot be used is refused before the comparison, each time alike', () => {
   const schemas = Object.fromEntries(exact.schemas.map(vector => [vector.name, vector]))
   const refused = Object.values(schemas).filter(vector => vector.error).map(({ name, error, names }) => [name, error, names.length])
+  // Every keyword that holds a schema is one step, except `$defs`. Eight of
+  // them stay at the value, and ten enter something.
+  const staying = ['allOf', 'anyOf', 'oneOf', 'not', 'if', 'then', 'else', 'dependentSchemas']
+  const entering = ['prefixItems', 'items', 'contains', 'additionalProperties', 'propertyNames', 'unevaluatedItems',
+    'unevaluatedProperties', 'contentSchema', 'properties', 'patternProperties']
   assert.deepEqual(refused, [['words that are no keywords', 'UNKNOWN_KEYWORD', 2], ['word that is no keyword, in the source alone', 'UNKNOWN_KEYWORD', 2],
     ['alternative that returns to itself', 'SCHEMA_CYCLE', 2], ['references that return to each other', 'SCHEMA_CYCLE', 2],
     ['schema that holds all of itself', 'SCHEMA_CYCLE', 2], ['65 steps on the way down', 'SCHEMA_DEPTH', 1],
-    ['65 steps in a row at one value', 'SCHEMA_DEPTH', 1], ['circle of 66 schemas', 'SCHEMA_DEPTH', 1]])
+    ['65 steps in a row at one value', 'SCHEMA_DEPTH', 1], ['circle of 66 schemas', 'SCHEMA_DEPTH', 1],
+    ...[...staying, ...entering].map(keyword => ['65 steps, one of them through ' + keyword, 'SCHEMA_DEPTH', 1]),
+    ...staying.map(keyword => ['schema that returns to itself through ' + keyword, 'SCHEMA_CYCLE', 2]),
+    ['circle of 65 schemas, one step through not', 'SCHEMA_DEPTH', 1], ['circle of 65 schemas, one step through dependentSchemas', 'SCHEMA_DEPTH', 1],
+    ['payload in a circle of 66 schemas', 'SCHEMA_DEPTH', 1], ['circle of 62 schemas with a way out of 3 steps', 'SCHEMA_DEPTH', 1]])
   assert.deepEqual(schemas['words that are no keywords'].names, ['https://schemas.example.org/checking/1#/$defs/typo/properties/n/minimun',
     'https://schemas.example.org/checking/1#/$defs/typo/titel'])
+  // A schema that is true or false is no step, a definition is not entered,
+  // and a circle costs a step for each of its schemas but one.
   for (const name of ['64 steps on the way down', '64 steps in a row at one value', 'circle of 64 schemas',
-    'type that contains itself in a field']) assert.deepEqual(schemas[name].findings, [], name)
+    'type that contains itself in a field', '64 steps, then schemas that are true or false',
+    'definition that no reference names, 65 steps deep and with a word that is no keyword',
+    ...[...staying, ...entering].map(keyword => '64 steps, one of them through ' + keyword),
+    ...entering.map(keyword => 'schema that contains itself through ' + keyword),
+    'payload in a circle of 65 schemas', 'circle of 62 schemas with a way out of 2 steps'])
+    assert.deepEqual(schemas[name].findings, [], name)
+  assert.equal(exact.schemas.length, 16 + 2 + 36 + 18 + 6)
 
   // 2,500 objects inside each other, with a last field of another type.
   const chain = (name, last) => Object.fromEntries(Array.from({ length: 2500 }, (_, i) =>

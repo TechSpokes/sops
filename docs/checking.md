@@ -85,11 +85,9 @@ would accept different documents. Whatever the rules do not call
 plan: the input, output and errors of the workflow, of every operation it
 calls and of each status operation, and the schemas of a `wait` reply, an
 aggregate state and a map item. It also uses every schema these lead to by
-a step. A step leads from a schema to one that it names with `$ref` or
-holds under a keyword. A definition under `$defs` is used only if a
-reference names it. The compiler refuses the workflow before it compares a
-binding, and a run before its first step, by the first row that applies.
-Each error names everything of its kind.
+steps. The compiler refuses the workflow before it compares a binding, and
+a run before its first step, by the first row that applies. Each error
+names everything of its kind.
 
 | Code | What is refused | Names |
 | --- | --- | --- |
@@ -100,13 +98,48 @@ Each error names everything of its kind.
 | `INVALID_SCHEMA` | A payload that cannot be prepared, such as a `pattern` that is no expression | The payload |
 
 A place is the `$id` of the nearest resource and a JSON Pointer from there.
-A schema returns to itself if steps through `$ref`, `allOf`, `anyOf`,
-`oneOf`, `not`, `if`, `then`, `else` and `dependentSchemas` alone lead back
+
+A step leads from a schema to the schema that it names with `$ref`, and to
+each schema that it holds under one of these keywords. Every schema in a
+list or a map is a step of its own.
+
+| A step that | Through |
+| --- | --- |
+| stays at the value | `$ref`, `allOf`, `anyOf`, `oneOf`, `not`, `if`, `then`, `else`, `dependentSchemas` |
+| enters a property, an item, a name or a content | `properties`, `patternProperties`, `additionalProperties`, `unevaluatedProperties`, `propertyNames`, `prefixItems`, `items`, `contains`, `unevaluatedItems`, `contentSchema` |
+
+These are all the keywords of the draft whose value is a schema, a list of
+schemas or a map of schemas, except `$defs`. A definition is held and never
+entered, so it is used only if a reference names it. A keyword counts
+wherever it stands, `then` also without `if`. A schema that is `true` or
+`false` is not counted: no step leads to it.
+
+A schema returns to itself if steps that stay at the value alone lead back
 to it, as in `a: { anyOf: [{ type: string }, { $ref: a }] }`. No value can
-be checked against such a schema to its end. A type that contains itself in
-a property or an item is legal. For the depth, schemas that lead back to
-each other count together: a way down that enters them takes a step for
-each one.
+be checked against such a schema to its end. A type that contains itself
+through a step of the other kind is legal.
+
+The depth of a schema is the number of steps on the longest way down from
+it. Two schemas are in one circle if steps of any kind lead from each to
+the other. A walk can pass every schema of a circle before it meets one
+again, so a circle of n schemas counts as n - 1 steps, wherever it is
+entered. To that comes the longest way out of it.
+
+- A schema in no circle has the greatest of 1 plus the depth of T, over
+  every step from it to a schema T. Without a step its depth is 0.
+- Every schema of a circle of n schemas has n - 1, plus the greatest of 1
+  plus the depth of T, over every step from any schema of the circle to a
+  schema T outside it.
+
+A payload is refused if its depth is more than 64. So a payload that names
+a circle of 64 schemas with a reference has 64 steps, and one more schema
+in the circle or one step out of it is too many. A tree,
+`tree: { properties: { left: { $ref: tree } } }`, is a circle of two
+schemas.
+
+The lock reader comes before these rules in every version. It has a limit
+of its own under the same code, which names a resource and follows no
+reference: see [resources](resources.md#diagnostics-and-limits).
 
 All of this is a property of the lock and the plan, measured without
 comparing anything. So the same document gets the same answer every time,
@@ -281,7 +314,9 @@ a row at one value, or that returns to itself there, is not a known set.
 rejected document for each code with every finding. Each case in `bindings`
 has the same result on a checker of its own and after any other case.
 `schemas` has a workflow for each schema that is refused, and for schemas
-that compile and run. `faults` has runs that end with an
+that compile and run. It has every keyword of a step at 64 and at 65 steps
+and in a schema that names itself, and circles at the limit, with and
+without a way out. `faults` has runs that end with an
 [evaluation fault](outcomes.md#evaluation-faults), over the operations in
 `catalog`. `levels` has histories with values at and beyond the
 [depth of a value](outcomes.md#depth-of-a-value). The codes for contracts
