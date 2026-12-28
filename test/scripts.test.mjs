@@ -280,8 +280,8 @@ test('a script file is plain data', () => {
   assert.deepEqual(stored.texts.map(({ name, error }) => [name, error]), [
     ['anchor and alias', 'UNSUPPORTED_YAML 8:21'], ['anchor that nothing uses', 'UNSUPPORTED_YAML 8:21'], ['tag', 'UNSUPPORTED_YAML 6:39'],
     ['YAML 1.1', 'UNSUPPORTED_YAML 1:1'], ['key that is a number', 'INVALID_KEY 6:38'], ['key with an anchor', 'INVALID_KEY 8:13'],
-    ['number that is no number', 'INVALID_NUMBER 6:33'], ['number that is not finite', 'INVALID_NUMBER 6:33'],
-    ['whole number that a double does not hold', 'INVALID_NUMBER 6:33'], ['key written twice', 'INVALID_SCRIPT']])
+    ['number that is no number', 'INVALID_NUMBER 6:33'], ['number that no double holds', 'INVALID_NUMBER 6:33'],
+    ['key written twice', 'INVALID_SCRIPT']])
   for (const { name, text, error } of stored.texts)
     assert.throws(() => parseScript(text), ({ message }) => error === 'INVALID_SCRIPT' ? message.startsWith(error + ' ') : message === error, name)
   // A workflow with the same text is refused with the same code.

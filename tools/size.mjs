@@ -42,7 +42,7 @@ export const small = value => size(value, largestValue) <= largestValue
 
 // Whether no text of a value and no key holds half of a surrogate pair,
 // and every number is finite. Such a text has no form in UTF-8, and such
-// a number none in JSON.
+// a number none in JSON, so neither can be written.
 export function wellFormed(value) {
   const open = [value]
   while (open.length) {

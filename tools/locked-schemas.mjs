@@ -10,8 +10,8 @@ import { small, wellFormed } from './size.mjs'
 import { calls } from './step-shape.mjs'
 import { multiple } from './value.mjs'
 
-// Every keyword of JSON Schema 2020-12. Any other word in a schema is a
-// mistake, because a validator would pass over it in silence.
+// Every keyword of JSON Schema 2020-12. A validator passes over any other
+// word in silence, so the check lists it. See `unknownWords`.
 export const keywords = new Set(['$schema', '$vocabulary', '$id', '$ref', '$anchor', '$dynamicRef', '$dynamicAnchor',
   '$defs', '$comment', 'prefixItems', 'items', 'contains', 'additionalProperties', 'properties', 'patternProperties',
   'dependentSchemas', 'propertyNames', 'if', 'then', 'else', 'allOf', 'anyOf', 'oneOf', 'not', 'unevaluatedItems',
@@ -180,15 +180,12 @@ export function lockedDocuments(lock, sources) {
 // The schemas of a 1.2.0 plan, ready to check values with `validate`. A
 // value of more than 16,777,216 bytes or 128 levels fits no schema. Refuses
 // a lock with a resource that is no schema of the draft, and a plan that
-// uses a schema with a word that is no keyword, one that never ends, one
-// that is too deep or one that cannot be prepared. Each error names all of
-// its kind.
+// uses a schema that never ends, one that is too deep or one that cannot
+// be prepared. Each error names all of its kind.
 export function usableSchemas(plan, sources) {
   const { schemas, checks, graph, usable } = prepare(plan.lock, resolve(plan.lock, sources))
   const refs = payloads(plan).filter(ref => !usable.has(ref))
   const found = refs.map(ref => graph.survey(ref))
-  const words = unique(found.flatMap(survey => survey.words))
-  if (words.length) refuse('UNKNOWN_KEYWORD', words)
   const loops = unique(found.flatMap(survey => survey.loops))
   if (loops.length) refuse('SCHEMA_CYCLE', loops)
   const deep = refs.filter((ref, i) => found[i].depth > deepest)
@@ -210,4 +207,12 @@ export function usableSchemas(plan, sources) {
   if (invalid.length) refuse('INVALID_SCHEMA', invalid)
   for (const ref of refs) usable.add(ref)
   return checks
+}
+
+// The words in the schemas of a plan that are no keywords of the draft,
+// each at its place. JSON Schema ignores such a word, so it restricts
+// nothing and a typing mistake such as `minimun` stays unseen.
+export function unknownWords(plan, sources) {
+  const { graph } = prepare(plan.lock, resolve(plan.lock, sources))
+  return unique(payloads(plan).flatMap(ref => graph.survey(ref).words))
 }

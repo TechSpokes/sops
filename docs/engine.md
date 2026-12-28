@@ -116,35 +116,28 @@ internal error there.
 
 ## Numbers
 
-A number in a value is any finite JSON number, with or without a fraction.
-The schema alone decides the rest, such as `type: integer`, a range or
-`multipleOf`. So a price of 12.5 under `type: number` passes everywhere.
+A value is read as JSON is read everywhere. A number is the double nearest
+to its text, with or without a fraction and of any size that a double
+holds. Of a key that is written twice in one object the last one counts.
+The schema alone decides whether the value is right, with `type: integer`,
+a range or `multipleOf`. So a price of 12.5 under `type: number` passes
+everywhere.
 
-An engine holds a number as the double nearest to its text. For digests
-and sizes it writes that double as ECMAScript does: `12.5` stays `12.5`,
-`1.0` is `1`, `-0` is `0` and `1e21` is `1e+21`. Two texts for the same
+Numbers are doubles as in JSON, so a schema that needs every digit of a
+long identifier declares it as text. `9007199254740993` is read as
+`9007199254740992`.
+
+For digests and sizes an engine writes a number as ECMAScript does: `12.5`
+stays `12.5`, `1.0` is `1`, `-0` is `0` and `1e21` is `1e+21`. That is how
+an engine writes, and no limit on what arrives. Two texts for the same
 double are the same value.
 
-Nothing is rounded or dropped without a trace. Three things are therefore
-no part of a value of a 1.2.0 run, in a file or on the wire.
-
-| Refused | Examples | In a file |
-| --- | --- | --- |
-| A number that is not finite | `1e400`, `.inf` | `INVALID_NUMBER` |
-| A whole number that the double does not hold exactly | `9007199254740993`, `1e23` | `INVALID_NUMBER` |
-| A key twice in one object | `{"a": 1, "a": 2}` | `DUPLICATE_KEY`, in a script `INVALID_SCRIPT` |
-
-- A file is a workflow source or a [script](testing.md). On the wire, a
-  text with one of the three is treated as text that is not JSON. An answer
-  [cannot be used](#what-an-answer-proves), an input or a reply is refused,
-  a report is no evidence, and a replay refuses a history that holds one
-  with `INVALID_PAYLOAD`.
-- A number is whole if its text has no fraction left once the exponent is
-  applied, like `1e21` and `1.5e1`. It passes if the double is exactly that
-  number, so `9007199254740992` and `1e21` pass. Carry any other large
-  number as text.
-- A fraction is the double nearest to its text.
-- Two keys are the same if they are equal once their escapes are read.
+Only a text that cannot be read as a value is refused: one that is not
+JSON, or one with a number that no double holds, such as `1e400`. This is
+no rule about data. An answer with such a text
+[cannot be used](#what-an-answer-proves), an input or a reply is refused,
+a report is no evidence, and a replay refuses a history that holds one
+with `INVALID_PAYLOAD`.
 
 **`multipleOf`.** A number is a multiple of `multipleOf` if the quotient of
 the two is a whole number, where each is the decimal number that
@@ -152,11 +145,14 @@ ECMAScript writes for it. So 0.07 and 19.99 are multiples of 0.01, and
 0.075 is not. Division in binary floating point answers otherwise and is
 not used. Plans of 1.0.0 and 1.1.0 keep the answer of their library.
 
-**Sources.** A number in a 1.2.0 workflow source is such a number, written
-as in JSON, so a constant can be `0.5`. Where the grammar wants a whole
-number, as for `maxConcurrency`, its schema says so. Sources of 1.0.0 and
-1.1.0 take canonical whole numbers only. The
-[standard checks](checks.md) compare any two numbers.
+**Sources.** A workflow source and a [script](testing.md) keep their own
+reading rules, such as `DUPLICATE_KEY` for a key that is written twice. A
+number in a 1.2.0 source is read in the same way as in a value, if it is
+written as in JSON. So a constant can be `0.5`, and `.inf` or `1e400` is
+an `INVALID_NUMBER`. Where the grammar wants a whole number, as for
+`maxConcurrency`, its schema says so. Sources of 1.0.0 and 1.1.0 take
+canonical whole numbers only. The [standard checks](checks.md) compare any
+two numbers.
 
 ## Depth of a value
 

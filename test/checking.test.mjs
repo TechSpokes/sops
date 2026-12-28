@@ -266,16 +266,13 @@ test('a schema that cannot be used is refused before the comparison, each time a
   const staying = ['allOf', 'anyOf', 'oneOf', 'not', 'if', 'then', 'else', 'dependentSchemas']
   const entering = ['prefixItems', 'items', 'contains', 'additionalProperties', 'propertyNames', 'unevaluatedItems',
     'unevaluatedProperties', 'contentSchema', 'properties', 'patternProperties']
-  assert.deepEqual(refused, [['words that are no keywords', 'UNKNOWN_KEYWORD', 2], ['word that is no keyword, in the source alone', 'UNKNOWN_KEYWORD', 2],
-    ['alternative that returns to itself', 'SCHEMA_CYCLE', 2], ['references that return to each other', 'SCHEMA_CYCLE', 2],
+  assert.deepEqual(refused, [['alternative that returns to itself', 'SCHEMA_CYCLE', 2], ['references that return to each other', 'SCHEMA_CYCLE', 2],
     ['schema that holds all of itself', 'SCHEMA_CYCLE', 2], ['65 steps on the way down', 'SCHEMA_DEPTH', 1],
     ['65 steps in a row at one value', 'SCHEMA_DEPTH', 1], ['circle of 66 schemas', 'SCHEMA_DEPTH', 1],
     ...[...staying, ...entering].map(keyword => ['65 steps, one of them through ' + keyword, 'SCHEMA_DEPTH', 1]),
     ...staying.map(keyword => ['schema that returns to itself through ' + keyword, 'SCHEMA_CYCLE', 2]),
     ['circle of 65 schemas, one step through not', 'SCHEMA_DEPTH', 1], ['circle of 65 schemas, one step through dependentSchemas', 'SCHEMA_DEPTH', 1],
     ['payload in a circle of 66 schemas', 'SCHEMA_DEPTH', 1], ['circle of 62 schemas with a way out of 3 steps', 'SCHEMA_DEPTH', 1]])
-  assert.deepEqual(schemas['words that are no keywords'].names, ['https://schemas.example.org/checking/1#/$defs/typo/properties/n/minimun',
-    'https://schemas.example.org/checking/1#/$defs/typo/titel'])
   // A schema that is true or false is no step, a definition is not entered,
   // and a circle costs a step for each of its schemas but one.
   for (const name of ['64 steps on the way down', '64 steps in a row at one value', 'circle of 64 schemas',
@@ -309,7 +306,7 @@ test('a schema that cannot be used is refused before the comparison, each time a
   }
 })
 
-test('whatever compiles can run, and a word that is no keyword is refused', () => {
+test('whatever compiles can run, and a word that is no keyword is listed and never refused', () => {
   const schemas = Object.fromEntries(exact.schemas.map(vector => [vector.name, vector]))
   const unknown = [{ status: 'runtime', location: '/steps/end/return/from', code: 'CHECK_SCHEMA' }]
   const fault = { fault: 'evaluation', step: 'end', code: 'INVALID_BINDING_RESULT' }
@@ -325,15 +322,33 @@ test('whatever compiles can run, and a word that is no keyword is refused', () =
   assert.deepEqual(ends('input and seed of an aggregate, both absent'), ['WRONG_FIELDS aggregate/seed/from input/from', 'returned'])
   assert.deepEqual(ends('capture with a wrong field in it, read beside that field'),
     ['MISSING_VALUE return/project/capture/k/object/gone/from', 'MISSING_VALUE return/project/body/object/more/from', 'returned'])
-  // The word is refused wherever its schema sits, on either side.
+  // JSON Schema passes over a word that is no keyword, so no schema is
+  // refused for one. The list names each word at its place, after the
+  // findings of the bindings, and the run passes over it too.
+  const words = ['https://schemas.example.org/checking/1#/$defs/typo/properties/n/minimun', 'https://schemas.example.org/checking/1#/$defs/typo/titel']
+    .map(location => ({ status: 'runtime', location, code: 'UNKNOWN_KEYWORD' }))
+  assert.deepEqual(schemas['words that are no keywords'].findings, words)
+  assert.deepEqual(schemas['words that are no keywords'].runs, [{ input: { n: -5 }, status: 'returned', value: { n: -5 } }])
+  assert.deepEqual(schemas['word that is no keyword, in the source alone'].findings.map(f => f.status + ' ' + f.code),
+    ['runtime CHECK_PROPERTY', 'runtime EXTRA_PROPERTY', 'runtime UNKNOWN_KEYWORD', 'runtime UNKNOWN_KEYWORD'])
+  // The word is listed wherever its schema sits, on either side.
   const word = { type: 'integer', frobnicate: 1 }
-  const places = { root: word, definition: { $ref: '#/$defs/n', $defs: { n: word } },
+  const places = { root: word, definition: { allOf: [{ $ref: '#/$defs/n' }], $defs: { n: word } },
     property: { type: 'object', properties: { n: word } }, items: { type: 'array', items: word }, alternative: { anyOf: [word] } }
   for (const [place, schema] of Object.entries(places)) for (const side of ['odd', 'plain']) {
-    const deps = lockOf({ odd: schema, plain: {} })
-    assert.throws(() => compile(passing(named(side), named(side === 'odd' ? 'plain' : 'odd')), deps),
-      error => error.code === 'UNKNOWN_KEYWORD' && error.names.length === 1 && error.names[0].endsWith('/frobnicate'), place)
+    const { diagnostics } = compile(passing(named(side), named(side === 'odd' ? 'plain' : 'odd')), lockOf({ odd: schema, plain: {} }))
+    const listed = diagnostics.filter(d => d.code === 'UNKNOWN_KEYWORD')
+    assert.deepEqual([listed.length, listed[0].status, listed[0].location.endsWith('/frobnicate'), diagnostics.at(-1)], [1, 'runtime', true, listed[0]], place)
   }
+  // A target with such a word is not proven, so the run checks the value.
+  // In a source the word restricts nothing, and the proof stands.
+  const whole = lockOf({ odd: word, plain: { type: 'integer' } })
+  const named1 = { status: 'runtime', location: 'https://schemas.example.org/test/odd/1#/frobnicate', code: 'UNKNOWN_KEYWORD' }
+  assert.deepEqual(compile(passing(named('plain'), named('odd')), whole).diagnostics,
+    [{ status: 'runtime', location: '/steps/end/return/from', code: 'CHECK_SCHEMA' }, named1])
+  assert.deepEqual(compile(passing(named('odd'), named('plain')), whole).diagnostics, [named1])
+  // The frozen versions never looked for such a word.
+  for (const version of ['1.0.0', '1.1.0']) assert.deepEqual(compile(passing(named('odd'), named('plain'), version), whole).diagnostics, [], version)
   // A definition that no payload uses is not read.
   assert.deepEqual(compile(passing(named('plain'), named('plain')), lockOf({ odd: { $defs: { unused: word } }, plain: {} })).diagnostics, [])
   // A resource that is no schema of the draft is refused with a code too.
@@ -627,8 +642,11 @@ test('the lock reader refuses first, in the order of its walk', () => {
   // The reader is before the rules of 1.2.0, and a pointer that leads to
   // nothing comes after them and before a schema that cannot be prepared.
   const nowhere = { $ref: 'https://schemas.example.org/test/p/1#/$defs/nowhere' }
-  assert.equal(refusal({ p: { minimun: 1, properties: { a: gone } } }), 'UNRESOLVED_REFERENCE gone/1')
-  assert.equal(refusal({ p: { minimun: 1, properties: { a: nowhere } } }), 'UNKNOWN_KEYWORD p/1#/minimun')
+  const circle = { anyOf: [named('p')] }
+  assert.equal(refusal({ p: { ...circle, properties: { a: gone } } }), 'UNRESOLVED_REFERENCE gone/1')
+  assert.equal(refusal({ p: { ...circle, properties: { a: nowhere } } }), 'SCHEMA_CYCLE p/1# p/1#/anyOf/0')
+  // A word that is no keyword refuses nothing.
+  assert.equal(refusal({ p: { minimun: 1 } }), 'compiles')
   assert.equal(refusal({ p: { properties: { a: nowhere, b: { type: 'string', pattern: '(' } } } }), 'UNRESOLVED_REFERENCE p/1#/$defs/nowhere')
   assert.equal(refusal({ p: { properties: { b: { type: 'string', pattern: '(' } } } }), 'INVALID_SCHEMA p/1')
   assert.equal(refusal({ p: { type: 'integer', $defs: { unused: nowhere } } }), 'compiles')

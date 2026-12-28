@@ -12,7 +12,7 @@ import { largestValue, size, small } from '../tools/size.mjs'
 import { vectors, written } from '../tools/size-example.mjs'
 import { planGraph } from '../tools/step-shape.mjs'
 import { stepTypes } from '../tools/step-types.mjs'
-import { exact, multiple, readValue } from '../tools/value.mjs'
+import { multiple, readable, readValue } from '../tools/value.mjs'
 import { readWorkflow } from '../tools/workflow.mjs'
 
 const read = name => JSON.parse(readFileSync(new URL('../conformance/' + name, import.meta.url)))
@@ -385,7 +385,7 @@ test('plans of 1.0.0 and 1.1.0 keep every result, also with a value beyond the b
   assert.equal(result('1.2.0', 100).status, 'returned')
 })
 
-test('a number of a 1.2.0 run is any finite number that a double holds, and the schema decides the rest', () => {
+test('a value of a 1.2.0 run is read as JSON is read everywhere, and the schema alone decides whether it is right', () => {
   const { lock: own, resource: text, catalog: operations, document, runs } = committed.numbers
   const local = new Map([[JSON.parse(text).$id, Buffer.from(text)]])
   const given = { catalog: operations, catalogIntegrity: catalogDigest(operations), lock: own, sources: local }
@@ -401,8 +401,21 @@ test('a number of a 1.2.0 run is any finite number that a double holds, and the 
     results[name] = error ?? expected.status
   }
   assert.deepEqual(results, { 'numbers with and without a fraction': 'returned', 'price of 0.07, a multiple of 0.01': 'returned',
-    'price of 0.075, no multiple of 0.01': 'INVALID_PAYLOAD', 'number that is not finite': 'INVALID_PAYLOAD',
-    'whole number that a double does not hold': 'INVALID_PAYLOAD', 'key twice in an answer': 'INVALID_PAYLOAD' })
+    'price of 0.075, no multiple of 0.01': 'INVALID_PAYLOAD', 'number that no double holds': 'INVALID_PAYLOAD',
+    'whole number of more digits than a double holds': 'returned', 'key twice in an answer': 'returned' })
+  // A value is read as JSON is read everywhere, and the schema alone
+  // decides whether it is right. A whole number of more digits than a
+  // double holds is the nearest double, and of a key that is written twice
+  // the last one counts.
+  const byName = Object.fromEntries(runs.map(run => [run.name, run]))
+  const long = byName['whole number of more digits than a double holds']
+  assert.ok(Object.values(long.payloads).includes('{"amounts":[9007199254740993],"price":1}'))
+  assert.deepEqual(long.trace[0].reads, [{ pointer: '/input', digest: sha('{"amounts":[9007199254740992],"price":1}') }])
+  const twice = byName['key twice in an answer']
+  assert.ok(Object.values(twice.payloads).includes('{"amounts":[],"price":1,"price":2}'))
+  assert.deepEqual(twice.expected.value, { half: 0.5, order: { amounts: [], price: 2 } })
+  // Only a text that cannot be read is refused.
+  assert.ok(Object.values(byName['number that no double holds'].payloads).includes('{"amounts":[1e400],"price":1}'))
 
   // 12.5, 0.1, 1.0, -0 and 1e21 arrive in the input and, written in another
   // way, in the answer. A binding puts the input beside the constant 0.5.
@@ -424,22 +437,22 @@ test('a number of a 1.2.0 run is any finite number that a double holds, and the 
   // engine that built the same value.
   assert.equal(passed.history.events[0].kind, 'claimed')
 
-  // A number token: finite, and exact if it is whole.
-  const tokens = { '12.5': true, '0.1': true, '1.0': true, '-0': true, '1e21': true, '9007199254740992': true, '0.10000000000000001': true,
-    '1e-400': true, '1e400': false, '-1e400': false, '9007199254740993': false, '1e23': false, '123456789012345678901': false,
+  // A number token of a source: written as in JSON, and a double holds it.
+  const tokens = { '12.5': true, '0.1': true, '1.0': true, '-0': true, '1e21': true, '1e23': true, '9007199254740993': true,
+    '123456789012345678901': true, '0.10000000000000001': true, '1e-400': true, '1e400': false, '-1e400': false,
     '01': false, '+1': false, '.5': false, '0x10': false, NaN: false, Infinity: false }
-  for (const [token, holds] of Object.entries(tokens)) assert.equal(exact(token), holds, token)
-  // A text of a value, with the code of what refuses it.
-  const refused = text => {
-    try {
-      readValue(text)
-    } catch ({ message }) {
-      return message
-    }
-  }
-  assert.deepEqual(['[1e400]', '{"a":[9007199254740993]}', '{"a":1,"a":2}', '{"a":1,"\\u0061":1}', '{"a":', '{"a":{"a":1},"b":[{"a":1},{"a":"1e400"}]}'].map(refused),
-    ['INVALID_NUMBER', 'INVALID_NUMBER', 'DUPLICATE_KEY', 'DUPLICATE_KEY', 'INVALID_JSON', undefined])
+  for (const [token, holds] of Object.entries(tokens)) assert.equal(readable(token), holds, token)
+  // A text of a value is read as `JSON.parse` reads it, with a negative
+  // zero as zero. Only a text that cannot be read is refused.
+  const texts = ['[1e21,1e23,1152921504606846976]', '{"a":[9007199254740993]}', '{"a":1,"a":2}', '{"a":1,"\\u0061":3}', '[1e-400,0.10000000000000001]',
+    '{"a":{"a":1},"b":[{"a":1},{"a":"1e400"}]}']
+  for (const text of texts) assert.deepEqual(readValue(text), JSON.parse(text), text)
+  assert.deepEqual([readValue('{"a":[9007199254740993]}').a[0], readValue('{"a":1,"\\u0061":3}').a], [9007199254740992, 3])
+  for (const text of ['[1e400]', '{"a":-1e400}', '{"a":', '', '[.5]', '[NaN]']) assert.throws(() => readValue(text), { message: 'INVALID_JSON' }, text)
   assert.ok(Object.is(readValue('[-0]')[0], 0))
+  // What an engine writes for a value that it read is read again as the
+  // same value.
+  for (const text of texts) assert.deepEqual(readValue(JSON.stringify(readValue(text))), readValue(text), text)
 
   // `multipleOf` decides on the decimal written forms.
   for (const [value, of, holds] of [[0.07, 0.01, true], [19.99, 0.01, true], [0.075, 0.01, false], [4.35, 0.01, true], [0.3, 0.1, true],
@@ -459,9 +472,9 @@ test('a number of a 1.2.0 run is any finite number that a double holds, and the 
   const source = JSON.stringify(document)
   const written = token => source.replaceAll('"value":0.5', '"value":' + token)
   const constant = token => readWorkflow(written(token)).steps.go.input.object.half.value
-  assert.deepEqual(['0.5', '12.5', '1e21', '1.0', '-0'].map(constant), [0.5, 12.5, 1e21, 1, 0])
+  assert.deepEqual(['0.5', '12.5', '1e21', '1.0', '-0', '9007199254740993'].map(constant), [0.5, 12.5, 1e21, 1, 0, 9007199254740992])
   assert.ok(Object.is(constant('-0'), 0))
-  for (const token of ['1e400', '9007199254740993', '.5', '0x10']) assert.throws(() => constant(token), { code: 'INVALID_NUMBER' }, token)
+  for (const token of ['1e400', '.5', '0x10']) assert.throws(() => constant(token), { code: 'INVALID_NUMBER' }, token)
   assert.throws(() => readWorkflow(source.replace('"start":"go"', '"start":"go","start":"go"')), { code: 'DUPLICATE_KEY' })
   for (const version of ['1.0.0', '1.1.0'])
     assert.throws(() => readWorkflow(source.replace('"schemaVersion":"1.2.0"', '"schemaVersion":"' + version + '"')), { code: 'INVALID_NUMBER' }, version)

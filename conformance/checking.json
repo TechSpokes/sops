@@ -7741,10 +7741,28 @@
           }
         }
       },
-      "error": "UNKNOWN_KEYWORD",
-      "names": [
-        "https://schemas.example.org/checking/1#/$defs/typo/properties/n/minimun",
-        "https://schemas.example.org/checking/1#/$defs/typo/titel"
+      "findings": [
+        {
+          "status": "runtime",
+          "location": "https://schemas.example.org/checking/1#/$defs/typo/properties/n/minimun",
+          "code": "UNKNOWN_KEYWORD"
+        },
+        {
+          "status": "runtime",
+          "location": "https://schemas.example.org/checking/1#/$defs/typo/titel",
+          "code": "UNKNOWN_KEYWORD"
+        }
+      ],
+      "runs": [
+        {
+          "input": {
+            "n": -5
+          },
+          "status": "returned",
+          "value": {
+            "n": -5
+          }
+        }
       ]
     },
     {
@@ -7778,11 +7796,37 @@
           }
         }
       },
-      "error": "UNKNOWN_KEYWORD",
-      "names": [
-        "https://schemas.example.org/checking/1#/$defs/typo/properties/n/minimun",
-        "https://schemas.example.org/checking/1#/$defs/typo/titel"
-      ]
+      "findings": [
+        {
+          "status": "runtime",
+          "location": "/steps/end/return/from",
+          "code": "CHECK_PROPERTY"
+        },
+        {
+          "status": "runtime",
+          "location": "/steps/end/return/from",
+          "code": "EXTRA_PROPERTY",
+          "expected": [
+            "left",
+            "right",
+            "value"
+          ],
+          "found": [
+            "n"
+          ]
+        },
+        {
+          "status": "runtime",
+          "location": "https://schemas.example.org/checking/1#/$defs/typo/properties/n/minimun",
+          "code": "UNKNOWN_KEYWORD"
+        },
+        {
+          "status": "runtime",
+          "location": "https://schemas.example.org/checking/1#/$defs/typo/titel",
+          "code": "UNKNOWN_KEYWORD"
+        }
+      ],
+      "runs": []
     },
     {
       "name": "alternative that returns to itself",

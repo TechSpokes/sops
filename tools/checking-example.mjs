@@ -389,7 +389,8 @@ const used = {
   '64 steps on the way down': [payload('deep0'), payload('deep0')],
   '64 steps in a row at one value': [payload('almost'), payload('almost'), ['a']],
   'circle of 64 schemas': [payload('wheel0'), payload('wheel0'), [{ next: { next: {} } }]],
-  'words that are no keywords': [payload('typo'), payload('typo')],
+  // JSON Schema passes over a word that is no keyword, so the run does too.
+  'words that are no keywords': [payload('typo'), payload('typo'), [{ n: -5 }]],
   'word that is no keyword, in the source alone': [payload('typo'), payload('tree')],
   'alternative that returns to itself': [payload('echo'), payload('text')],
   'references that return to each other': [payload('text'), payload('there')],

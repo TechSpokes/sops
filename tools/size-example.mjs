@@ -162,9 +162,12 @@ const numbered = {
     ['{"amounts":[12.5,0.1,1.0,-0,1e21],"price":19.99}', '{"amounts":[1.25e1,1E-1,1,0.0,1000000000000000000000],"price":7e-2}']],
   'price of 0.07, a multiple of 0.01': [{ amounts: [], price: 0.07 }, { amounts: [], price: 0.07 }],
   'price of 0.075, no multiple of 0.01': [{ amounts: [], price: 0.075 }],
-  'number that is not finite': [plain, undefined, ['{"amounts":[1e400],"price":1}']],
-  'whole number that a double does not hold': [plain, undefined, ['{"amounts":[9007199254740993],"price":1}']],
-  'key twice in an answer': [plain, plain, [undefined, '{"amounts":[],"price":1,"price":1}']]
+  // The only text that is refused: it cannot be read.
+  'number that no double holds': [plain, undefined, ['{"amounts":[1e400],"price":1}']],
+  // Read as JSON is read everywhere: the nearest double, and the last of
+  // two keys.
+  'whole number of more digits than a double holds': [{ amounts: [9007199254740992], price: 1 }, plain, ['{"amounts":[9007199254740993],"price":1}']],
+  'key twice in an answer': [plain, { amounts: [], price: 2 }, [undefined, '{"amounts":[],"price":1,"price":2}']]
 }
 function numberVectors() {
   const sources = new Map([[numbersId, Buffer.from(numbersResource)]])

@@ -12,7 +12,6 @@ import { loadDependencies } from './plan-example.mjs'
 import { afterAnswer, afterNotStarted, settlement } from './reconcile.mjs'
 import { calls } from './step-shape.mjs'
 import { trace } from './trace.mjs'
-import { exact } from './value.mjs'
 
 // The turns of one run. Each claim and each answer takes one.
 export const TURN_LIMIT = 10000
@@ -44,9 +43,7 @@ export function parseScript(source) {
       }
     } else if (isSeq(node)) {
       for (const item of node.items) inspect(item)
-    } else if (typeof node.value === 'number' &&
-      (!Number.isFinite(node.value) || (Number.isInteger(node.value) && !Number.isSafeInteger(node.value) && !exact(node.source))))
-      reject('INVALID_NUMBER', node)
+    } else if (typeof node.value === 'number' && !Number.isFinite(node.value)) reject('INVALID_NUMBER', node)
   }
   inspect(tree.contents)
   return tree.toJS()

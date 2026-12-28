@@ -183,9 +183,10 @@ An error in the workflow itself, found when a step is due, ends the run as
 `terminated` with `{fault: "evaluation", step, code}`. The codes are in the
 [rules for an engine](engine.md#evaluation-faults). No value of a run is
 nested deeper than [128 levels](engine.md#depth-of-a-value) or has more
-than [16,777,216 bytes](engine.md#size-of-a-value). A number is any finite
-JSON number, with or without a fraction, also as a constant in the source.
-The schema alone decides the rest, see [numbers](engine.md#numbers).
+than [16,777,216 bytes](engine.md#size-of-a-value). A value is read as
+JSON is read everywhere, so a number may have a fraction, also as a
+constant in the source. The schema alone decides whether a value is right,
+see [numbers](engine.md#numbers).
 
 ## Several failures in one join
 

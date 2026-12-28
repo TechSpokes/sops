@@ -96,7 +96,6 @@ The order of the keys in the file does not count.
 | `DIALECT_MISMATCH`, `UNSUPPORTED_DYNAMIC` | A schema in the lock with a `$schema` of another draft, or with `$dynamicRef` or `$dynamicAnchor` | The resource of the first such schema |
 | `UNRESOLVED_REFERENCE` | A `$ref` in the lock to a resource or an anchor that the lock does not have | The first such reference |
 | `INVALID_SCHEMA` | A resource of the lock that is no schema of JSON Schema 2020-12 | The resource |
-| `UNKNOWN_KEYWORD` | A word in a used schema that is no keyword of that draft, such as `minimun` | Each word at its place |
 | `SCHEMA_CYCLE` | A used schema that returns to itself without a step into a property or an item | Each schema of the circle |
 | `SCHEMA_DEPTH` | A way down from a payload of more than 64 steps | Each such payload |
 | `UNRESOLVED_REFERENCE` | A `$ref` in a used schema with a JSON Pointer that leads to nothing | One such reference for each payload |
@@ -171,6 +170,15 @@ A keyword of the draft that these rules do not read is never an error.
 unknown and nothing more. The run then checks the value against the whole
 schema. It validates with every keyword of the draft wherever it stands,
 and `format` says nothing about a value. So whatever compiles can run.
+
+**Words that are no keywords.** JSON Schema passes over a word that it
+does not know, such as `minimun`, so no schema is refused for one. The
+rules below read such a word like a keyword that they do not read: a
+target with one is not proven, and the run decides. Because the word
+restricts nothing, the list names it after the findings of the bindings,
+as `runtime` with the code `UNKNOWN_KEYWORD` and the place of the word as
+its location. Each word of a used schema is named once, in the order
+above.
 
 **Reading a schema.** Follow `$ref` to any resource, anchor or JSON Pointer in
 the lock until a schema without `$ref` remains. Annotations may stand next to

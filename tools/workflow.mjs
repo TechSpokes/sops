@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { isAlias, isMap, isScalar, isSeq, LineCounter, parseDocument } from 'yaml'
 import { analyze, bindingTree, checkReads } from './bindings.mjs'
 import { stepShape } from './step-shape.mjs'
-import { exact } from './value.mjs'
+import { readable } from './value.mjs'
 
 const schema = (name, version = '1.0.0') =>
   JSON.parse(readFileSync(new URL('../schemas/' + name + '/' + version + '.schema.json', import.meta.url)))
@@ -64,7 +64,7 @@ export function openWorkflow(source, file = '<input>') {
     } else if (isSeq(node)) {
       for (const item of node.items) inspect(item, depth + 1)
     } else if (typeof node.value === 'number') {
-      if (free ? !exact(node.source) : !Number.isSafeInteger(node.value) || String(node.value) !== node.source) reject('INVALID_NUMBER')
+      if (free ? !readable(node.source) : !Number.isSafeInteger(node.value) || String(node.value) !== node.source) reject('INVALID_NUMBER')
       // A negative zero is zero: both are written `0`.
       if (node.value === 0) node.value = 0
     }

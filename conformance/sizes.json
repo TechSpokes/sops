@@ -2361,7 +2361,7 @@
         "error": "INVALID_PAYLOAD"
       },
       {
-        "name": "number that is not finite",
+        "name": "number that no double holds",
         "history": {
           "schemaVersion": "1.1.0",
           "execution": "example",
@@ -2376,27 +2376,12 @@
         "error": "INVALID_PAYLOAD"
       },
       {
-        "name": "whole number that a double does not hold",
+        "name": "whole number of more digits than a double holds",
         "history": {
           "schemaVersion": "1.1.0",
           "execution": "example",
           "revision": "sha256-e74b498fede12d5ee3a74c8ec83920bf4ef15f17ca2494625b5b5954883b0168",
           "input": "sha256-968a5a718bfafc62f5b84fe7c8a8c9e68dd20d058b69b20c5f87971c5eba0731",
-          "deployment": "sha256-b05da9263067ae3963684be282bd716b404e6d00f2deb51a77e98726ac898e2b",
-          "events": []
-        },
-        "payloads": {
-          "sha256-968a5a718bfafc62f5b84fe7c8a8c9e68dd20d058b69b20c5f87971c5eba0731": "{\"amounts\":[9007199254740993],\"price\":1}"
-        },
-        "error": "INVALID_PAYLOAD"
-      },
-      {
-        "name": "key twice in an answer",
-        "history": {
-          "schemaVersion": "1.1.0",
-          "execution": "example",
-          "revision": "sha256-e74b498fede12d5ee3a74c8ec83920bf4ef15f17ca2494625b5b5954883b0168",
-          "input": "sha256-5964e1b3b532c806fa135b0c8f2207707af20ef66a41b429de4717b04bcb4996",
           "deployment": "sha256-b05da9263067ae3963684be282bd716b404e6d00f2deb51a77e98726ac898e2b",
           "events": [
             {
@@ -2424,7 +2409,7 @@
                 "attempt": 1,
                 "delivery": "d0"
               },
-              "payload": "sha256-5964e1b3b532c806fa135b0c8f2207707af20ef66a41b429de4717b04bcb4996",
+              "payload": "sha256-c901d965191e982093db8ce1bd43e9dfbecda07da31a4e0fb556bfb19ec476ff",
               "kind": "succeeded",
               "sequence": 2
             },
@@ -2433,7 +2418,7 @@
               "step": "go",
               "itemPath": [],
               "edge": "success",
-              "reads": "sha256-03738278e8f4e12374782483ee449d230823d899f5344f1ae517b7c8e9bddc9e",
+              "reads": "sha256-e7d68ea87f15855e11efad8d8f0485271d5fd2abfe53ca52548447333e6240d6",
               "sequence": 3
             },
             {
@@ -2452,10 +2437,157 @@
           ]
         },
         "payloads": {
+          "sha256-c901d965191e982093db8ce1bd43e9dfbecda07da31a4e0fb556bfb19ec476ff": "{\"amounts\":[],\"price\":1}",
           "sha256-06f3d387e7bbe891cbf0c813c2b85b799676cde06f673fccfbed81fc7a7be0b7": "{\"half\":0.5,\"order\":{\"amounts\":[],\"price\":1}}",
-          "sha256-5964e1b3b532c806fa135b0c8f2207707af20ef66a41b429de4717b04bcb4996": "{\"amounts\":[],\"price\":1,\"price\":1}"
+          "sha256-968a5a718bfafc62f5b84fe7c8a8c9e68dd20d058b69b20c5f87971c5eba0731": "{\"amounts\":[9007199254740993],\"price\":1}"
         },
-        "error": "INVALID_PAYLOAD"
+        "expected": {
+          "status": "returned",
+          "value": {
+            "half": 0.5,
+            "order": {
+              "amounts": [],
+              "price": 1
+            }
+          },
+          "ready": []
+        },
+        "trace": [
+          {
+            "step": "go",
+            "itemPath": [],
+            "edge": "success",
+            "reads": [
+              {
+                "pointer": "/input",
+                "digest": "sha256-23976d9bb4875e973acfaf4e35d3ab8c16d801e616e61754e7cfc6f1f610a6f4"
+              }
+            ]
+          },
+          {
+            "step": "end",
+            "itemPath": [],
+            "edge": "returned",
+            "reads": [
+              {
+                "pointer": "/steps/go/output",
+                "digest": "sha256-c901d965191e982093db8ce1bd43e9dfbecda07da31a4e0fb556bfb19ec476ff"
+              }
+            ]
+          }
+        ],
+        "result": {
+          "canonical": "{\"half\":0.5,\"order\":{\"amounts\":[],\"price\":1}}",
+          "digest": "sha256-06f3d387e7bbe891cbf0c813c2b85b799676cde06f673fccfbed81fc7a7be0b7",
+          "bytes": 45
+        }
+      },
+      {
+        "name": "key twice in an answer",
+        "history": {
+          "schemaVersion": "1.1.0",
+          "execution": "example",
+          "revision": "sha256-e74b498fede12d5ee3a74c8ec83920bf4ef15f17ca2494625b5b5954883b0168",
+          "input": "sha256-c901d965191e982093db8ce1bd43e9dfbecda07da31a4e0fb556bfb19ec476ff",
+          "deployment": "sha256-b05da9263067ae3963684be282bd716b404e6d00f2deb51a77e98726ac898e2b",
+          "events": [
+            {
+              "kind": "claimed",
+              "delivery": {
+                "schemaVersion": "1.0.0",
+                "execution": "example",
+                "revision": "sha256-e74b498fede12d5ee3a74c8ec83920bf4ef15f17ca2494625b5b5954883b0168",
+                "step": "go",
+                "itemPath": [],
+                "effect": "sha256-af3ac552b82ff31ae50a18b0a0e00b5527e9f9b7c32b7d8124e568bc53f1d05f",
+                "attempt": 1,
+                "delivery": "d0"
+              },
+              "sequence": 1
+            },
+            {
+              "delivery": {
+                "schemaVersion": "1.0.0",
+                "execution": "example",
+                "revision": "sha256-e74b498fede12d5ee3a74c8ec83920bf4ef15f17ca2494625b5b5954883b0168",
+                "step": "go",
+                "itemPath": [],
+                "effect": "sha256-af3ac552b82ff31ae50a18b0a0e00b5527e9f9b7c32b7d8124e568bc53f1d05f",
+                "attempt": 1,
+                "delivery": "d0"
+              },
+              "payload": "sha256-b5ad6747ceac20be85bfad7b852d2dd4b82ff5974fd1e87f6863b28bb556a1b5",
+              "kind": "succeeded",
+              "sequence": 2
+            },
+            {
+              "kind": "transition",
+              "step": "go",
+              "itemPath": [],
+              "edge": "success",
+              "reads": "sha256-03738278e8f4e12374782483ee449d230823d899f5344f1ae517b7c8e9bddc9e",
+              "sequence": 3
+            },
+            {
+              "kind": "transition",
+              "step": "end",
+              "itemPath": [],
+              "edge": "returned",
+              "reads": "sha256-942892bc354f03aa24b2f9da94965a014cb00a0d743d3855a5779c1c455313cb",
+              "sequence": 4
+            },
+            {
+              "kind": "returned",
+              "payload": "sha256-aeffc881127eb04195e895a9315d1fec4dc3b3f028d761aa742c4841016b772f",
+              "sequence": 5
+            }
+          ]
+        },
+        "payloads": {
+          "sha256-c901d965191e982093db8ce1bd43e9dfbecda07da31a4e0fb556bfb19ec476ff": "{\"amounts\":[],\"price\":1}",
+          "sha256-aeffc881127eb04195e895a9315d1fec4dc3b3f028d761aa742c4841016b772f": "{\"half\":0.5,\"order\":{\"amounts\":[],\"price\":2}}",
+          "sha256-b5ad6747ceac20be85bfad7b852d2dd4b82ff5974fd1e87f6863b28bb556a1b5": "{\"amounts\":[],\"price\":1,\"price\":2}"
+        },
+        "expected": {
+          "status": "returned",
+          "value": {
+            "half": 0.5,
+            "order": {
+              "amounts": [],
+              "price": 2
+            }
+          },
+          "ready": []
+        },
+        "trace": [
+          {
+            "step": "go",
+            "itemPath": [],
+            "edge": "success",
+            "reads": [
+              {
+                "pointer": "/input",
+                "digest": "sha256-c901d965191e982093db8ce1bd43e9dfbecda07da31a4e0fb556bfb19ec476ff"
+              }
+            ]
+          },
+          {
+            "step": "end",
+            "itemPath": [],
+            "edge": "returned",
+            "reads": [
+              {
+                "pointer": "/steps/go/output",
+                "digest": "sha256-53fa61086b6917f51a513609f0be56a4fb19fd2da5389e78a129886b638a0c86"
+              }
+            ]
+          }
+        ],
+        "result": {
+          "canonical": "{\"half\":0.5,\"order\":{\"amounts\":[],\"price\":2}}",
+          "digest": "sha256-aeffc881127eb04195e895a9315d1fec4dc3b3f028d761aa742c4841016b772f",
+          "bytes": 45
+        }
       }
     ]
   }

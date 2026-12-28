@@ -7,7 +7,7 @@ export { digest }
 import { readFileSync } from 'node:fs'
 import Ajv from 'ajv/dist/2020.js'
 import { resolvePackage, validator } from './offline-resources.mjs'
-import { usableSchemas } from './locked-schemas.mjs'
+import { unknownWords, usableSchemas } from './locked-schemas.mjs'
 
 // Since 1.2.0 both decision forms compile to one node that selects by key.
 const selection = step => step.decide
@@ -109,6 +109,9 @@ export function compile(source, { catalog, catalogIntegrity, lock, sources }, fi
   if (!valid(result)) throw Error(ajv.errorsText(valid.errors))
   if (strict) usableSchemas(result.plan, sources)
   const diagnostics = strict || listed ? checkBindings(result.plan, { lock, sources }).findings : []
+  // A word that is no keyword restricts nothing. It is listed, each at its
+  // place in the lock, after the findings of the bindings.
+  if (strict) for (const location of unknownWords(result.plan, sources)) diagnostics.push({ status: 'runtime', location, code: 'UNKNOWN_KEYWORD' })
   const wrong = strict ? diagnostics.filter(d => d.status === 'incompatible') : []
   if (wrong.length) fail(wrong.length > 1 ? 'WRONG_FIELDS' : wrong[0].code, holder(wrong.map(d => d.location)), undefined, wrong)
   return { bundle:result, diagnostics }

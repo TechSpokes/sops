@@ -248,7 +248,7 @@ A script that cannot be prepared is refused as a whole, and nothing runs.
 | `INVALID_SCRIPT` | The file is not YAML with unique keys, or it does not fit the [schema](../schemas/script/1.0.0.schema.json) |
 | `UNSUPPORTED_YAML` | The file has an anchor, an alias or a tag, or it names another YAML version than 1.2. The line and the column follow, as in `UNSUPPORTED_YAML 8:21` |
 | `INVALID_KEY` | A key is no plain text, or it has an anchor or a tag. The line and the column follow |
-| `INVALID_NUMBER` | A number is not finite, such as `.inf`, `.nan` or `1e400`, or it is a whole number that a double does not hold exactly. The line and the column follow |
+| `INVALID_NUMBER` | A number is `.inf` or `.nan`, or no double holds it, such as `1e400`. The line and the column follow |
 | A code of the compiler | A workflow of the script does not compile |
 | `AMBIGUOUS_WORKFLOW`, `UNUSED_WORKFLOW`, `WRONG_PORT`, `CYCLE`, `WORKFLOW_DEPTH` | The [listed workflows](#called-workflows) do not fit together |
 

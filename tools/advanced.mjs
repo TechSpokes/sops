@@ -134,8 +134,8 @@ export function advancedReplay({ plan, revision }, sources) {
       if (!bytes || hash(bytes) !== key) throw Error('PAYLOAD_DRIFT')
       const text = new TextDecoder('utf-8',{ fatal:true }).decode(bytes)
       if (!positional) return JSON.parse(text)
-      // Since 1.2.0 a payload with a number that a double does not hold or
-      // with a key twice is no value of a run.
+      // Since 1.2.0 a text with a number that no double holds cannot be
+      // read, and a negative zero is zero.
       try {
         return readValue(text)
       } catch {
