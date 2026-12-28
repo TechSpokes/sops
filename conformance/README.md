@@ -76,3 +76,11 @@ This covers ordered observations, one logical write and a fixed all-required
 join. It does not simulate simultaneous database writes, external delivery,
 arbitrary decimal arithmetic or an entire SOP interpreter. A production
 host must still persist decisions atomically and fence abandoned workers.
+
+## Large values
+
+[sizes.json](sizes.json) has runs with values of 16,777,216 bytes for the
+[size of a value](../docs/outcomes.md#size-of-a-value). The file does not
+hold them. A payload there is its JSON text, or `{before, fill, after}` for
+the text `before`, then the letter `a` `fill` times, then `after`. Build the
+bytes from that before a replay. The key of the payload is their digest.

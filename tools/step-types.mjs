@@ -47,7 +47,10 @@ function outcomes(node, edge) {
   const { operation, map, parallel, loop } = node
   const as = fields => record({ edge: one(edge), ...fields })
   const joined = (map || parallel) && { value: arranged(node, progress) }
-  if (edge === 'fault') return [as({ classification, code: text, ...joined, ...(loop && { value: record(reached(node)) }) })]
+  // A step that puts its result together can also end here without one,
+  // because the result would be too large. See "Size of a value".
+  if (edge === 'fault') return [as({ classification, code: text, ...joined, ...(loop && { value: record(reached(node)) }) }),
+    ...(joined || loop ? [as({ classification: one('permanent'), code: one('VALUE_SIZE') })] : [])]
   if (edge === 'error') {
     const operations = parallel ? Object.values(parallel).map(member => member.operation) : [operation]
     return operations.flatMap(failures).map(([code, error]) => as({ code: one(code),

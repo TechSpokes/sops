@@ -7,6 +7,7 @@ import { escape, readBinding } from './bindings.mjs'
 import { flattenOne, reduceOrdered } from './aggregate.mjs'
 import { resolve } from './offline-resources.mjs'
 import { bounded, shallow } from './levels.mjs'
+import { largestValue, size, small } from './size.mjs'
 import { usableSchemas } from './locked-schemas.mjs'
 import { replayHistory } from './history.mjs'
 import { digest } from './plan.mjs'
@@ -20,7 +21,8 @@ const signalValid = new Ajv({ ownProperties:true }).compile(
   JSON.parse(readFileSync(new URL('../schemas/signal/1.0.0.schema.json', import.meta.url))))
 const nonempty = s => typeof s === 'string' && s.length > 0
 const evaluationErrors = new Set(['MISSING_VALUE','EXPECTED_BOOLEAN','EXPECTED_STRING','EXPECTED_ARRAY','EXPECTED_LIST',
-  'EXPECTED_LISTS','INVALID_STATE','INVALID_CORRELATION','INVALID_BUSINESS_KEY','INVALID_BINDING_RESULT','WRONG_FIELDS'])
+  'EXPECTED_LISTS','INVALID_STATE','INVALID_CORRELATION','INVALID_BUSINESS_KEY','INVALID_BINDING_RESULT','WRONG_FIELDS',
+  'VALUE_SIZE'])
 function boolean(value) {
   if (typeof value !== 'boolean') throw Error('EXPECTED_BOOLEAN')
   return value
@@ -109,6 +111,9 @@ export function advancedReplay({ plan, revision }, sources) {
   // field, and a result without an edge is a fault of the workflow. Earlier
   // plans keep the first wrong field and the internal error.
   const thorough = positional
+  // Since 1.2.0 no value of a run has more bytes than this. A binding does
+  // not build a larger one.
+  const bound = thorough ? largestValue : undefined
 
   // `onEdge` receives each edge the workflow takes, in order. `pending` tells a
   // recorder that it may still append this transition. `outcome` is what later
@@ -138,7 +143,7 @@ export function advancedReplay({ plan, revision }, sources) {
     const wrong = []
     const at = field => '/steps/' + id + '/' + field
     const bind = (b, field) => readBinding(b, { input, steps, ...(entry && { entry }) },
-      ...(thorough ? [at(field), onRead, wrong] : [undefined, onRead]))
+      ...(thorough ? [at(field), onRead, wrong, bound] : [undefined, onRead]))
     // Call this when every binding of the step is read. The wrong fields end
     // the run together, in the order of findings. One keeps its own code.
     function settled(value) {
@@ -147,14 +152,15 @@ export function advancedReplay({ plan, revision }, sources) {
       return value
     }
     // A binding with a scope of its own is read and settled alone.
-    const local = (b, scope, field, onRead) => thorough ? settled(readBinding(b, scope, at(field), onRead, wrong)) :
+    const local = (b, scope, field, onRead) => thorough ? settled(readBinding(b, scope, at(field), onRead, wrong, bound)) :
       readBinding(b, scope, undefined, onRead)
     // Since 1.2.0 a value that a binding built is checked as a whole before
     // the step goes on, and what is wrong with it joins the wrong fields. The
     // place of a binding is its first key. `checks` are pairs of a code and
     // what must hold. The first that fails is the finding of this value. A
     // value with a wrong field in it has no value and is not checked. A
-    // value that is nested too deep is refused before any other check.
+    // value that is nested too deep is refused before any other check. One
+    // that is too large was never built: it is a wrong field of its binding.
     const placeOf = (b, field) => at(field) + '/' + Object.keys(b)[0]
     function whole(value, location, ...checks) {
       if (!thorough || value === undefined) return value
@@ -190,6 +196,16 @@ export function advancedReplay({ plan, revision }, sources) {
     }
     const cancelled = () => ({ status:state.terminal ? 'cancelled' : 'cancelling', ready:[] })
     const seen = new Set()
+    // Since 1.2.0 the result that a step puts together from its answers is
+    // a value of the run like each of them. It only refers to them, so it is
+    // measured part by part and nothing is copied. One that is too large is
+    // a fault of the step, and the result is not used.
+    function assembled(node, result) {
+      if (!thorough || size(result.value,largestValue) <= largestValue) return result
+      if (!node.fault) throw Error('VALUE_SIZE')
+      const { itemPath } = result
+      return { edge:'fault', classification:'permanent', code:'VALUE_SIZE', ...(itemPath && { itemPath }) }
+    }
 
     // Consume this frozen batch in journal order, including a possible
     // interrupted attempt and its fence. No unclaimed result enters a join.
@@ -296,6 +312,8 @@ export function advancedReplay({ plan, revision }, sources) {
           row.slot = { kind:'success', value }
         } else {
           const edge = signalEdge(row.request, value)
+          // A decision is the value of its step.
+          if (thorough && (edge === 'approved' || edge === 'rejected') && !small(value)) throw Error('WRONG_SIGNAL')
           const identity = JSON.stringify([node.wait?.source ?? null,value.id])
           if (seen.has(identity)) throw Error('DUPLICATE_SIGNAL')
           seen.add(identity)
@@ -311,9 +329,10 @@ export function advancedReplay({ plan, revision }, sources) {
       const arrange = values => node.parallel ? Object.fromEntries(members.map((m,i) => [m.branch,values[i]])) :
         node.map ? values : values[0]
       const slots = ordered.map(row => row.slot)
-      if (failure) return node.map || node.parallel ? { ...failure, value:arrange(slots) } : failure
+      const joined = node.map || node.parallel
+      if (failure) return joined ? assembled(node,{ ...failure, value:arrange(slots) }) : failure
       const output = arrange(collect ? slots : slots.map(slot => slot.value))
-      return { edge:'success', output, value:output }
+      return joined ? assembled(node,{ edge:'success', output, value:output }) : { edge:'success', output, value:output }
     }
 
     function evaluate(node) {
@@ -383,8 +402,8 @@ export function advancedReplay({ plan, revision }, sources) {
           if (index) settled(whole(state,at('loop'),...sendable(operation)))
           const result = batch(node,[call(state,itemPath)])
           if (result.status) return result
-          if (result.edge !== 'success') return { ...result, itemPath, value:{ state, iterations:index,
-            ...(result.edge === 'error' && { error:result.value }) } }
+          if (result.edge !== 'success') return assembled(node,{ ...result, itemPath, value:{ state, iterations:index,
+            ...(result.edge === 'error' && { error:result.value }) } })
           state = result.output
         }
       }

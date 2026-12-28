@@ -337,7 +337,10 @@ without a way out. `faults` has runs that end with an
 [evaluation fault](outcomes.md#evaluation-faults), over the operations in
 `catalog`. `levels` has histories with values at and beyond the
 [depth of a value](outcomes.md#depth-of-a-value). A run there with a
-`catalog` of its own was compiled with that one. The codes for contracts
+`catalog` of its own was compiled with that one.
+[sizes.json](../conformance/sizes.json) has the same for the
+[size of a value](outcomes.md#size-of-a-value), with large values written
+as a short description. The codes for contracts
 are in
 [writes.json](../conformance/writes.json) and
 [checks.json](../conformance/checks.json). Regenerate it with

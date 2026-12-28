@@ -6,6 +6,7 @@ import { perLock } from './canonical.mjs'
 import { circles } from './circles.mjs'
 import { resolve } from './offline-resources.mjs'
 import { shallow } from './levels.mjs'
+import { small } from './size.mjs'
 import { calls } from './step-shape.mjs'
 
 // Every keyword of JSON Schema 2020-12. Any other word in a schema is a
@@ -159,8 +160,8 @@ const prepare = perLock(documents => {
     }
   }
   if (invalid.length) refuse('INVALID_SCHEMA', unique(invalid))
-  // No schema is asked about a value that is nested too deep.
-  const checks = { validate: (ref, value) => shallow(value) && schemas.validate(ref, value) }
+  // No schema is asked about a value that is too large or nested too deep.
+  const checks = { validate: (ref, value) => small(value) && shallow(value) && schemas.validate(ref, value) }
   return { schemas, checks, graph: schemaGraph(documents), usable: new Set() }
 })
 
@@ -172,10 +173,11 @@ export function lockedDocuments(lock, sources) {
 }
 
 // The schemas of a 1.2.0 plan, ready to check values with `validate`. A
-// value of more than 128 levels fits no schema. Refuses a lock with a
-// resource that is no schema of the draft, and a plan that uses a schema
-// with a word that is no keyword, one that never ends, one that is too deep
-// or one that cannot be prepared. Each error names all of its kind.
+// value of more than 16,777,216 bytes or 128 levels fits no schema. Refuses
+// a lock with a resource that is no schema of the draft, and a plan that
+// uses a schema with a word that is no keyword, one that never ends, one
+// that is too deep or one that cannot be prepared. Each error names all of
+// its kind.
 export function usableSchemas(plan, sources) {
   const { schemas, checks, graph, usable } = prepare(plan.lock, resolve(plan.lock, sources))
   const refs = payloads(plan).filter(ref => !usable.has(ref))

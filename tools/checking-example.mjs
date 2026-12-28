@@ -122,7 +122,7 @@ const shapes = {
 }
 
 // Schemas of this lock that a workflow can name as a payload.
-const payload = name => ({ $ref: 'https://schemas.example.org/checking/' + name + '/1' })
+export const payload = name => ({ $ref: 'https://schemas.example.org/checking/' + name + '/1' })
 const payloads = Object.fromEntries(['item', 'text', 'limit', 'short', 'tree', 'deep0', 'wheel0', 'typo', 'echo', 'there', 'always',
   'steep0', 'wide0', 'almost', 'any', 'round0', 'flat0', 'aside', 'never0', 'given0', 'inside0', 'within0', 'exit0', 'leave0',
   ...[...staying, ...entering].flatMap(keyword => ['near-' + keyword, 'far-' + keyword, 'self-' + keyword])
@@ -435,9 +435,9 @@ const single = {
 }
 const named = (operations, text) => operations.filter(({ operation }) => text.includes('"call":"' + operation + '"'))
 // The catalog that a document is compiled with.
-const offeredTo = doc => [...catalog, ...Object.entries(single).flatMap(([slot, operations]) => Object.hasOwn(doc.requires, slot) ? operations : [])]
+export const offeredTo = doc => [...catalog, ...Object.entries(single).flatMap(([slot, operations]) => Object.hasOwn(doc.requires, slot) ? operations : [])]
 // A workflow over anything, with the slots that its steps call.
-function calling(steps, output = payload('any')) {
+export function calling(steps, output = payload('any')) {
   const doc = through(payload('any'), output, steps)
   const text = JSON.stringify(steps)
   const slots = named([...catalog, ...Object.values(single).map(([operation]) => operation)], text)

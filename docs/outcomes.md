@@ -56,6 +56,10 @@ Members use the `collect` form, `{kind: success, value}` and
 classification, code}` and `{kind: notStarted}`. The `code` and
 `classification` of the outcome belong to the member that decided the edge.
 
+One `fault` has no `value`: the step could not hold what it had put
+together. Its `code` is `VALUE_SIZE`. See
+[Size of a value](#size-of-a-value).
+
 ### Entry record
 
 `/entry` is the outcome of the previous step with its name in `step`. A
@@ -87,7 +91,9 @@ of the format. Every object is closed and every listed field is required.
   with a constant `code` and its schema as `value`. A step without declared
   errors has no `error` form.
 - On `fault`, `classification` is one of `refused`, `invalidOutput`,
-  `transient` and `permanent`, and `code` is any string.
+  `transient` and `permanent`, and `code` is any string. A loop, a map and a
+  parallel step have a second form there, with the constants `permanent` and
+  `VALUE_SIZE` and without `value`.
 - `state` of a loop is `anyOf` of the input and output schema of the operation.
   `iterations` is an integer.
 - The output of a `requireAll` join holds the output schema of each member. With
@@ -149,6 +155,8 @@ the edge the run is terminated, as in 1.1.
   `error` or `fault` route.
 - Errors in the workflow itself, such as a missing value, still end the run.
   They are [evaluation faults](#evaluation-faults).
+- A loop, a map or a parallel step also takes the edge when what it has put
+  together is [too large](#size-of-a-value). No delivery failed then.
 
 The `error` edge can be left out when no declared error can take it. That is
 the case for an operation without declared errors and for a `collect` join.
@@ -178,6 +186,7 @@ for that step, and the receipts verified before it stay in the history.
 | `INVALID_CORRELATION` | A wait key that is not a string or is empty |
 | `INVALID_BUSINESS_KEY` | A business key that is absent from the input, not a string or empty |
 | `INVALID_BINDING_RESULT` | A value that the schema of its target refuses |
+| `VALUE_SIZE` | A value of more than [16,777,216 bytes](#size-of-a-value), which a binding would build or the step would put together |
 | `WRONG_FIELDS` | Several problems in the bindings of one step |
 | `MISSING_EDGE` | A result for which the plan has no edge |
 
@@ -195,7 +204,9 @@ reading decides what is reported.
 
 **Wrong fields.** A field is wrong if its read fails with `MISSING_VALUE`,
 its `choose` condition with `EXPECTED_BOOLEAN` or its `project` source with
-`EXPECTED_ARRAY`. The finding names that read, condition or source.
+`EXPECTED_ARRAY`. The finding names that read, condition or source. A value
+that would be [too large](#size-of-a-value) is a wrong field too, with
+`VALUE_SIZE`. It is the one wrong field that hides the others inside it.
 
 A wrong field has no value. A value with a wrong field in it has no value
 either. That holds for an object or a list with such a field, for a capture,
@@ -221,7 +232,8 @@ finding names the location of the binding, which is its first key, such as
 | A seed and each result of `combine` | `INVALID_STATE` |
 | A result or a payload | `INVALID_BINDING_RESULT` |
 
-A value with a wrong field in it has no value, so it is not checked. A value
+A value with a wrong field in it has no value, so it is not checked. One
+that would be too large is such a value. A value
 that is [nested too deep](#depth-of-a-value) is refused before the checks of
 its row. The key of a value that its schema refuses is not read. The input of
 a map is one value, the list, so two refused items are one finding. Each
@@ -288,9 +300,8 @@ allows. The place decides what follows.
 | The input of a run, or the value of a reply | Refused like one that does not fit its schema. The run does not start, and the reply is not recorded. A replay refuses a history that holds one with `INVALID_PAYLOAD` |
 | A value that a binding built | A refused value of an [evaluation fault](#evaluation-faults), before any other check: `INVALID_STATE` for a seed or a combined state, `INVALID_BINDING_RESULT` for every other value, also for a condition, a key and an approval subject |
 
-An approval or a rejection carries no value. The limit is on nesting alone.
-How many bytes a value may have is a limit of the host, which treats a
-larger value in the same way where it enters.
+A decision always has two levels. The limit is on nesting alone. The bytes
+of a value have [a bound of their own](#size-of-a-value).
 
 **Values that the engine assembles.** The engine puts values that passed
 this check into values of its own. Those are not checked where they arise.
@@ -326,6 +337,126 @@ The reference tools end with `VALUE_DEPTH` where they cannot follow one.
 128 and at 129 levels for each of these ways in. It also has runs that
 read a part and the whole of a value that the engine assembled from
 answers of 128 levels. The values are JSON text in `payloads`.
+
+## Size of a value
+
+No value of a run of a 1.2.0 plan has more than 16,777,216 bytes. A value
+of exactly that size passes, and one byte more does not. Without this
+bound, a workflow that returns its input twice in every step doubles the
+value until the host runs out of memory, where the run can neither go on
+nor fail.
+
+The size of a value is the number of bytes of the text that its
+[digest](plans.md) is taken of. Count it as follows.
+
+| Value | Bytes |
+| --- | --- |
+| `null` or `true` | 4 |
+| `false` | 5 |
+| A number | The characters that ECMAScript writes for it, such as `1`, `-0.5` and `1e+21` |
+| A string | 2, and for each character its bytes in UTF-8, which are 1 to 4. A quote, a backslash, a backspace, a tab, a line feed, a form feed and a carriage return count 2. Every other character below U+0020 counts 6, and so does half of a surrogate pair without the other half |
+| A list | 2, the size of each member, and 1 for each member after the first |
+| An object | 2, for each member the size of its key as a string, 1 and the size of its value, and 1 for each member after the first |
+
+So `{"a":[1,"é"]}` has 14 bytes. Spaces and the order of the keys do not
+count. A number counts as the digest writes it and not as it arrived: `1.0`
+has 1 byte, `1E3` has 4 and `1e21` has 5. The text that arrives can
+therefore be shorter than the value, and a value is measured after it is
+read. Count without recursion, and stop once the bound is passed.
+
+The bound holds for every value of the run. The place decides what follows
+for a larger one.
+
+| Where | What follows |
+| --- | --- |
+| The output of a call, the payload of a declared error, or either from a [called workflow](children.md) | The answer [cannot be used](writes.md#what-an-answer-proves): `INVALID_OUTPUT` or `INVALID_ERROR` |
+| A status report, counted as a whole | It is no evidence, like one that does not fit its schema |
+| The input of a run, or the value of a reply | Refused like one that does not fit its schema. A replay refuses a history that holds one with `INVALID_PAYLOAD` |
+| A decision | Refused like a signal that has not the form of one. A replay refuses a history that holds one with `WRONG_SIGNAL` |
+| A value that a binding gives | A wrong field of an [evaluation fault](#evaluation-faults), `VALUE_SIZE` |
+| A value that a step puts together | A fault of the step, `VALUE_SIZE` |
+
+**Where a value enters.** The first four rows follow the rule for
+[depth](#depth-of-a-value): a larger value fits no schema. A host may
+accept less than the bound. It then treats a larger value in the same way,
+and what it did is in the history, so a replay follows the record. The
+bound is the most that any host lets in. A replay refuses a history with a
+larger value, whatever the host accepted.
+
+**Bindings.** A binding builds no value beyond the bound. Each of these is
+a value of its own and is measured alone: the result of the binding, the
+condition of a `choose`, the source of a `project` and each of its
+captures. The bytes are added up while the value is built. A list or an
+object counts its brackets, its commas and its keys when it begins. A part
+counts when it has a value, and a wrong field counts nothing. For a value
+without a wrong field the sum is its size.
+
+A value is too large once the sum has passed the bound. It is then a wrong
+field. Its finding has the code `VALUE_SIZE` and names the first key of
+that value, such as `/steps/go/input/array` or
+`/steps/end/return/project/source/array`.
+
+- It has no value, like every wrong field, so nothing is built with it.
+- Nothing inside it is reported: no other finding, and no read in the
+  [trace](trace.md). So an implementation leaves the value at the bound and
+  builds nothing larger, in whatever order it reads. A `project` over two
+  lists inside each other is left after 16,777,216 bytes, also when it
+  would have many times more.
+- Alone it ends the run with the code `VALUE_SIZE` and a list of one. With
+  problems in other values of the step the code is `WRONG_FIELDS`.
+- The size is asked before the depth and before the checks of
+  [whole values](#evaluation-faults), because the value is never built.
+
+This bounds the memory for a value. The time that a binding takes has no
+bound here: a condition, a source or a capture inside a `project` body is a
+value of its own for every item.
+
+**Values that a step puts together.** Unlike depth, the bound also holds
+for the result of a `requireAll` or a `collect` join and for the
+[progress](#progress-of-a-failed-loop-or-join) of a failed loop or join,
+because many small answers make a large one. The step measures the value
+from its parts before it builds it. With a larger one the step has no
+result and no progress.
+
+- With a `fault` edge the step takes it. The outcome is `{edge: fault,
+  classification: permanent, code: VALUE_SIZE}` and has no `value`. This is
+  how a parent sees an evaluation fault of a [child](children.md#outcome).
+- Without the edge the run ends as `terminated` with `{fault: "evaluation",
+  step, code: "VALUE_SIZE"}`. It has no `findings`, because no binding is at
+  fault.
+- A failed join or loop takes `fault` then, also when a declared error
+  decided the edge before.
+- The answers of the step stay in the history. Nothing is sent again.
+
+A handler on `fault` that reads `value` gets `MISSING_VALUE` after such a
+fault, and the compiler reports the read as `OPTIONAL_PATH`. Route on
+`/steps/x/outcome/code` first.
+
+The other values that a step gives are no larger than what went in. An
+aggregate gives a state that a binding built, `flattenOne` a list that is
+no larger than its input, and a loop the state that it was given or
+answered.
+
+**Records.** `/steps/x/outcome` and `/entry` hold a value with a few
+members beside it. They are records of the run and have no bound of their
+own. A binding that reads one whole gives a value, and that value has the
+bound. The bound is for each value. A run keeps one for every step that has
+completed, so the scope of a step can hold many times the bound.
+
+Plans of 1.0.0 and 1.1.0 keep every result they have. A value of more than
+16,777,216 bytes is outside the portable range there, and a host may refuse
+it.
+
+[sizes.json](../conformance/sizes.json) has values with their size in
+`measures`, and under `runs` a history at the bound and one byte beyond it
+for each row above, the steps that double a value, and joins and loops
+with and without a `fault` edge. A run that a replay accepts has its
+[trace](trace.md) in `trace`. The runs use the lock, the resource and the
+catalog of [checking.json](../conformance/checking.json). The large
+values are not in the file. A payload is its JSON text, or `{before, fill,
+after}` for the text `before`, then the letter `a` `fill` times, then
+`after`. The key of a payload is the digest of that text. Regenerate the
+file with `node tools/size-example.mjs`.
 
 ## Several failures in one join
 

@@ -17179,6 +17179,29 @@
                           "value"
                         ],
                         "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "edge": {
+                            "type": "string",
+                            "const": "fault"
+                          },
+                          "classification": {
+                            "type": "string",
+                            "const": "permanent"
+                          },
+                          "code": {
+                            "type": "string",
+                            "const": "VALUE_SIZE"
+                          }
+                        },
+                        "required": [
+                          "edge",
+                          "classification",
+                          "code"
+                        ],
+                        "additionalProperties": false
                       }
                     ]
                   }
@@ -17330,6 +17353,34 @@
                   "classification",
                   "code",
                   "value"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "step": {
+                    "type": "string",
+                    "const": "go"
+                  },
+                  "edge": {
+                    "type": "string",
+                    "const": "fault"
+                  },
+                  "classification": {
+                    "type": "string",
+                    "const": "permanent"
+                  },
+                  "code": {
+                    "type": "string",
+                    "const": "VALUE_SIZE"
+                  }
+                },
+                "required": [
+                  "step",
+                  "edge",
+                  "classification",
+                  "code"
                 ],
                 "additionalProperties": false
               }
@@ -17768,6 +17819,29 @@
                           "classification",
                           "code",
                           "value"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "edge": {
+                            "type": "string",
+                            "const": "fault"
+                          },
+                          "classification": {
+                            "type": "string",
+                            "const": "permanent"
+                          },
+                          "code": {
+                            "type": "string",
+                            "const": "VALUE_SIZE"
+                          }
+                        },
+                        "required": [
+                          "edge",
+                          "classification",
+                          "code"
                         ],
                         "additionalProperties": false
                       }
@@ -18214,6 +18288,34 @@
                   "classification",
                   "code",
                   "value"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "step": {
+                    "type": "string",
+                    "const": "go"
+                  },
+                  "edge": {
+                    "type": "string",
+                    "const": "fault"
+                  },
+                  "classification": {
+                    "type": "string",
+                    "const": "permanent"
+                  },
+                  "code": {
+                    "type": "string",
+                    "const": "VALUE_SIZE"
+                  }
+                },
+                "required": [
+                  "step",
+                  "edge",
+                  "classification",
+                  "code"
                 ],
                 "additionalProperties": false
               }
@@ -18716,6 +18818,29 @@
                           "value"
                         ],
                         "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "edge": {
+                            "type": "string",
+                            "const": "fault"
+                          },
+                          "classification": {
+                            "type": "string",
+                            "const": "permanent"
+                          },
+                          "code": {
+                            "type": "string",
+                            "const": "VALUE_SIZE"
+                          }
+                        },
+                        "required": [
+                          "edge",
+                          "classification",
+                          "code"
+                        ],
+                        "additionalProperties": false
                       }
                     ]
                   }
@@ -19222,6 +19347,34 @@
                   "classification",
                   "code",
                   "value"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "step": {
+                    "type": "string",
+                    "const": "go"
+                  },
+                  "edge": {
+                    "type": "string",
+                    "const": "fault"
+                  },
+                  "classification": {
+                    "type": "string",
+                    "const": "permanent"
+                  },
+                  "code": {
+                    "type": "string",
+                    "const": "VALUE_SIZE"
+                  }
+                },
+                "required": [
+                  "step",
+                  "edge",
+                  "classification",
+                  "code"
                 ],
                 "additionalProperties": false
               }
@@ -20157,6 +20310,29 @@
                           "classification",
                           "code",
                           "value"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "edge": {
+                            "type": "string",
+                            "const": "fault"
+                          },
+                          "classification": {
+                            "type": "string",
+                            "const": "permanent"
+                          },
+                          "code": {
+                            "type": "string",
+                            "const": "VALUE_SIZE"
+                          }
+                        },
+                        "required": [
+                          "edge",
+                          "classification",
+                          "code"
                         ],
                         "additionalProperties": false
                       }
@@ -21105,6 +21281,34 @@
                   "classification",
                   "code",
                   "value"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "step": {
+                    "type": "string",
+                    "const": "go"
+                  },
+                  "edge": {
+                    "type": "string",
+                    "const": "fault"
+                  },
+                  "classification": {
+                    "type": "string",
+                    "const": "permanent"
+                  },
+                  "code": {
+                    "type": "string",
+                    "const": "VALUE_SIZE"
+                  }
+                },
+                "required": [
+                  "step",
+                  "edge",
+                  "classification",
+                  "code"
                 ],
                 "additionalProperties": false
               }

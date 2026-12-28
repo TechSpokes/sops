@@ -207,6 +207,8 @@ and how often, ending steps it never reached, and these flags.
 
 Each flag includes the answers that led to it. The number of runs grows
 quickly with parallel members, so keep sample inputs to two or three items.
+The explorer tries the samples as they are. It reaches a join whose result
+is [too large](outcomes.md#size-of-a-value) only with samples of that size.
 After `--max-runs` runs for one input, 2,000 by default, the explorer adds as
 many random runs and prints the seed. `complete` is then false. Pass the same
 `--seed` to repeat the report.

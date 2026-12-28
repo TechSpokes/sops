@@ -34,8 +34,9 @@ A map or parallel step has one entry. Its members are already visible as
 deliveries. Reads inside a `project` body or a `combine` binding are left out,
 because they follow from the listed sources. If a read fails, the terminal
 result names the fault. In a 1.2.0 plan the step still reads the rest of its
-bindings, so the entry holds every read that gave a value. In earlier plans
-it holds the reads before the failure.
+bindings, so the entry holds every read that gave a value. A read inside a
+value that is [too large](outcomes.md#size-of-a-value) is left out. In
+earlier plans the entry holds the reads before the failure.
 
 A cancellation request overtakes every edge that no earlier event has
 followed. The run did not take these edges, so a trace leaves them out. If an

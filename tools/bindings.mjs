@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import Ajv from 'ajv/dist/2020.js'
+import { size } from './size.mjs'
 
 const grammar = JSON.parse(readFileSync(new URL('../schemas/binding/1.0.0.schema.json', import.meta.url)))
 const valid = new Ajv({ ownProperties: true }).compile(grammar)
@@ -16,8 +17,8 @@ function tokens(pointer, location) {
 }
 
 // With `lost`, a read through something without a value has no value and
-// is not reported again.
-function read(pointer, context, path, fail = problem, lost = false) {
+// is not reported again. `copy` takes what was found.
+function read(pointer, context, path, fail = problem, lost = false, copy = structuredClone) {
   let current = context
   for (const token of tokens(pointer, path)) {
     if (lost && current === undefined) return
@@ -26,7 +27,7 @@ function read(pointer, context, path, fail = problem, lost = false) {
         !Object.hasOwn(current, token)) return fail('MISSING_VALUE', path)
     current = current[token]
   }
-  return structuredClone(current)
+  return copy(current)
 }
 
 // Both evaluation and graph inspection use the same validated tree.
@@ -76,40 +77,89 @@ export function bindingTree(binding, location = '/binding') {
 // it has no value. A value with a wrong field in it has no value either,
 // and a read of it or below it is not a further wrong field. Nothing is
 // read below a condition or a source without a value.
-export function readBinding(binding, context, location = '/binding', onRead = () => {}, wrong) {
+// With `bound`, no value that the binding gives has more bytes than that:
+// its result, a condition, a source and a capture. The bytes of each are
+// added up while it is built. A list or an object counts its brackets, its
+// commas and its keys when it begins, a part counts when it has a value,
+// and a wrong field counts nothing. Once the sum passes the bound, the
+// value is left at once. It is a wrong field with VALUE_SIZE at its first
+// key, and no other finding and no read from inside it is kept. The reads
+// are then reported when the binding has been read to its end.
+export function readBinding(binding, context, location = '/binding', onRead = () => {}, wrong, bound) {
   function fail(code, location) {
     if (!wrong) problem(code, location)
     if (!wrong.some(field => field.location === location && field.code === code)) wrong.push({ location, code })
   }
   const whole = value => wrong && Object.values(value).includes(undefined) ? undefined : value
+  // The bytes that are left for the value in hand, what is thrown to leave
+  // it, and the reads so far.
+  let room = Infinity
+  const beyond = Symbol('beyond')
+  const kept = []
+  function spend(bytes) {
+    if ((room -= bytes) < 0) throw beyond
+  }
+  function brackets(count, keys = []) {
+    if (bound === undefined) return
+    spend(2 + Math.max(0, count - 1))
+    for (const key of keys) spend(size(key) + 1)
+  }
+  function taken(part) {
+    if (bound === undefined) return structuredClone(part)
+    if (part !== undefined) spend(size(part, room))
+    return part !== null && typeof part === 'object' ? structuredClone(part) : part
+  }
+  // A value of its own, with a bound of its own.
+  function alone(node, scope) {
+    if (bound === undefined) return evaluate(node, scope)
+    const outer = room, reads = kept.length, found = wrong?.length
+    room = bound
+    try {
+      return evaluate(node, scope)
+    } catch (error) {
+      if (error !== beyond) throw error
+      kept.length = reads
+      if (wrong) wrong.length = found
+      return fail('VALUE_SIZE', node.at)
+    } finally {
+      room = outer
+    }
+  }
   function evaluate(node, scope) {
     const run = child => evaluate(child, scope)
-    const fields = () => Object.fromEntries(node.fields.map(([k,v]) => [k, run(v)]))
+    const fields = read => Object.fromEntries(node.fields.map(([k,v]) => [k, read(v)]))
     switch (node.kind) {
       case 'from': {
-        const value = read(node.value, scope, node.at, fail, wrong !== undefined)
-        if (scope === context && value !== undefined) onRead(node.value, value)
+        const value = read(node.value, scope, node.at, fail, wrong !== undefined, taken)
+        if (scope === context && value !== undefined) bound === undefined ? onRead(node.value, value) : kept.push([node.value, value])
         return value
       }
-      case 'value': return structuredClone(node.value)
-      case 'array': return whole(node.entries.map(run))
-      case 'object': return whole(fields())
+      case 'value': return taken(node.value)
+      case 'array':
+        brackets(node.entries.length)
+        return whole(node.entries.map(run))
+      case 'object':
+        brackets(node.fields.length, node.fields.map(([key]) => key))
+        return whole(fields(run))
       case 'choose': {
-        const condition = run(node.when)
+        const condition = alone(node.when, scope)
         if (condition === undefined) return
         if (typeof condition !== 'boolean') return fail('EXPECTED_BOOLEAN', node.when.at)
         return run(condition ? node.yes : node.no)
       }
       case 'project': {
-        const source = run(node.source)
+        const source = alone(node.source, scope)
         const list = Array.isArray(source)
         if (source !== undefined && !list) fail('EXPECTED_ARRAY', node.source.at)
-        const capture = fields()
+        const capture = fields(child => alone(child, scope))
+        if (list) brackets(source.length)
         return list ? whole(source.map((item, index) => evaluate(node.body, { item, index, capture }))) : undefined
       }
     }
   }
-  return evaluate(bindingTree(binding, location), context)
+  const value = alone(bindingTree(binding, location), context)
+  for (const [pointer, read] of kept) onRead(pointer, read)
+  return value
 }
 
 // Project bodies cannot see the graph. Their source and captures are in parent scope.

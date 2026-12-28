@@ -94,8 +94,9 @@ be used. That is the case in both forms.
   request arrived, so the call may have been executed.
 
 Too large means more bytes than the host accepts, or more than
-[128 levels](outcomes.md#depth-of-a-value) of nesting in either form. A
-value that deep fits no schema.
+[128 levels](outcomes.md#depth-of-a-value) of nesting in either form. No
+host accepts more than [16,777,216 bytes](outcomes.md#size-of-a-value). A
+value that large or that deep fits no schema.
 
 Nothing shows what happened when no answer came in time, the connection was
 lost after sending, the server reported an error or the host was
