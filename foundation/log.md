@@ -30,7 +30,7 @@ A run is a trace.
 | `end_time` | End timestamp | When the execution returned. Absent while it has not |
 | `status` | `unset`, `ok` or `error` | `error` when the system did not work |
 | `resource` | The entity that produced the span | The unit that executed |
-| `attributes` | Additional information | See below |
+| `attributes` | Additional information | Not defined yet |
 
 ## Nesting
 
@@ -45,22 +45,7 @@ A step that is executed several times has several entries.
 
 `error` means the system did not work. The entry describes what is wrong.
 
-An outcome of the business is not an error. The entry has status `ok`, and the
-outcome is in its attributes.
-
-## Attributes
-
-| Attribute | Holds |
-| --- | --- |
-| `procedure` | The id of the procedure the step belongs to |
-| `authority` | On whose behalf the run executes |
-| `answer` | The way out the step took |
-| `change` | What the step changed in `data` of the context, as a [JSON Patch](https://www.rfc-editor.org/rfc/rfc6902) |
-
-## Check
-
-Start from `parameters` of the context. Apply every `change` of the run, in
-order. The result equals `data` of the context.
+An outcome of the business is not an error. The entry has status `ok`.
 
 ## Example
 
@@ -73,16 +58,13 @@ start_time: 2026-12-28T09:14:05.120Z
 end_time: 2026-12-28T09:14:05.180Z
 status: { code: ok }
 resource: { unit: org.example.root.counter }
-attributes:
-  procedure: org.example.count-down
-  authority: user-1
-  change: [{ op: replace, path: /number, value: 9 }]
 ```
 
 ## Not settled
 
 - Whether the log is required, as the proof of what was executed, or optional.
-- The names of the attributes.
+- The attributes of an entry. They depend on what a procedure and its steps are,
+  which is not defined yet.
 - How the order of entries is fixed when clocks disagree.
 - How a large or sensitive value is written in `change`.
 - How a long log is cut into parts that can be checked alone.
