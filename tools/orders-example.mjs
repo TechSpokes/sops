@@ -204,7 +204,7 @@ export function checkVectors() {
 // ---- Writes
 const policy = { maxAttempts: 3, backoff: { initialMs: 100, factor: 2, maxMs: 300 }, deadlineMs: 1000 }
 // A write without a status operation and a read, each with a `fault` edge,
-// and the read without one. See "What an answer proves" in docs/writes.md.
+// and the read without one. See "What an answer proves" in docs/engine.md.
 const lookup = { call: 'ledger', input: { object: { key: from('/input/order'), effect: literal('sha256-' + '0'.repeat(64)), attempt: literal(1) } },
   success: 'end' }
 const answered = {

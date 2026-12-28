@@ -1,4 +1,4 @@
-// How deep a value is nested. See "Depth of a value" in docs/outcomes.md.
+// How deep a value is nested. See "Depth of a value" in docs/engine.md.
 // Nothing here recurses, so a value of any depth gets an answer.
 
 // The most levels of a value that a run of a 1.2.0 plan uses.

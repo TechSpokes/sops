@@ -143,7 +143,7 @@ function signalFor(request, { kind, value }) {
 }
 
 // Settle a call whose complete answer cannot be used, by the rule of
-// "What an answer proves" in docs/writes.md. The script gives the answer, and
+// "What an answer proves" in docs/engine.md. The script gives the answer, and
 // for a write with a status operation also the report of that operation.
 function refuse(host, bundle, sources, { request, delivery }, { unusable, report }) {
   if (['1.0.0', '1.1.0'].includes(bundle.plan.schemaVersion)) throw Error('UNSUPPORTED_VERSION')

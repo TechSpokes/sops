@@ -89,7 +89,7 @@ answers:
 - The answer must be one that cannot be used: an output that does not fit, a
   code that is not declared, or a payload that does not fit its code. An
   answer that fits is reported as `USABLE`.
-- The call ends as [what an answer proves](writes.md#what-an-answer-proves)
+- The call ends as [what an answer proves](engine.md#what-an-answer-proves)
   says. An operation that only reads and a write without a status operation
   fail with the code `INVALID_OUTPUT` or `INVALID_ERROR`.
 - A write with a status operation needs `report`, the full answer of that
@@ -208,7 +208,7 @@ and how often, ending steps it never reached, and these flags.
 Each flag includes the answers that led to it. The number of runs grows
 quickly with parallel members, so keep sample inputs to two or three items.
 The explorer tries the samples as they are. It reaches a join whose result
-is [too large](outcomes.md#size-of-a-value) only with samples of that size.
+is [too large](engine.md#size-of-a-value) only with samples of that size.
 After `--max-runs` runs for one input, 2,000 by default, the explorer adds as
 many random runs and prints the seed. `complete` is then false. Pass the same
 `--seed` to repeat the report.
@@ -283,16 +283,8 @@ of its declared errors has none. Its flags are `ORDER_DEPENDENT`,
 
 ## Vectors
 
-[scripts.json](../conformance/scripts.json) has the result of each case of
-every example script and the report of the explorer. The result of a case
-is its `problems`, its `stubbed` answers and how the run ended. `changed`
-holds scripts that go wrong, with the problem of the case or the code that
-refuses the script. A script there with `whole` was run with `--whole`,
-and one with `turns` with that number as `--max-turns`. `files` holds the
-workflows of a script that are no examples. `texts` holds script files as
-they are written that are refused before anything is read from them. Every
-code of this page has a vector. Regenerate the file with
-`node tools/scripts-example.mjs`.
+The vectors are in [scripts.json](../conformance/scripts.json), see
+[what an engine must pass](vectors.md). Every code of this page has a vector.
 
 Every result of a case is normative. Every report under `explore` is
 complete. Compare [what a report fixes](#what-a-report-fixes) of it. The

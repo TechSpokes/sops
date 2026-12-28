@@ -124,17 +124,8 @@ child or choose a child at run time.
 
 ## Vectors
 
-[children.json](../conformance/children.json) has both histories for each
-outcome, a cancellation during the wait, and an uncertain start that is
-resolved both ways. `foreign` has a parent that finds another run under the
-ID of its child: when the result is due, at the lookup after an uncertain
-start, and when the parent is cancelled. It also has the headers that do and
-do not make a run its child. `compositions` has one that fits the plans and
-some that do not. `open` holds a pair in the middle of the wait, from which
-both sides can be replayed. The functions are in
+The vectors are in [children.json](../conformance/children.json), and for
+runs that move in [migrations.json](../conformance/migrations.json). See
+[what an engine must pass](vectors.md). The functions are in
 [children.mjs](../tools/children.mjs), and a synthetic host in
 [children-example.mjs](../tools/children-example.mjs).
-
-[migrations.json](../conformance/migrations.json) has parents and children
-that move while the other one waits. See
-[moving a running execution](migration.md#vectors).

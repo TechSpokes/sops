@@ -19,8 +19,6 @@ with the results available on each incoming edge.
 | How does one workflow call another? | [Child workflows](children.md) | [Parent](../examples/orders/workflow.yaml) and [child](../examples/orders/review.yaml) |
 | Which parts of my workflow are weak? | [Checks before the first run](checking.md) | [Reports of the examples](../conformance/reports.json) |
 | How do I test the logic without providers? | [Scripted tests and exploration](testing.md) | [Example scripts](../examples/scripts) |
-| How do I write a provider in TypeScript? | [Types for providers](types.md) | [Handler](../examples/orders/charge.mts) |
-| Can a running execution move to a corrected workflow? | [Moving a running execution](migration.md) | [Vectors](../conformance/migrations.json) |
 | Where does a diagram node come from? | [Diagram generation](diagrams.md) | [Advanced views and source links](advanced-views.md) |
 
 Use `schemaVersion` as a string. All workflow versions use explicit
@@ -28,6 +26,15 @@ Use `schemaVersion` as a string. All workflow versions use explicit
 ownership. The host decides whether a caller can perform an operation.
 The outer graph is acyclic. Use a mapped call for array items or a bounded
 1.1 loop for successive states.
+
+## Engines, hosts and providers
+
+| Question | Read | Inspect |
+| --- | --- | --- |
+| What does an engine do where a workflow or an answer is wrong? | [Rules for an engine of 1.2.0](engine.md) | [Checking vectors](../conformance/checking.json) |
+| What must an engine pass to claim 1.2? | [What an engine must pass](vectors.md) | [Vector files](../conformance) |
+| Can a running execution move to a corrected workflow? | [Moving a running execution](migration.md) | [Vectors](../conformance/migrations.json) |
+| How do I write a provider in TypeScript? | [Types for providers](types.md) | [Handler](../examples/orders/charge.mts) |
 
 ## From source to execution
 

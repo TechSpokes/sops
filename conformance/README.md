@@ -48,7 +48,7 @@ plan and snapshot shapes. The runners do not validate arbitrary documents.
 The write row is about writes. For a plan from 1.2.0 an unknown outcome of an
 operation that declares `effects: none` or `read` needs no reconciliation,
 because the contract proves that nothing changed. See
-[what an answer proves](../docs/writes.md#what-an-answer-proves).
+[what an answer proves](../docs/engine.md#what-an-answer-proves).
 
 For both comparisons a missing event value yields MISSING_VALUE. Null or a
 malformed operand yields INVALID_VALUE. Rust checks calendar fields before
@@ -79,8 +79,6 @@ host must still persist decisions atomically and fence abandoned workers.
 
 ## Large values
 
-[sizes.json](sizes.json) has runs with values of 16,777,216 bytes for the
-[size of a value](../docs/outcomes.md#size-of-a-value). The file does not
-hold them. A payload there is its JSON text, or `{before, fill, after}` for
-the text `before`, then the letter `a` `fill` times, then `after`. Build the
-bytes from that before a replay. The key of the payload is their digest.
+[sizes.json](sizes.json) does not hold its values of 16,777,216 bytes. Build
+the bytes of a payload from its description before a replay, as
+[what an engine must pass](../docs/vectors.md) says.

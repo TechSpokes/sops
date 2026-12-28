@@ -59,7 +59,7 @@ TYPE_MISMATCH /steps/go/input/value at flow.yaml:7:14, field /order, expected st
 1.1.0 are frozen. They still compile and only list their findings, in the
 form they always had: one entry of `status`, `location` and `code` for each
 location and code, in the order the bindings are read. A
-[run](outcomes.md#evaluation-faults) names every problem of a step in
+[run](engine.md#evaluation-faults) names every problem of a step in
 `findings` with `location` and `code` as well.
 
 | Code | `expected` | `found` |
@@ -319,7 +319,7 @@ branch of a `choose` in it, into one `CHECK_ITEMS`.
 | `MISSING_ERROR_EDGE` | A declared error has no `error` edge | |
 | `UNKNOWN_CASE`, `INCOMPLETE_ROUTE` | See below | |
 | `INVALID_BUSINESS_KEY`, `INVALID_RECONCILE` | A [write contract](writes.md) contradicts itself | As `CHECK_BUSINESS_KEY`, `CHECK_RECONCILE` |
-| `UNDECLARED_EFFECT` | A workflow calls an operation with [stronger effects](writes.md#what-an-answer-proves) than it provides | |
+| `UNDECLARED_EFFECT` | A workflow calls an operation with [stronger effects](engine.md#what-an-answer-proves) than it provides | |
 
 **Known sets.** A `route` knows its possible values if its schema, after
 following `$ref`, has a string `const`, an `enum` of strings only, or
@@ -328,25 +328,8 @@ the set is an `UNKNOWN_CASE`. Without `else`, a set that is not known or not
 covered is an `INCOMPLETE_ROUTE`. A schema that takes more than 64 steps in
 a row at one value, or that returns to itself there, is not a known set.
 
-[checking.json](../conformance/checking.json) has a case for each rule in
-`bindings`, `combines` and `sets`, the scope after each kind of step, and a
-rejected document for each code with every finding. Each case in `bindings`
-has the same result on a checker of its own and after any other case.
-`schemas` has a workflow for each schema that is refused, and for schemas
-that compile and run. It has every keyword of a step at 64 and at 65 steps
-and in a schema that names itself, and circles at the limit, with and
-without a way out. `faults` has runs that end with an
-[evaluation fault](outcomes.md#evaluation-faults), over the operations in
-`catalog`. `levels` has histories with values at and beyond the
-[depth of a value](outcomes.md#depth-of-a-value). A run there with a
-`catalog` of its own was compiled with that one.
-[sizes.json](../conformance/sizes.json) has the same for the
-[size of a value](outcomes.md#size-of-a-value), with large values written
-as a short description. The codes for contracts
-are in
-[writes.json](../conformance/writes.json) and
-[checks.json](../conformance/checks.json). Regenerate it with
-`node tools/checking-example.mjs`.
+[checking.json](../conformance/checking.json) has a case for each rule,
+see [what an engine must pass](vectors.md).
 
 ## Warnings
 

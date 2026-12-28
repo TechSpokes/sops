@@ -57,6 +57,5 @@ Copy the five entries into the catalog and add the schema file to the
 [resource lock](resources.md). `published` in [checks.mjs](../tools/checks.mjs)
 is the lock entry. See the [orders example](../examples/orders).
 
-[checks.json](../conformance/checks.json) has results for each operation with
-boundary values, inputs that must be rejected, and runs with their trace. They
-include checks beside calls that fail, are collected or are cancelled.
+The vectors are in [checks.json](../conformance/checks.json), see
+[what an engine must pass](vectors.md).

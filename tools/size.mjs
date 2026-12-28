@@ -1,4 +1,4 @@
-// How many bytes a value has. See "Size of a value" in docs/outcomes.md.
+// How many bytes a value has. See "Size of a value" in docs/engine.md.
 // Nothing here recurses or copies, so a value of any size gets an answer.
 
 // The most bytes of a value that a run of a 1.2.0 plan holds.

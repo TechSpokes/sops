@@ -311,50 +311,6 @@ and their `parent` header.
 
 ## Vectors
 
-[migrations.json](../conformance/migrations.json) has allowed and rejected
-changes to completed, open and due steps, with and without recorded
-transitions, moves between 1.1.0 and 1.2.0 and changed schemas. Two plans
-there differ only in the name of a parallel member, once with claims and
-once without. Two records have a claim that only the new plan refuses with
-`JOIN_STOPPED`, once with another join and once with the same. `moved` is a
-run that finished after its move. A case with `deployment` names the
-deployment revision of the move. Without one the deployment stays, so equal
-plans are a `SAME_PLAN`. A case with `bindings` gives what both deployments
-bind, in `from` and `to`. Some of them have an open call to a provider
-whose binding changes, in flight, uncertain or fenced.
-
-`trees` has runs that call each other. Each has the finished `parent` and
-its `children`, every run with its admission, history, payloads and result.
-The checks of their moves are among the cases.
-
-| Run | What moves |
-| --- | --- |
-| `parent moved while its child runs` | The parent, to another plan and deployment |
-| `child moved while its parent waits` | The child |
-| `parent and child moved`, `child and parent moved` | Both, in either order |
-| `deployment moved alone` | The parent, to another deployment. One child was started before, one starts after |
-| `child started after its parent has moved to another plan` | The parent. The later call still has the revision of the header |
-| `slot bound to a provider after the move` | The parent, to a deployment without a workflow for the slot. The started child is kept |
-| `call claimed before the move and started after it` | The parent. The child is what the new deployment binds |
-| `call claimed again after the move` | The parent. The first attempt started nothing, the second starts under the new binding |
-| `call claimed for a workflow and not started, slot bound to a provider after the move` | The parent. The attempt is refused and the next claim is an ordinary call |
-| `call claimed for a workflow, slot bound to a provider before the start` | The parent. The record has `claimed`, `migrated`, `uncertain`, `fencedNotStarted` and the second claim |
-
-`deployments` says what each deployment binds to every slot: a workflow by
-its plan revision, or a provider by a name. The deployment revisions of the
-vectors are labels. Each is the digest of a name and not of a package, and
-stands for the deployment of every plan that is used with it. `admissions`
-has deployments as the plan of a run and the workflow of each slot, with
-the reasons that refuse them at the first step of the move.
-
-Every run passes the audit, also with these bindings, and every child
-passes the audit against its parent. `headers` has the `parent` headers
-that do and do not make a run the child of `delivery`, a call that was
-claimed after a move. `refused` holds records that a replay or the audit
-refuses, as `check` says, with the code in `error`. Two of them moved while
-a call to a provider was uncertain. The audit needs the bindings to refuse
-them. With the check `child` an entry holds a `parent` and a `child`. Each
-of the two replays and passes the audit by itself, and the audit of the
-child against the parent refuses the two together. One of them has a fence
-on a claim whose child exists. Regenerate the file with
-`node tools/migration-example.mjs`.
+The vectors are in [migrations.json](../conformance/migrations.json), see
+[what an engine must pass](vectors.md). The functions are in
+[migrate.mjs](../tools/migrate.mjs).

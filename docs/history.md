@@ -53,7 +53,7 @@ required to regenerate a settled result.
 For plans from 1.2.0 the declared effects say when execution is known and
 what follows. A complete answer that cannot be used proves that the call was
 executed, and an operation that only reads is never left uncertain. See
-[what an answer proves](writes.md#what-an-answer-proves).
+[what an answer proves](engine.md#what-an-answer-proves).
 
 Use `appendReceipt` to deduplicate by delivery and complete outcome before
 an atomic compare-and-append. It returns a proposed history and a change flag.

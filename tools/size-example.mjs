@@ -1,4 +1,4 @@
-// Vectors for "Size of a value" in docs/outcomes.md. The runs use the lock,
+// Vectors for "Size of a value" in docs/engine.md. The runs use the lock,
 // the resource and the catalog of checking.json.
 // node tools/size-example.mjs writes them with the results.
 import { writeFileSync } from 'node:fs'
