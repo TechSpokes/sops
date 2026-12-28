@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { advancedReplay } from '../tools/advanced.mjs'
+import { advancedReplay, lockedSchemas } from '../tools/advanced.mjs'
 import { bindingTree, readBinding } from '../tools/bindings.mjs'
 import { calling, lock, resource } from '../tools/checking-example.mjs'
 import { usableSchemas } from '../tools/locked-schemas.mjs'
@@ -12,6 +12,8 @@ import { largestValue, size, small } from '../tools/size.mjs'
 import { vectors, written } from '../tools/size-example.mjs'
 import { planGraph } from '../tools/step-shape.mjs'
 import { stepTypes } from '../tools/step-types.mjs'
+import { exact, multiple, readValue } from '../tools/value.mjs'
+import { readWorkflow } from '../tools/workflow.mjs'
 
 const read = name => JSON.parse(readFileSync(new URL('../conformance/' + name, import.meta.url)))
 const committed = read('sizes.json')
@@ -50,12 +52,12 @@ test('the size of a value is the number of bytes of its canonical form', () => {
     assert.equal(size(value), bytes, text)
     assert.equal(Buffer.byteLength(canonical), bytes, text)
     // The canonical form is the text that the digest is taken of.
-    assert.equal(digest(value), sha(canonical), text)
+    assert.deepEqual([digest(value), sha(canonical)], [committed.measures.find(measure => measure.text === text).digest, digest(value)], text)
   }
   const sizes = Object.fromEntries(committed.measures.map(({ text, bytes }) => [text, bytes]))
   assert.deepEqual([sizes.null, sizes.true, sizes.false, sizes['[]'], sizes['{}'], sizes['""']], [4, 4, 5, 2, 2, 2])
   // A number has the size of what the digest writes, not of what arrived.
-  assert.deepEqual([sizes['1.0'], sizes['-0'], sizes['1E3'], sizes['1e21'], sizes['123456789012345678901'], sizes['1e-7']], [1, 1, 4, 5, 21, 4])
+  assert.deepEqual([sizes['1.0'], sizes['-0'], sizes['1E3'], sizes['1e21'], sizes['12.5'], sizes['0.1'], sizes['1e-7']], [1, 1, 4, 5, 4, 3, 4])
   // A string: two bytes for a quote, a backslash and the short escapes,
   // six for another control character and for half of a pair, otherwise
   // the bytes of UTF-8.
@@ -381,4 +383,90 @@ test('plans of 1.0.0 and 1.1.0 keep every result, also with a value beyond the b
     findings: [{ location: '/steps/end/return/object', code: 'VALUE_SIZE' }] })
   assert.throws(() => result('1.2.0', bound), { message: 'INVALID_PAYLOAD' })
   assert.equal(result('1.2.0', 100).status, 'returned')
+})
+
+test('a number of a 1.2.0 run is any finite number that a double holds, and the schema decides the rest', () => {
+  const { lock: own, resource: text, catalog: operations, document, runs } = committed.numbers
+  const local = new Map([[JSON.parse(text).$id, Buffer.from(text)]])
+  const given = { catalog: operations, catalogIntegrity: catalogDigest(operations), lock: own, sources: local }
+  const bundle = compilePlan(JSON.stringify(document), given)
+  const results = {}
+  for (const { name, history, payloads, expected, trace, error } of runs) {
+    const { events, ...admission } = history
+    const edges = []
+    const fold = () => advancedReplay(bundle, local)(history, admission, new Map(Object.entries(payloads).map(([key, payload]) => [key, Buffer.from(payload)])),
+      { onEdge: ({ reads, ...entry }) => edges.push({ ...entry, reads: reads.map(({ pointer, digest }) => ({ pointer, digest })) }) })
+    if (error) assert.throws(fold, { message: error }, name)
+    else assert.deepEqual([fold(), edges], [expected, trace], name)
+    results[name] = error ?? expected.status
+  }
+  assert.deepEqual(results, { 'numbers with and without a fraction': 'returned', 'price of 0.07, a multiple of 0.01': 'returned',
+    'price of 0.075, no multiple of 0.01': 'INVALID_PAYLOAD', 'number that is not finite': 'INVALID_PAYLOAD',
+    'whole number that a double does not hold': 'INVALID_PAYLOAD', 'key twice in an answer': 'INVALID_PAYLOAD' })
+
+  // 12.5, 0.1, 1.0, -0 and 1e21 arrive in the input and, written in another
+  // way, in the answer. A binding puts the input beside the constant 0.5.
+  const [passed] = runs
+  const arrived = Object.values(passed.payloads)
+  assert.ok(arrived.includes('{"amounts":[12.5,0.1,1.0,-0,1e21],"price":19.99}'))
+  assert.ok(arrived.includes('{"amounts":[1.25e1,1E-1,1,0.0,1000000000000000000000],"price":7e-2}'))
+  assert.deepEqual(document.steps.go.input, { object: { order: from('/input'), half: literal(0.5) } })
+  // Every one is the same number in the result, written the ECMAScript way.
+  assert.deepEqual(passed.expected.value, { half: 0.5, order: { amounts: [12.5, 0.1, 1, 0, 1e21], price: 0.07 } })
+  assert.deepEqual(passed.result, { canonical: '{"half":0.5,"order":{"amounts":[12.5,0.1,1,0,1e+21],"price":0.07}}',
+    digest: sha('{"half":0.5,"order":{"amounts":[12.5,0.1,1,0,1e+21],"price":0.07}}'), bytes: 66 })
+  assert.deepEqual([digest(passed.expected.value), size(passed.expected.value)], [passed.result.digest, passed.result.bytes])
+  // The step read the input as that value: the digest of the read is the
+  // one of the canonical text, not of the text that arrived.
+  const [{ reads: [read] }] = passed.trace
+  assert.deepEqual(read, { pointer: '/input', digest: sha('{"amounts":[12.5,0.1,1,0,1e+21],"price":19.99}') })
+  // The effect ID of the call covers its input, so a claim fits only an
+  // engine that built the same value.
+  assert.equal(passed.history.events[0].kind, 'claimed')
+
+  // A number token: finite, and exact if it is whole.
+  const tokens = { '12.5': true, '0.1': true, '1.0': true, '-0': true, '1e21': true, '9007199254740992': true, '0.10000000000000001': true,
+    '1e-400': true, '1e400': false, '-1e400': false, '9007199254740993': false, '1e23': false, '123456789012345678901': false,
+    '01': false, '+1': false, '.5': false, '0x10': false, NaN: false, Infinity: false }
+  for (const [token, holds] of Object.entries(tokens)) assert.equal(exact(token), holds, token)
+  // A text of a value, with the code of what refuses it.
+  const refused = text => {
+    try {
+      readValue(text)
+    } catch ({ message }) {
+      return message
+    }
+  }
+  assert.deepEqual(['[1e400]', '{"a":[9007199254740993]}', '{"a":1,"a":2}', '{"a":1,"\\u0061":1}', '{"a":', '{"a":{"a":1},"b":[{"a":1},{"a":"1e400"}]}'].map(refused),
+    ['INVALID_NUMBER', 'INVALID_NUMBER', 'DUPLICATE_KEY', 'DUPLICATE_KEY', 'INVALID_JSON', undefined])
+  assert.ok(Object.is(readValue('[-0]')[0], 0))
+
+  // `multipleOf` decides on the decimal written forms.
+  for (const [value, of, holds] of [[0.07, 0.01, true], [19.99, 0.01, true], [0.075, 0.01, false], [4.35, 0.01, true], [0.3, 0.1, true],
+    [12.5, 0.5, true], [1e21, 1000, true], [1e21, 3, false], [0, 0.01, true], [-0.03, 0.01, true], [1e-7, 1e-8, true], [7, 2, false]])
+    assert.equal(multiple(value, of), holds, value + ' ' + of)
+  const order = 'https://schemas.example.org/numbers/order/1'
+  const schemas = usableSchemas(bundle.plan, local)
+  const priced = price => schemas.validate(order, { amounts: [], price })
+  assert.deepEqual([0.07, 19.99, 0.075, Infinity, NaN].map(priced), [true, true, false, false, false])
+  // Plans of 1.0.0 and 1.1.0 keep the answer of the library, which divides
+  // in binary floating point.
+  const earlier = lockedSchemas(own, local)
+  assert.deepEqual([0.07, 19.99, 0.5].map(price => earlier.validate(order, { amounts: [], price })), [false, false, true])
+
+  // A constant in a 1.2.0 source is any such number. Earlier versions take
+  // whole numbers only.
+  const source = JSON.stringify(document)
+  const written = token => source.replaceAll('"value":0.5', '"value":' + token)
+  const constant = token => readWorkflow(written(token)).steps.go.input.object.half.value
+  assert.deepEqual(['0.5', '12.5', '1e21', '1.0', '-0'].map(constant), [0.5, 12.5, 1e21, 1, 0])
+  assert.ok(Object.is(constant('-0'), 0))
+  for (const token of ['1e400', '9007199254740993', '.5', '0x10']) assert.throws(() => constant(token), { code: 'INVALID_NUMBER' }, token)
+  assert.throws(() => readWorkflow(source.replace('"start":"go"', '"start":"go","start":"go"')), { code: 'DUPLICATE_KEY' })
+  for (const version of ['1.0.0', '1.1.0'])
+    assert.throws(() => readWorkflow(source.replace('"schemaVersion":"1.2.0"', '"schemaVersion":"' + version + '"')), { code: 'INVALID_NUMBER' }, version)
+  // The plan of the source holds the constant, and a whole number in
+  // another form gives the same revision.
+  assert.equal(compilePlan(written('5e-1'), given).revision, bundle.revision)
+  assert.equal(compilePlan(source, given).plan.nodes.find(node => node.id === 'go').input.object.half.value, 0.5)
 })

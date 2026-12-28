@@ -1,6 +1,8 @@
-// Vectors for "Size of a value" in docs/engine.md. The runs use the lock,
-// the resource and the catalog of checking.json.
+// Vectors for "Size of a value" and "Numbers" in docs/engine.md. The runs
+// use the lock, the resource and the catalog of checking.json. The runs
+// under `numbers` have a small lock of their own.
 // node tools/size-example.mjs writes them with the results.
+import { createHash } from 'node:crypto'
 import { writeFileSync } from 'node:fs'
 import { fixture } from './advanced-example.mjs'
 import { digest } from './canonical.mjs'
@@ -18,7 +20,7 @@ const filled = bytes => 'a'.repeat(bytes - 2)
 
 // A value as it arrives, with its canonical form. The size is the number
 // of bytes of that form.
-const arriving = ['null', 'true', 'false', '0', '-0', '1.0', '1E3', '1e21', '123456789012345678901', '0.000001', '1e-7', '-12.50',
+const arriving = ['null', 'true', 'false', '0', '-0', '1.0', '1E3', '1e21', '12.5', '0.1', '0.000001', '1e-7', '-12.50',
   '""', '"a"', '"\\u0041"', '"é"', '"\\u00e9"', '"\\ud83d\\ude00"', '"\\ud83d"', '"\\ude00\\ud83d"', '"\\"\\\\\\/"',
   '"\\b\\t\\n\\f\\r"', '"\\u0000\\u001f"', '"\\u007f\\u2028"', '[]', '{}', '[ 1 , 2 ]', '{"b": [1, "é"], "a": {}}',
   '{"10": null, "9": [[], {}], "k\\"": "\\n"}']
@@ -126,11 +128,93 @@ function described(bytes) {
 }
 export const written = payload => typeof payload === 'string' ? payload : payload.before + 'a'.repeat(payload.fill) + payload.after
 
+// ---- Numbers
+const sha = text => 'sha256-' + createHash('sha256').update(text).digest('hex')
+const dialect = 'https://json-schema.org/draft/2020-12/schema'
+const numbersId = 'https://schemas.example.org/numbers/1'
+const named = name => ({ $ref: 'https://schemas.example.org/numbers/' + name + '/1' })
+// An order has amounts of any kind and a price in hundredths. The
+// operation gets the order with a constant beside it and answers with an
+// order.
+const numbersResource = JSON.stringify({ $schema: dialect, $id: numbersId, $defs: {
+  order: { $id: named('order').$ref, type: 'object', additionalProperties: false, required: ['amounts', 'price'],
+    properties: { amounts: { type: 'array', items: { type: 'number' } }, price: { type: 'number', multipleOf: 0.01 } } },
+  priced: { $id: named('priced').$ref, type: 'object', additionalProperties: false, required: ['order', 'half'],
+    properties: { order: named('order'), half: { type: 'number' } } } } })
+const numbersLock = { lockVersion: '1.0.0', entry: 'org.example.numbers', resources: [{ alias: 'org.example.numbers', id: numbersId,
+  retrieval: numbersId, dialect, version: '1.0.0', imports: [], integrity: sha(numbersResource) }] }
+const desk = 'https://contracts.example.org/numbers/desk/1'
+const numbersCatalog = [{ contract: desk, operation: 'echo', input: named('priced'), output: named('order'), errors: {},
+  interaction: 'requestReply', permissions: [], cancellation: 'cooperative', effects: 'read', idempotency: 'natural' }]
+const priced = order => ({ object: { order, half: literal(0.5) } })
+const numbersDocument = { schemaVersion: '1.2.0', id: 'https://example.org/workflows/numbers/1',
+  provides: { contract: 'https://contracts.example.org/numbers/1', operation: 'pass', interaction: 'requestReply', permissions: [],
+    cancellation: 'cooperative', effects: 'read', idempotency: 'natural', input: named('order'), output: named('priced'), errors: {} },
+  requires: { echo: { contract: desk, operation: 'echo' } }, start: 'go',
+  steps: { go: { call: 'echo', input: priced(input), success: 'end' }, end: { return: priced(from('/steps/go/output')) } } }
+const plain = { amounts: [], price: 1 }
+// Each run: the input, the answer of the operation if there is one, and
+// the texts as they arrive in place of the texts that the host would
+// write: for the input first, then for the answer.
+const numbered = {
+  // The answer has the same numbers written in another way.
+  'numbers with and without a fraction': [{ amounts: [12.5, 0.1, 1, 0, 1e21], price: 19.99 }, { amounts: [12.5, 0.1, 1, 0, 1e21], price: 0.07 },
+    ['{"amounts":[12.5,0.1,1.0,-0,1e21],"price":19.99}', '{"amounts":[1.25e1,1E-1,1,0.0,1000000000000000000000],"price":7e-2}']],
+  'price of 0.07, a multiple of 0.01': [{ amounts: [], price: 0.07 }, { amounts: [], price: 0.07 }],
+  'price of 0.075, no multiple of 0.01': [{ amounts: [], price: 0.075 }],
+  'number that is not finite': [plain, undefined, ['{"amounts":[1e400],"price":1}']],
+  'whole number that a double does not hold': [plain, undefined, ['{"amounts":[9007199254740993],"price":1}']],
+  'key twice in an answer': [plain, plain, [undefined, '{"amounts":[],"price":1,"price":1}']]
+}
+function numberVectors() {
+  const sources = new Map([[numbersId, Buffer.from(numbersResource)]])
+  const { bundle } = compile(JSON.stringify(numbersDocument), { catalog: numbersCatalog, catalogIntegrity: catalogDigest(numbersCatalog),
+    lock: numbersLock, sources })
+  const runs = Object.entries(numbered).map(([name, [value, answer, arrived = []]]) => {
+    const run = fixture(value, bundle, digest('numbers deployment'), { sources, record: true })
+    // A run without an answer has only its input.
+    let failed
+    try {
+      if (answer) {
+        run.settle(run.claim(), answer)
+        run.finish()
+      }
+    } catch ({ message }) {
+      failed = message
+    }
+    // Put each text that arrived in place of the one that the host wrote.
+    // The key of a payload is the digest of its text.
+    let record = JSON.stringify(run.history)
+    const payloads = new Map(run.payloads)
+    for (const [index, text] of arrived.entries()) {
+      if (text === undefined) continue
+      const key = sha(JSON.stringify([value, answer][index]))
+      payloads.delete(key)
+      payloads.set(sha(text), Buffer.from(text))
+      record = record.replaceAll(key, sha(text))
+    }
+    const history = JSON.parse(record)
+    const { events, ...admission } = history
+    const stored = Object.fromEntries([...payloads].map(([key, bytes]) => [key, bytes.toString()]))
+    try {
+      const expected = run.fold(history, admission, payloads)
+      if (failed) throw Error(failed)
+      const text = digestText(expected.value)
+      return { name, history, payloads: stored, expected, trace: trace(run.fold, history, admission, payloads),
+        result: { canonical: text, digest: digest(expected.value), bytes: size(expected.value) } }
+    } catch ({ message }) {
+      if (message !== 'INVALID_PAYLOAD') throw Error(name + ': ' + message)
+      return { name, history, payloads: stored, error: message }
+    }
+  })
+  return { lock: numbersLock, resource: numbersResource, catalog: numbersCatalog, document: numbersDocument, runs }
+}
+
 export function vectors() {
   const sources = new Map([[JSON.parse(resource).$id, Buffer.from(resource)]])
   const measures = arriving.map(text => {
     const canonical = digestText(JSON.parse(text))
-    return { text, canonical, bytes: size(JSON.parse(text)) }
+    return { text, canonical, digest: digest(JSON.parse(text)), bytes: size(JSON.parse(text)) }
   })
   const runs = Object.entries(sized).map(([name, [steps, value, act = () => {}, refusal = 'INVALID_PAYLOAD']]) => {
     const doc = calling(steps)
@@ -153,7 +237,7 @@ export function vectors() {
       return { name, document: doc, ...own, history, payloads: stored(), error: message }
     }
   })
-  return { bound, measures, runs }
+  return { bound, measures, runs, numbers: numberVectors() }
 }
 // The text that a digest is taken of.
 function digestText(value) {

@@ -4536,6 +4536,16 @@
       "error": "INVALID_NUMBER 6:33"
     },
     {
+      "name": "number that is not finite",
+      "text": "schemaVersion: 1.0.0\nworkflow: ../orders/workflow.yaml\ndependencies: ../orders\ncases:\n  - name: a small order needs no review\n    input: { order: A1, amount: 1e400 }\n    answers:\n      charge: { ok: { receipt: R1 } }\n    expect: { status: returned, step: placed }\n",
+      "error": "INVALID_NUMBER 6:33"
+    },
+    {
+      "name": "whole number that a double does not hold",
+      "text": "schemaVersion: 1.0.0\nworkflow: ../orders/workflow.yaml\ndependencies: ../orders\ncases:\n  - name: a small order needs no review\n    input: { order: A1, amount: 9007199254740993 }\n    answers:\n      charge: { ok: { receipt: R1 } }\n    expect: { status: returned, step: placed }\n",
+      "error": "INVALID_NUMBER 6:33"
+    },
+    {
       "name": "key written twice",
       "text": "schemaVersion: 1.0.0\nworkflow: ../orders/workflow.yaml\nworkflow: other.yaml\ndependencies: ../orders\ncases:\n  - name: a small order needs no review\n    input: { order: A1, amount: 100 }\n    answers:\n      charge: { ok: { receipt: R1 } }\n    expect: { status: returned, step: placed }\n",
       "error": "INVALID_SCRIPT"

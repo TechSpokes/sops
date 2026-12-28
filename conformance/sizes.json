@@ -4,146 +4,181 @@
     {
       "text": "null",
       "canonical": "null",
+      "digest": "sha256-74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
       "bytes": 4
     },
     {
       "text": "true",
       "canonical": "true",
+      "digest": "sha256-b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
       "bytes": 4
     },
     {
       "text": "false",
       "canonical": "false",
+      "digest": "sha256-fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa",
       "bytes": 5
     },
     {
       "text": "0",
       "canonical": "0",
+      "digest": "sha256-5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9",
       "bytes": 1
     },
     {
       "text": "-0",
       "canonical": "0",
+      "digest": "sha256-5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9",
       "bytes": 1
     },
     {
       "text": "1.0",
       "canonical": "1",
+      "digest": "sha256-6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
       "bytes": 1
     },
     {
       "text": "1E3",
       "canonical": "1000",
+      "digest": "sha256-40510175845988f13f6162ed8526f0b09f73384467fa855e1e79b44a56562a58",
       "bytes": 4
     },
     {
       "text": "1e21",
       "canonical": "1e+21",
+      "digest": "sha256-241c4643fa70b1dcde1205b71be4e3bebb17e9f880c8e1a33d0ead6c27271d3c",
       "bytes": 5
     },
     {
-      "text": "123456789012345678901",
-      "canonical": "123456789012345680000",
-      "bytes": 21
+      "text": "12.5",
+      "canonical": "12.5",
+      "digest": "sha256-b902cc4550838229a710bfec4c38cbc7eb11082367a409df9135e7f007a96bda",
+      "bytes": 4
+    },
+    {
+      "text": "0.1",
+      "canonical": "0.1",
+      "digest": "sha256-14be4b45f18e0d8c67b4f719b5144eee88497e413709d11d85b096d8e2346310",
+      "bytes": 3
     },
     {
       "text": "0.000001",
       "canonical": "0.000001",
+      "digest": "sha256-159fb29a827ad04b260aa6c8ab6d8637f8f2b38af5c4f3cb49d6a21205e040f8",
       "bytes": 8
     },
     {
       "text": "1e-7",
       "canonical": "1e-7",
+      "digest": "sha256-5b33e02f2c5103a05d32f6ba9cb058294452bfbf393967f68bb30c1bdcbbab22",
       "bytes": 4
     },
     {
       "text": "-12.50",
       "canonical": "-12.5",
+      "digest": "sha256-6e734d1ba4828d18ef4d256e8820f89e30551bca8b2c5740f2ed9fc532da07de",
       "bytes": 5
     },
     {
       "text": "\"\"",
       "canonical": "\"\"",
+      "digest": "sha256-12ae32cb1ec02d01eda3581b127c1fee3b0dc53572ed6baf239721a03d82e126",
       "bytes": 2
     },
     {
       "text": "\"a\"",
       "canonical": "\"a\"",
+      "digest": "sha256-ac8d8342bbb2362d13f0a559a3621bb407011368895164b628a54f7fc33fc43c",
       "bytes": 3
     },
     {
       "text": "\"\\u0041\"",
       "canonical": "\"A\"",
+      "digest": "sha256-798640599597df7a8daa32b1132f07850a68b5e71bd295650399a38074f52804",
       "bytes": 3
     },
     {
       "text": "\"é\"",
       "canonical": "\"é\"",
+      "digest": "sha256-f2886017e9c7abacf804b54d64787dce2b611c9544ba21f3affdd126a6e50086",
       "bytes": 4
     },
     {
       "text": "\"\\u00e9\"",
       "canonical": "\"é\"",
+      "digest": "sha256-f2886017e9c7abacf804b54d64787dce2b611c9544ba21f3affdd126a6e50086",
       "bytes": 4
     },
     {
       "text": "\"\\ud83d\\ude00\"",
       "canonical": "\"😀\"",
+      "digest": "sha256-7a0c50b92434b015545fe93ab723db2d4b2cdd14a441405624a9ce8be29f1d5a",
       "bytes": 6
     },
     {
       "text": "\"\\ud83d\"",
       "canonical": "\"\\ud83d\"",
+      "digest": "sha256-2ef39d7e532783c70326bd1414557d41c30b77c9a5293288de1df7eb67575ffc",
       "bytes": 8
     },
     {
       "text": "\"\\ude00\\ud83d\"",
       "canonical": "\"\\ude00\\ud83d\"",
+      "digest": "sha256-cb91344a6d81e322394ff40c42c8ce0564018477448256a47bf611ed63dfe1e9",
       "bytes": 14
     },
     {
       "text": "\"\\\"\\\\\\/\"",
       "canonical": "\"\\\"\\\\/\"",
+      "digest": "sha256-106814b96b4576ad5efb709458f6a5e1d0b0653cf234738e0ccc6c435bdef084",
       "bytes": 7
     },
     {
       "text": "\"\\b\\t\\n\\f\\r\"",
       "canonical": "\"\\b\\t\\n\\f\\r\"",
+      "digest": "sha256-6e62a535b04fecef3e63e0a67bc2a0657383132fed040cbe7fcb725ed72bae27",
       "bytes": 12
     },
     {
       "text": "\"\\u0000\\u001f\"",
       "canonical": "\"\\u0000\\u001f\"",
+      "digest": "sha256-3d27e9c838c2725b91760feaf1456b36aa570a6f3001dae7c8ad772f48429228",
       "bytes": 14
     },
     {
       "text": "\"\\u007f\\u2028\"",
       "canonical": "\" \"",
+      "digest": "sha256-4f1d8efe6f6d24e372f25234017a5502c0fcc0f739ba754697212eecebf3c542",
       "bytes": 6
     },
     {
       "text": "[]",
       "canonical": "[]",
+      "digest": "sha256-4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "bytes": 2
     },
     {
       "text": "{}",
       "canonical": "{}",
+      "digest": "sha256-44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
       "bytes": 2
     },
     {
       "text": "[ 1 , 2 ]",
       "canonical": "[1,2]",
+      "digest": "sha256-49a64717d5d4cb19952e6eac2946415cf6879adacf9908e7d872332d32c6e684",
       "bytes": 5
     },
     {
       "text": "{\"b\": [1, \"é\"], \"a\": {}}",
       "canonical": "{\"a\":{},\"b\":[1,\"é\"]}",
+      "digest": "sha256-c119b1d455f814e52b8153f2f0fcb5b5e576e84691661560e8aab1665ebecaa7",
       "bytes": 21
     },
     {
       "text": "{\"10\": null, \"9\": [[], {}], \"k\\\"\": \"\\n\"}",
       "canonical": "{\"9\":[[],{}],\"10\":null,\"k\\\"\":\"\\n\"}",
+      "digest": "sha256-51aa1b19abe5c140644e6dc7247eaea2b65ded2c99abeaa6ce4a8da8901d87ff",
       "bytes": 34
     }
   ],
@@ -1999,5 +2034,429 @@
       },
       "error": "WRONG_SIGNAL"
     }
-  ]
+  ],
+  "numbers": {
+    "lock": {
+      "lockVersion": "1.0.0",
+      "entry": "org.example.numbers",
+      "resources": [
+        {
+          "alias": "org.example.numbers",
+          "id": "https://schemas.example.org/numbers/1",
+          "retrieval": "https://schemas.example.org/numbers/1",
+          "dialect": "https://json-schema.org/draft/2020-12/schema",
+          "version": "1.0.0",
+          "imports": [],
+          "integrity": "sha256-01ffa93221b47189c84049cb19ae6e77d57bb52849fad35f8db49f58baab9e72"
+        }
+      ]
+    },
+    "resource": "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://schemas.example.org/numbers/1\",\"$defs\":{\"order\":{\"$id\":\"https://schemas.example.org/numbers/order/1\",\"type\":\"object\",\"additionalProperties\":false,\"required\":[\"amounts\",\"price\"],\"properties\":{\"amounts\":{\"type\":\"array\",\"items\":{\"type\":\"number\"}},\"price\":{\"type\":\"number\",\"multipleOf\":0.01}}},\"priced\":{\"$id\":\"https://schemas.example.org/numbers/priced/1\",\"type\":\"object\",\"additionalProperties\":false,\"required\":[\"order\",\"half\"],\"properties\":{\"order\":{\"$ref\":\"https://schemas.example.org/numbers/order/1\"},\"half\":{\"type\":\"number\"}}}}}",
+    "catalog": [
+      {
+        "contract": "https://contracts.example.org/numbers/desk/1",
+        "operation": "echo",
+        "input": {
+          "$ref": "https://schemas.example.org/numbers/priced/1"
+        },
+        "output": {
+          "$ref": "https://schemas.example.org/numbers/order/1"
+        },
+        "errors": {},
+        "interaction": "requestReply",
+        "permissions": [],
+        "cancellation": "cooperative",
+        "effects": "read",
+        "idempotency": "natural"
+      }
+    ],
+    "document": {
+      "schemaVersion": "1.2.0",
+      "id": "https://example.org/workflows/numbers/1",
+      "provides": {
+        "contract": "https://contracts.example.org/numbers/1",
+        "operation": "pass",
+        "interaction": "requestReply",
+        "permissions": [],
+        "cancellation": "cooperative",
+        "effects": "read",
+        "idempotency": "natural",
+        "input": {
+          "$ref": "https://schemas.example.org/numbers/order/1"
+        },
+        "output": {
+          "$ref": "https://schemas.example.org/numbers/priced/1"
+        },
+        "errors": {}
+      },
+      "requires": {
+        "echo": {
+          "contract": "https://contracts.example.org/numbers/desk/1",
+          "operation": "echo"
+        }
+      },
+      "start": "go",
+      "steps": {
+        "go": {
+          "call": "echo",
+          "input": {
+            "object": {
+              "order": {
+                "from": "/input"
+              },
+              "half": {
+                "value": 0.5
+              }
+            }
+          },
+          "success": "end"
+        },
+        "end": {
+          "return": {
+            "object": {
+              "order": {
+                "from": "/steps/go/output"
+              },
+              "half": {
+                "value": 0.5
+              }
+            }
+          }
+        }
+      }
+    },
+    "runs": [
+      {
+        "name": "numbers with and without a fraction",
+        "history": {
+          "schemaVersion": "1.1.0",
+          "execution": "example",
+          "revision": "sha256-e74b498fede12d5ee3a74c8ec83920bf4ef15f17ca2494625b5b5954883b0168",
+          "input": "sha256-902ef8bbd9406dfc7d7bbe67b80db09dd91b93f0325944df14923643d13d40e3",
+          "deployment": "sha256-b05da9263067ae3963684be282bd716b404e6d00f2deb51a77e98726ac898e2b",
+          "events": [
+            {
+              "kind": "claimed",
+              "delivery": {
+                "schemaVersion": "1.0.0",
+                "execution": "example",
+                "revision": "sha256-e74b498fede12d5ee3a74c8ec83920bf4ef15f17ca2494625b5b5954883b0168",
+                "step": "go",
+                "itemPath": [],
+                "effect": "sha256-af3ac552b82ff31ae50a18b0a0e00b5527e9f9b7c32b7d8124e568bc53f1d05f",
+                "attempt": 1,
+                "delivery": "d0"
+              },
+              "sequence": 1
+            },
+            {
+              "delivery": {
+                "schemaVersion": "1.0.0",
+                "execution": "example",
+                "revision": "sha256-e74b498fede12d5ee3a74c8ec83920bf4ef15f17ca2494625b5b5954883b0168",
+                "step": "go",
+                "itemPath": [],
+                "effect": "sha256-af3ac552b82ff31ae50a18b0a0e00b5527e9f9b7c32b7d8124e568bc53f1d05f",
+                "attempt": 1,
+                "delivery": "d0"
+              },
+              "payload": "sha256-2e81e5023fed8b4c00b3adba0e186f07799c1710dacec183fbfcf87ce6468ff1",
+              "kind": "succeeded",
+              "sequence": 2
+            },
+            {
+              "kind": "transition",
+              "step": "go",
+              "itemPath": [],
+              "edge": "success",
+              "reads": "sha256-dd9c5b86d6e587d19597b9b811c5c86d78ecdb534538b85ad8fe6ee4988eeb31",
+              "sequence": 3
+            },
+            {
+              "kind": "transition",
+              "step": "end",
+              "itemPath": [],
+              "edge": "returned",
+              "reads": "sha256-7b84e96b37f5b50f57c223cffd19d5e1dca4339d2c8bd23a92588d1dfd98a7e8",
+              "sequence": 4
+            },
+            {
+              "kind": "returned",
+              "payload": "sha256-191c36a38bfa942328da375ceee799e14d957aa6e449e18e5a808fec4adc44c9",
+              "sequence": 5
+            }
+          ]
+        },
+        "payloads": {
+          "sha256-191c36a38bfa942328da375ceee799e14d957aa6e449e18e5a808fec4adc44c9": "{\"half\":0.5,\"order\":{\"amounts\":[12.5,0.1,1,0,1e+21],\"price\":0.07}}",
+          "sha256-902ef8bbd9406dfc7d7bbe67b80db09dd91b93f0325944df14923643d13d40e3": "{\"amounts\":[12.5,0.1,1.0,-0,1e21],\"price\":19.99}",
+          "sha256-2e81e5023fed8b4c00b3adba0e186f07799c1710dacec183fbfcf87ce6468ff1": "{\"amounts\":[1.25e1,1E-1,1,0.0,1000000000000000000000],\"price\":7e-2}"
+        },
+        "expected": {
+          "status": "returned",
+          "value": {
+            "half": 0.5,
+            "order": {
+              "amounts": [
+                12.5,
+                0.1,
+                1,
+                0,
+                1e+21
+              ],
+              "price": 0.07
+            }
+          },
+          "ready": []
+        },
+        "trace": [
+          {
+            "step": "go",
+            "itemPath": [],
+            "edge": "success",
+            "reads": [
+              {
+                "pointer": "/input",
+                "digest": "sha256-ebdf5670dd5b5ed58c074c424e0f460b0f7e266d99b5024a04baf96c5c9714c5"
+              }
+            ]
+          },
+          {
+            "step": "end",
+            "itemPath": [],
+            "edge": "returned",
+            "reads": [
+              {
+                "pointer": "/steps/go/output",
+                "digest": "sha256-c883a476fabe5da62d3847ca1ae479ff02c028e4c0f1a4fc3f7557fe3fc958aa"
+              }
+            ]
+          }
+        ],
+        "result": {
+          "canonical": "{\"half\":0.5,\"order\":{\"amounts\":[12.5,0.1,1,0,1e+21],\"price\":0.07}}",
+          "digest": "sha256-191c36a38bfa942328da375ceee799e14d957aa6e449e18e5a808fec4adc44c9",
+          "bytes": 66
+        }
+      },
+      {
+        "name": "price of 0.07, a multiple of 0.01",
+        "history": {
+          "schemaVersion": "1.1.0",
+          "execution": "example",
+          "revision": "sha256-e74b498fede12d5ee3a74c8ec83920bf4ef15f17ca2494625b5b5954883b0168",
+          "input": "sha256-4a17dae977bd1a8f437f10da30ea818f949bcdabc317032155f817ca05cce4e6",
+          "deployment": "sha256-b05da9263067ae3963684be282bd716b404e6d00f2deb51a77e98726ac898e2b",
+          "events": [
+            {
+              "kind": "claimed",
+              "delivery": {
+                "schemaVersion": "1.0.0",
+                "execution": "example",
+                "revision": "sha256-e74b498fede12d5ee3a74c8ec83920bf4ef15f17ca2494625b5b5954883b0168",
+                "step": "go",
+                "itemPath": [],
+                "effect": "sha256-af3ac552b82ff31ae50a18b0a0e00b5527e9f9b7c32b7d8124e568bc53f1d05f",
+                "attempt": 1,
+                "delivery": "d0"
+              },
+              "sequence": 1
+            },
+            {
+              "delivery": {
+                "schemaVersion": "1.0.0",
+                "execution": "example",
+                "revision": "sha256-e74b498fede12d5ee3a74c8ec83920bf4ef15f17ca2494625b5b5954883b0168",
+                "step": "go",
+                "itemPath": [],
+                "effect": "sha256-af3ac552b82ff31ae50a18b0a0e00b5527e9f9b7c32b7d8124e568bc53f1d05f",
+                "attempt": 1,
+                "delivery": "d0"
+              },
+              "payload": "sha256-4a17dae977bd1a8f437f10da30ea818f949bcdabc317032155f817ca05cce4e6",
+              "kind": "succeeded",
+              "sequence": 2
+            },
+            {
+              "kind": "transition",
+              "step": "go",
+              "itemPath": [],
+              "edge": "success",
+              "reads": "sha256-78e26afdfc68413e5be1b234a5fba4dae2f5fc45aa30819e060d7b8e3607fe34",
+              "sequence": 3
+            },
+            {
+              "kind": "transition",
+              "step": "end",
+              "itemPath": [],
+              "edge": "returned",
+              "reads": "sha256-da946ada0fbfb27b3fdb07c39e92d64776117ab0a6b91890028d3ba6d340f0e4",
+              "sequence": 4
+            },
+            {
+              "kind": "returned",
+              "payload": "sha256-e65d102970b9d245a4aa312d9bcb63cf5123c66fb3a05d99d7eebbfbd105defc",
+              "sequence": 5
+            }
+          ]
+        },
+        "payloads": {
+          "sha256-4a17dae977bd1a8f437f10da30ea818f949bcdabc317032155f817ca05cce4e6": "{\"amounts\":[],\"price\":0.07}",
+          "sha256-e65d102970b9d245a4aa312d9bcb63cf5123c66fb3a05d99d7eebbfbd105defc": "{\"half\":0.5,\"order\":{\"amounts\":[],\"price\":0.07}}"
+        },
+        "expected": {
+          "status": "returned",
+          "value": {
+            "half": 0.5,
+            "order": {
+              "amounts": [],
+              "price": 0.07
+            }
+          },
+          "ready": []
+        },
+        "trace": [
+          {
+            "step": "go",
+            "itemPath": [],
+            "edge": "success",
+            "reads": [
+              {
+                "pointer": "/input",
+                "digest": "sha256-4a17dae977bd1a8f437f10da30ea818f949bcdabc317032155f817ca05cce4e6"
+              }
+            ]
+          },
+          {
+            "step": "end",
+            "itemPath": [],
+            "edge": "returned",
+            "reads": [
+              {
+                "pointer": "/steps/go/output",
+                "digest": "sha256-4a17dae977bd1a8f437f10da30ea818f949bcdabc317032155f817ca05cce4e6"
+              }
+            ]
+          }
+        ],
+        "result": {
+          "canonical": "{\"half\":0.5,\"order\":{\"amounts\":[],\"price\":0.07}}",
+          "digest": "sha256-e65d102970b9d245a4aa312d9bcb63cf5123c66fb3a05d99d7eebbfbd105defc",
+          "bytes": 48
+        }
+      },
+      {
+        "name": "price of 0.075, no multiple of 0.01",
+        "history": {
+          "schemaVersion": "1.1.0",
+          "execution": "example",
+          "revision": "sha256-e74b498fede12d5ee3a74c8ec83920bf4ef15f17ca2494625b5b5954883b0168",
+          "input": "sha256-4b5d7c3482675d06e79195e7fdff3df4d9faae140f849ad93c16631675ff689b",
+          "deployment": "sha256-b05da9263067ae3963684be282bd716b404e6d00f2deb51a77e98726ac898e2b",
+          "events": []
+        },
+        "payloads": {
+          "sha256-4b5d7c3482675d06e79195e7fdff3df4d9faae140f849ad93c16631675ff689b": "{\"amounts\":[],\"price\":0.075}"
+        },
+        "error": "INVALID_PAYLOAD"
+      },
+      {
+        "name": "number that is not finite",
+        "history": {
+          "schemaVersion": "1.1.0",
+          "execution": "example",
+          "revision": "sha256-e74b498fede12d5ee3a74c8ec83920bf4ef15f17ca2494625b5b5954883b0168",
+          "input": "sha256-cf9b1ddadb1253d016c894e799cfb78e3a194aa1356393b2ed795e02df76a88d",
+          "deployment": "sha256-b05da9263067ae3963684be282bd716b404e6d00f2deb51a77e98726ac898e2b",
+          "events": []
+        },
+        "payloads": {
+          "sha256-cf9b1ddadb1253d016c894e799cfb78e3a194aa1356393b2ed795e02df76a88d": "{\"amounts\":[1e400],\"price\":1}"
+        },
+        "error": "INVALID_PAYLOAD"
+      },
+      {
+        "name": "whole number that a double does not hold",
+        "history": {
+          "schemaVersion": "1.1.0",
+          "execution": "example",
+          "revision": "sha256-e74b498fede12d5ee3a74c8ec83920bf4ef15f17ca2494625b5b5954883b0168",
+          "input": "sha256-968a5a718bfafc62f5b84fe7c8a8c9e68dd20d058b69b20c5f87971c5eba0731",
+          "deployment": "sha256-b05da9263067ae3963684be282bd716b404e6d00f2deb51a77e98726ac898e2b",
+          "events": []
+        },
+        "payloads": {
+          "sha256-968a5a718bfafc62f5b84fe7c8a8c9e68dd20d058b69b20c5f87971c5eba0731": "{\"amounts\":[9007199254740993],\"price\":1}"
+        },
+        "error": "INVALID_PAYLOAD"
+      },
+      {
+        "name": "key twice in an answer",
+        "history": {
+          "schemaVersion": "1.1.0",
+          "execution": "example",
+          "revision": "sha256-e74b498fede12d5ee3a74c8ec83920bf4ef15f17ca2494625b5b5954883b0168",
+          "input": "sha256-5964e1b3b532c806fa135b0c8f2207707af20ef66a41b429de4717b04bcb4996",
+          "deployment": "sha256-b05da9263067ae3963684be282bd716b404e6d00f2deb51a77e98726ac898e2b",
+          "events": [
+            {
+              "kind": "claimed",
+              "delivery": {
+                "schemaVersion": "1.0.0",
+                "execution": "example",
+                "revision": "sha256-e74b498fede12d5ee3a74c8ec83920bf4ef15f17ca2494625b5b5954883b0168",
+                "step": "go",
+                "itemPath": [],
+                "effect": "sha256-af3ac552b82ff31ae50a18b0a0e00b5527e9f9b7c32b7d8124e568bc53f1d05f",
+                "attempt": 1,
+                "delivery": "d0"
+              },
+              "sequence": 1
+            },
+            {
+              "delivery": {
+                "schemaVersion": "1.0.0",
+                "execution": "example",
+                "revision": "sha256-e74b498fede12d5ee3a74c8ec83920bf4ef15f17ca2494625b5b5954883b0168",
+                "step": "go",
+                "itemPath": [],
+                "effect": "sha256-af3ac552b82ff31ae50a18b0a0e00b5527e9f9b7c32b7d8124e568bc53f1d05f",
+                "attempt": 1,
+                "delivery": "d0"
+              },
+              "payload": "sha256-5964e1b3b532c806fa135b0c8f2207707af20ef66a41b429de4717b04bcb4996",
+              "kind": "succeeded",
+              "sequence": 2
+            },
+            {
+              "kind": "transition",
+              "step": "go",
+              "itemPath": [],
+              "edge": "success",
+              "reads": "sha256-03738278e8f4e12374782483ee449d230823d899f5344f1ae517b7c8e9bddc9e",
+              "sequence": 3
+            },
+            {
+              "kind": "transition",
+              "step": "end",
+              "itemPath": [],
+              "edge": "returned",
+              "reads": "sha256-853c7cfdc6cecf83e73d1e93c65c596ffabe8dfc7cc11b59f6f4f1ef0f420ffd",
+              "sequence": 4
+            },
+            {
+              "kind": "returned",
+              "payload": "sha256-06f3d387e7bbe891cbf0c813c2b85b799676cde06f673fccfbed81fc7a7be0b7",
+              "sequence": 5
+            }
+          ]
+        },
+        "payloads": {
+          "sha256-06f3d387e7bbe891cbf0c813c2b85b799676cde06f673fccfbed81fc7a7be0b7": "{\"half\":0.5,\"order\":{\"amounts\":[],\"price\":1}}",
+          "sha256-5964e1b3b532c806fa135b0c8f2207707af20ef66a41b429de4717b04bcb4996": "{\"amounts\":[],\"price\":1,\"price\":1}"
+        },
+        "error": "INVALID_PAYLOAD"
+      }
+    ]
+  }
 }

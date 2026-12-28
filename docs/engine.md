@@ -114,6 +114,50 @@ Plans of 1.0.0 and 1.1.0 are frozen. They stop at the first problem and
 report its code alone, without a list, and a missing edge remains an
 internal error there.
 
+## Numbers
+
+A number in a value is any finite JSON number, with or without a fraction.
+The schema alone decides the rest, such as `type: integer`, a range or
+`multipleOf`. So a price of 12.5 under `type: number` passes everywhere.
+
+An engine holds a number as the double nearest to its text. For digests
+and sizes it writes that double as ECMAScript does: `12.5` stays `12.5`,
+`1.0` is `1`, `-0` is `0` and `1e21` is `1e+21`. Two texts for the same
+double are the same value.
+
+Nothing is rounded or dropped without a trace. Three things are therefore
+no part of a value of a 1.2.0 run, in a file or on the wire.
+
+| Refused | Examples | In a file |
+| --- | --- | --- |
+| A number that is not finite | `1e400`, `.inf` | `INVALID_NUMBER` |
+| A whole number that the double does not hold exactly | `9007199254740993`, `1e23` | `INVALID_NUMBER` |
+| A key twice in one object | `{"a": 1, "a": 2}` | `DUPLICATE_KEY`, in a script `INVALID_SCRIPT` |
+
+- A file is a workflow source or a [script](testing.md). On the wire, a
+  text with one of the three is treated as text that is not JSON. An answer
+  [cannot be used](#what-an-answer-proves), an input or a reply is refused,
+  a report is no evidence, and a replay refuses a history that holds one
+  with `INVALID_PAYLOAD`.
+- A number is whole if its text has no fraction left once the exponent is
+  applied, like `1e21` and `1.5e1`. It passes if the double is exactly that
+  number, so `9007199254740992` and `1e21` pass. Carry any other large
+  number as text.
+- A fraction is the double nearest to its text.
+- Two keys are the same if they are equal once their escapes are read.
+
+**`multipleOf`.** A number is a multiple of `multipleOf` if the quotient of
+the two is a whole number, where each is the decimal number that
+ECMAScript writes for it. So 0.07 and 19.99 are multiples of 0.01, and
+0.075 is not. Division in binary floating point answers otherwise and is
+not used. Plans of 1.0.0 and 1.1.0 keep the answer of their library.
+
+**Sources.** A number in a 1.2.0 workflow source is such a number, written
+as in JSON, so a constant can be `0.5`. Where the grammar wants a whole
+number, as for `maxConcurrency`, its schema says so. Sources of 1.0.0 and
+1.1.0 take canonical whole numbers only. The
+[standard checks](checks.md) compare any two numbers.
+
 ## Depth of a value
 
 No value that is nested deeper than 128 levels enters a run of a 1.2.0
@@ -171,12 +215,6 @@ count. A number counts as the digest writes it and not as it arrived: `1.0`
 has 1 byte, `1E3` has 4 and `1e21` has 5. The text that arrives can
 therefore be shorter than the value, and a value is measured after it is
 read. Count without recursion, and stop once the bound is passed.
-
-**Numbers.** A number of a value, and of an answer in a
-[script](testing.md), is a finite double as ECMAScript reads it from JSON.
-It may have a fraction. Its canonical form is the one that ECMAScript
-writes: `1.0` is `1`, `-0` is `0` and `1e21` is `1e+21`. A whole number
-beyond 9,007,199,254,740,991 is not exact, so carry it as text.
 
 **Text.** A text with half of a surrogate pair, in a value or in a key, has
 no form in UTF-8. In a 1.2.0 plan it fits no schema, so every door refuses

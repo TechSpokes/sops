@@ -224,6 +224,8 @@ const texts = {
   'key that is a number': plain.replace('amount: 100 }', 'amount: 100, 7: x }'),
   'key with an anchor': plain.replace('  charge:', '  &step charge:'),
   'number that is no number': plain.replace('amount: 100', 'amount: .nan'),
+  'number that is not finite': plain.replace('amount: 100', 'amount: 1e400'),
+  'whole number that a double does not hold': plain.replace('amount: 100', 'amount: 9007199254740993'),
   'key written twice': plain.replace('dependencies:', 'workflow: other.yaml\ndependencies:')
 }
 

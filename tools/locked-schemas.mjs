@@ -8,6 +8,7 @@ import { resolve } from './offline-resources.mjs'
 import { shallow } from './levels.mjs'
 import { small, wellFormed } from './size.mjs'
 import { calls } from './step-shape.mjs'
+import { multiple } from './value.mjs'
 
 // Every keyword of JSON Schema 2020-12. Any other word in a schema is a
 // mistake, because a validator would pass over it in silence.
@@ -151,6 +152,10 @@ function refuse(code, names) {
 const unique = names => [...new Set(names)].sort()
 const prepare = perLock(documents => {
   const schemas = new Ajv({ ownProperties: true, allowUnionTypes: true, strict: false, validateFormats: false, logger: false })
+  // The library divides in binary floating point, where 0.07 is no
+  // multiple of 0.01. The keyword decides on the decimal written forms.
+  schemas.removeKeyword('multipleOf')
+  schemas.addKeyword({ keyword: 'multipleOf', type: 'number', schemaType: 'number', validate: (of, value) => multiple(value, of) })
   const invalid = []
   for (const resource of documents.values()) {
     try {

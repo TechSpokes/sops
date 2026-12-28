@@ -8,6 +8,7 @@ import { flattenOne, reduceOrdered } from './aggregate.mjs'
 import { resolve } from './offline-resources.mjs'
 import { bounded, shallow } from './levels.mjs'
 import { largestValue, size, small, wellFormed } from './size.mjs'
+import { readValue } from './value.mjs'
 import { usableSchemas } from './locked-schemas.mjs'
 import { replayHistory } from './history.mjs'
 import { digest } from './plan.mjs'
@@ -131,7 +132,15 @@ export function advancedReplay({ plan, revision }, sources) {
     function load(key) {
       const bytes = payloads.get(key)
       if (!bytes || hash(bytes) !== key) throw Error('PAYLOAD_DRIFT')
-      return JSON.parse(new TextDecoder('utf-8',{ fatal:true }).decode(bytes))
+      const text = new TextDecoder('utf-8',{ fatal:true }).decode(bytes)
+      if (!positional) return JSON.parse(text)
+      // Since 1.2.0 a payload with a number that a double does not hold or
+      // with a key twice is no value of a run.
+      try {
+        return readValue(text)
+      } catch {
+        throw Error('INVALID_PAYLOAD')
+      }
     }
     const input = checked(plan.provides.input, load(history.input))
     const steps = Object.create(null)
