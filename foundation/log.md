@@ -66,5 +66,5 @@ resource: { unit: org.example.root.counter }
 - The attributes of an entry. They depend on what a procedure and its steps are,
   which is not defined yet.
 - How the order of entries is fixed when clocks disagree.
-- How a large or sensitive value is written in `change`.
+- How a large or sensitive value is written in an entry.
 - How a long log is cut into parts that can be checked alone.
