@@ -9,8 +9,11 @@ import { endings, renderEndings } from '../tools/endings.mjs'
 import { lint } from '../tools/lint.mjs'
 import { planExample } from '../tools/plan-example.mjs'
 import { readWorkflow } from '../tools/workflow.mjs'
+import { advancedReplay } from '../tools/advanced.mjs'
 import { fixture, source as advanced } from '../tools/advanced-example.mjs'
-import { vectors as checking } from '../tools/checking-example.mjs'
+import { nested, vectors as checking } from '../tools/checking-example.mjs'
+import { levels } from '../tools/levels.mjs'
+import { usableSchemas } from '../tools/locked-schemas.mjs'
 import { deps, document, documents, source } from '../tools/support-example.mjs'
 
 const reports = JSON.parse(readFileSync(new URL('../conformance/reports.json', import.meta.url)))
@@ -451,6 +454,56 @@ test('a fault of a run names every problem of the values of its step, whatever t
     assert.deepEqual(run(version, { n: 1, o: 2 }), { fault: 'evaluation', step: 'end', code: 'INVALID_BINDING_RESULT' }, version)
   assert.deepEqual(run('1.2.0', { n: 1, o: 2 }), { fault: 'evaluation', step: 'end', code: 'INVALID_BINDING_RESULT',
     findings: [{ location: '/steps/end/return/object', code: 'INVALID_BINDING_RESULT' }] })
+})
+
+test('a run of a 1.2.0 plan uses no value of more than 128 levels, wherever it enters', () => {
+  assert.deepEqual([1, 'a', null, [], {}, [1], { a: [] }, [[1], { a: { b: 2 } }]].map(value => levels(value)), [1, 1, 1, 2, 2, 2, 3, 4])
+  assert.deepEqual([127, 128, 129].map(count => levels(nested(count))), [127, 128, 129])
+  // Counted without recursion, so any depth has an answer.
+  assert.equal(levels(JSON.parse('['.repeat(1000000) + ']'.repeat(1000000))), 1000001)
+
+  const sources = new Map([[JSON.parse(exact.resource).$id, Buffer.from(exact.resource)]])
+  const given = { catalog: exact.catalog, catalogIntegrity: catalogDigest(exact.catalog), lock: exact.lock, sources }
+  const results = {}
+  for (const { name, document: doc, history, payloads, expected, error } of exact.levels) {
+    const bundle = compilePlan(JSON.stringify(doc), given)
+    const { events, ...admission } = history
+    const replay = () => advancedReplay(bundle, sources)(history, admission, new Map(Object.entries(payloads).map(([key, text]) => [key, Buffer.from(text)])))
+    if (error) assert.throws(replay, { message: error }, name)
+    else assert.deepEqual(replay(), expected, name)
+    results[name] = error ?? (expected.value?.code ?? expected.status)
+  }
+  assert.deepEqual(results, {
+    'input of 128 levels': 'returned', 'input of 129 levels': 'INVALID_PAYLOAD',
+    'subject of 128 levels': 'pending', 'subject of 129 levels': 'INVALID_BINDING_RESULT', 'result of 129 levels': 'INVALID_BINDING_RESULT',
+    'seed of 128 levels': 'returned', 'seed of 129 levels': 'INVALID_STATE', 'combined state of 129 levels': 'INVALID_STATE',
+    'output of 128 levels': 'returned', 'output of 129 levels, recorded as an answer that cannot be used': 'returned',
+    'output of 129 levels, recorded as a success': 'INVALID_PAYLOAD',
+    'declared error of 128 levels': 'returned', 'declared error of 129 levels, recorded as an answer that cannot be used': 'returned',
+    'declared error of 129 levels, recorded as declared': 'INVALID_PAYLOAD',
+    'reply of 128 levels': 'returned', 'reply of 129 levels': 'INVALID_PAYLOAD' })
+  // What a host asks before it records an answer.
+  const [{ document: doc }] = exact.levels
+  const any = { $ref: 'https://schemas.example.org/checking/any/1' }
+  const schemas = usableSchemas(compilePlan(JSON.stringify(doc), given).plan, sources)
+  assert.deepEqual([128, 129].map(count => schemas.validate(any.$ref, nested(count))), [true, false])
+
+  // Earlier versions keep every result they had. Where the tool cannot go
+  // on, it ends with a stable code.
+  const reads = { object: { a: from('/input/o'), b: { array: [] } } }
+  function run(version, depth) {
+    const { bundle } = compile(small.doc(version, reads), small.given)
+    const input = Buffer.from('{"n":1,"o":' + '['.repeat(depth) + ']'.repeat(depth) + '}')
+    const key = 'sha256-' + createHash('sha256').update(input).digest('hex')
+    const admission = { execution: 'e', revision: bundle.revision, input: key, deployment: key }
+    return advancedReplay(bundle, small.given.sources)({ schemaVersion: '1.0.0', ...admission, events: [] }, admission, new Map([[key, input]])).value
+  }
+  for (const version of ['1.0.0', '1.1.0']) {
+    assert.deepEqual(run(version, 1000), { fault: 'evaluation', step: 'end', code: 'INVALID_BINDING_RESULT' }, version)
+    assert.throws(() => run(version, 100000), { message: 'VALUE_DEPTH' }, version)
+  }
+  for (const depth of [127, 1000, 100000]) assert.throws(() => run('1.2.0', depth), { message: 'INVALID_PAYLOAD' })
+  assert.equal(run('1.2.0', 126).code, 'INVALID_BINDING_RESULT')
 })
 
 test('values from several edges are errors only if none of them can fit', () => {

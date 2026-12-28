@@ -5,6 +5,7 @@ import { escape } from './bindings.mjs'
 import { perLock } from './canonical.mjs'
 import { circles } from './circles.mjs'
 import { resolve } from './offline-resources.mjs'
+import { shallow } from './levels.mjs'
 import { calls } from './step-shape.mjs'
 
 // Every keyword of JSON Schema 2020-12. Any other word in a schema is a
@@ -158,7 +159,9 @@ const prepare = perLock(documents => {
     }
   }
   if (invalid.length) refuse('INVALID_SCHEMA', unique(invalid))
-  return { schemas, graph: schemaGraph(documents), usable: new Set() }
+  // No schema is asked about a value that is nested too deep.
+  const checks = { validate: (ref, value) => shallow(value) && schemas.validate(ref, value) }
+  return { schemas, checks, graph: schemaGraph(documents), usable: new Set() }
 })
 
 // The text of a locked schema by its reference. A tool that reads contracts
@@ -168,12 +171,13 @@ export function lockedDocuments(lock, sources) {
   return ref => graph.lookup(ref)
 }
 
-// The schemas of a 1.2.0 plan, ready to check values. Refuses a lock with a
+// The schemas of a 1.2.0 plan, ready to check values with `validate`. A
+// value of more than 128 levels fits no schema. Refuses a lock with a
 // resource that is no schema of the draft, and a plan that uses a schema
 // with a word that is no keyword, one that never ends, one that is too deep
 // or one that cannot be prepared. Each error names all of its kind.
 export function usableSchemas(plan, sources) {
-  const { schemas, graph, usable } = prepare(plan.lock, resolve(plan.lock, sources))
+  const { schemas, checks, graph, usable } = prepare(plan.lock, resolve(plan.lock, sources))
   const refs = payloads(plan).filter(ref => !usable.has(ref))
   const found = refs.map(ref => graph.survey(ref))
   const words = unique(found.flatMap(survey => survey.words))
@@ -198,5 +202,5 @@ export function usableSchemas(plan, sources) {
   if (missing.length) refuse('UNRESOLVED_REFERENCE', unique(missing))
   if (invalid.length) refuse('INVALID_SCHEMA', invalid)
   for (const ref of refs) usable.add(ref)
-  return schemas
+  return checks
 }

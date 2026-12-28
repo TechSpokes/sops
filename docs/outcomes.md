@@ -220,10 +220,11 @@ finding names the location of the binding, which is its first key, such as
 | A seed and each result of `combine` | `INVALID_STATE` |
 | A result or a payload | `INVALID_BINDING_RESULT` |
 
-A value with a wrong field in it has no value, so it is not checked. The key
-of a value that its schema refuses is not read. The input of a map is one
-value, the list, so two refused items are one finding. A result of a loop
-that becomes the next input is checked like the first input, and its
+A value with a wrong field in it has no value, so it is not checked. A value
+that is [nested too deep](#depth-of-a-value) is refused before the checks of
+its row. The key of a value that its schema refuses is not read. The input of
+a map is one value, the list, so two refused items are one finding. A result
+of a loop that becomes the next input is checked like the first input, and its
 finding names `/steps/<step>/loop`.
 
 Which members of a refused value its schema refuses is not part of the
@@ -253,6 +254,38 @@ stays verified.
 Plans of 1.0.0 and 1.1.0 are frozen. They stop at the first problem and
 report its code alone, without a list, and a missing edge remains an
 internal error there.
+
+## Depth of a value
+
+A run of a 1.2.0 plan uses no value that is nested deeper than 128 levels.
+A value that is no object and no list has one level. An object or a list
+has one level more than its deepest member, and two if it is empty. So `1`
+has one level, `[]` and `[1]` have two, and 127 objects or lists inside each
+other are the most that a value can have. A JSON reader that follows 128
+levels of nesting reads every such value. Count without recursion, so that
+a value of any depth gets the same answer from every implementation.
+
+A deeper value fits no schema, whatever the schema allows. Where it enters
+the run decides what follows.
+
+| Where | What follows |
+| --- | --- |
+| The output of a call, or the payload of a declared error | The answer [cannot be used](writes.md#what-an-answer-proves): `INVALID_OUTPUT` or `INVALID_ERROR` |
+| A status report | It is no evidence, like one that does not fit its schema |
+| The input of a run, or the value of a reply | Refused like one that does not fit its schema. The run does not start, and the reply is not recorded. A replay refuses a history that holds one with `INVALID_PAYLOAD` |
+| A value that a binding built | A refused value of an [evaluation fault](#evaluation-faults), before any other check: `INVALID_STATE` for a seed or a combined state, `INVALID_BINDING_RESULT` for every other value, also for a condition, a key and an approval subject |
+
+An approval or a rejection carries no value. The limit is on nesting alone.
+How many bytes a value may have is a limit of the host, which treats a
+larger value in the same way where it enters.
+
+Plans of 1.0.0 and 1.1.0 keep every result they have. A value of more than
+128 levels is outside the portable range there, and a host may refuse it.
+The reference tools end with `VALUE_DEPTH` where they cannot follow one.
+
+`levels` in [checking.json](../conformance/checking.json) has a history at
+128 and at 129 levels for each of these ways in. The values are JSON text in
+`payloads`.
 
 ## Several failures in one join
 

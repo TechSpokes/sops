@@ -283,7 +283,9 @@ has the same result on a checker of its own and after any other case.
 `schemas` has a workflow for each schema that is refused, and for schemas
 that compile and run. `faults` has runs that end with an
 [evaluation fault](outcomes.md#evaluation-faults), over the operations in
-`catalog`. The codes for contracts are in
+`catalog`. `levels` has histories with values at and beyond the
+[depth of a value](outcomes.md#depth-of-a-value). The codes for contracts
+are in
 [writes.json](../conformance/writes.json) and
 [checks.json](../conformance/checks.json). Regenerate it with
 `node tools/checking-example.mjs`.

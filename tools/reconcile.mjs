@@ -48,9 +48,10 @@ const unusable = { invalidOutput: 'INVALID_OUTPUT', invalidError: 'INVALID_ERROR
 // What to record when an attempt of a 1.2.0 plan ends without an answer that
 // can be used, by the effects its operation declares. `reason` is
 // `invalidOutput` for an answer that arrived complete in the success form
-// and is not JSON, is too large or does not fit the output schema. It is
-// `invalidError` for one that arrived complete in the error form with a code
-// the contract does not declare or a payload that does not fit that code.
+// and is not JSON, is too large, is nested too deep or does not fit the
+// output schema. It is `invalidError` for one that arrived complete in the
+// error form with a code the contract does not declare or a payload that
+// does not fit that code.
 // Every other reason leaves open what happened: `timeout`, `transport`,
 // `transient` for an answer in neither form, and `interrupted`. The events
 // are recorded in this order. `then` says what follows: the step takes its

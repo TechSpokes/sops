@@ -368,7 +368,7 @@ const desk = 'https://contracts.example.org/checking/desk/1'
 const offered = (operation, fields) => ({ contract: desk, operation, input: order, output: payload('any'), errors: {},
   interaction: 'requestReply', permissions: [], cancellation: 'cooperative', effects: 'read', idempotency: 'natural', ...fields })
 export const catalog = [offered('look'), offered('put', { effects: 'write', idempotency: 'keyed', businessKey: '/id' }),
-  offered('free', { input: payload('any') })]
+  offered('free', { input: payload('any') }), offered('ask', { input: payload('any'), errors: { refused: payload('any') } })]
 // A workflow over anything, with the slots that its steps call.
 function calling(steps, output = payload('any')) {
   const doc = through(payload('any'), output, steps)
@@ -430,6 +430,46 @@ const faulty = {
     both({ z: { call: 'put', input: from('/input/k') }, a: { call: 'look', input: from('/input/o') } }), { o: {}, k: { id: '' } }]
 }
 
+// Lists inside each other, the innermost empty: a value of so many levels.
+export function nested(levels) {
+  let value = []
+  for (let count = 2; count < levels; count++) value = [value]
+  return value
+}
+const ask = one('ask', from('/input'), { error: 'end', fault: 'end' })
+const hold = wait(literal('key'))
+const wrapped = { array: [{ array: [v] }] }
+const subject = binding => ({ ok: { approval: { subject: binding, permission: 'approve', timeoutMs: 100 },
+  approved: 'end', rejected: 'end', timeout: 'end' }, end })
+const answer = (value, failure) => run => { run.settle(run.claim(), value, failure) }
+// An event that no host records, for a replay to refuse.
+const forged = (kind, value, more) => run => ({ kind, delivery: run.claim(), payload: run.store(value), ...more })
+const reply = value => ({ kind: 'reply', source: 'https://example.org/events', type: 'order.seen', correlation: 'key', value })
+const signal = (run, value) => ({ request: run.read().ready[0].effect, elapsedMs: 5, id: 'hold', ...reply(value) })
+// A value at the limit of 128 levels and one beyond it, for each way into a
+// run: the steps, the input, and what the host does next.
+const depths = {
+  'input of 128 levels': [{ end }, nested(128)],
+  'input of 129 levels': [{ end }, nested(129)],
+  'subject of 128 levels': [subject({ array: [v] }), { v: nested(127) }],
+  'subject of 129 levels': [subject(wrapped), { v: nested(127) }],
+  'result of 129 levels': [{ end: { return: wrapped } }, { v: nested(127) }],
+  'seed of 128 levels': [sum(literal([]), { array: [v] }, from('/state'), payload('any')), { v: nested(127) }],
+  'seed of 129 levels': [sum(literal([]), wrapped, from('/state'), payload('any')), { v: nested(127) }],
+  'combined state of 129 levels': [sum(from('/input'), literal(1), { array: [{ array: [from('/item')] }] }, payload('any')), [nested(127)]],
+  'output of 128 levels': [ask, {}, answer(nested(128))],
+  'output of 129 levels, recorded as an answer that cannot be used': [ask, {},
+    answer({}, { classification: 'invalidOutput', code: 'INVALID_OUTPUT' })],
+  'output of 129 levels, recorded as a success': [ask, {}, forged('succeeded', nested(129))],
+  'declared error of 128 levels': [ask, {}, answer(nested(128), { classification: 'declared', code: 'refused' })],
+  'declared error of 129 levels, recorded as an answer that cannot be used': [ask, {},
+    answer({}, { classification: 'invalidOutput', code: 'INVALID_ERROR' })],
+  'declared error of 129 levels, recorded as declared': [ask, {},
+    forged('failed', nested(129), { classification: 'declared', code: 'refused' })],
+  'reply of 128 levels': [hold, {}, run => { run.signal(reply(nested(128)), () => true) }],
+  'reply of 129 levels': [hold, {}, run => forged('succeeded', signal(run, nested(129)))(run)]
+}
+
 export function vectors() {
   const sources = new Map([[id, Buffer.from(resource)]])
   // Each case is asked on a checker of its own, so none can lean on another.
@@ -472,8 +512,29 @@ export function vectors() {
     if (status !== 'terminated' || value.fault !== 'evaluation') throw Error(name + ': ' + status)
     return { name, document: doc, input, answers, value }
   })
+  const levels = Object.entries(depths).map(([name, [steps, input, act = () => {}]]) => {
+    const doc = calling(steps)
+    const { bundle } = compile(JSON.stringify(doc), { catalog, catalogIntegrity: catalogDigest(catalog), lock, sources })
+    const run = fixture(input, bundle, digest('checking deployment'), { sources, record: true })
+    let history = run.history
+    const stored = () => Object.fromEntries([...run.payloads].map(([key, bytes]) => [key, bytes.toString()]))
+    try {
+      const event = act(run)
+      if (event) {
+        history = { ...history, events: [...history.events, { ...event, sequence: history.events.length + 1 }] }
+        run.fold(history, run.admission, run.payloads)
+        throw Error(name + ' was accepted')
+      }
+      // A run that waits is kept as it stands.
+      if (run.read().status !== 'pending') run.finish()
+      return { name, document: doc, history, payloads: stored(), expected: run.read() }
+    } catch ({ message }) {
+      if (message !== 'INVALID_PAYLOAD') throw Error(name + ': ' + message)
+      return { name, document: doc, history, payloads: stored(), error: message }
+    }
+  })
   const locked = deps()
-  return { lock, resource, catalog, bindings, rejections, schemas, faults,
+  return { lock, resource, catalog, bindings, rejections, schemas, faults, levels,
     scopes: scopes.map(([name, step]) => {
       const { plan } = compilePlan(JSON.stringify(document(documents[name])), locked)
       return { plan: name, step, schema: stepTypes(plan, planGraph(plan)).get(step) }

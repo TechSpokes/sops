@@ -6,6 +6,7 @@ import { isDeepStrictEqual } from 'node:util'
 import { escape, readBinding } from './bindings.mjs'
 import { flattenOne, reduceOrdered } from './aggregate.mjs'
 import { resolve } from './offline-resources.mjs'
+import { bounded, shallow } from './levels.mjs'
 import { usableSchemas } from './locked-schemas.mjs'
 import { replayHistory } from './history.mjs'
 import { digest } from './plan.mjs'
@@ -114,7 +115,10 @@ export function advancedReplay({ plan, revision }, sources) {
   // steps can read. `onBatch` receives the calls of a step when it begins.
   // `started` then tells whether the record has claimed one of them, and
   // `stopRule` how a recorded failure has stopped the join.
-  return function replay(history, admission, payloads, { onEdge = () => {}, onBatch = () => {} } = {}) {
+  // A value nested deeper than this tool can follow ends the replay with
+  // VALUE_DEPTH. A 1.2.0 plan refuses such a value long before.
+  return (history, admission, payloads, options) => bounded(() => replay(history, admission, payloads, options))
+  function replay(history, admission, payloads, { onEdge = () => {}, onBatch = () => {} } = {}) {
     // The run keeps its identity when it moves to another plan.
     const inForce = history.events?.findLast(event => event.kind === 'migrated')?.to ?? history.revision
     if (inForce !== revision) throw Error('WRONG_PLAN')
@@ -149,11 +153,13 @@ export function advancedReplay({ plan, revision }, sources) {
     // the step goes on, and what is wrong with it joins the wrong fields. The
     // place of a binding is its first key. `checks` are pairs of a code and
     // what must hold. The first that fails is the finding of this value. A
-    // value with a wrong field in it has no value and is not checked.
+    // value with a wrong field in it has no value and is not checked. A
+    // value that is nested too deep is refused before any other check.
     const placeOf = (b, field) => at(field) + '/' + Object.keys(b)[0]
     function whole(value, location, ...checks) {
       if (!thorough || value === undefined) return value
-      const code = checks.find(([, holds]) => !holds(value))?.[0]
+      const code = shallow(value) ? checks.find(([, holds]) => !holds(value))?.[0] :
+        checks.some(([code]) => code === 'INVALID_STATE') ? 'INVALID_STATE' : 'INVALID_BINDING_RESULT'
       if (code && !wrong.some(field => field.location === location && field.code === code)) wrong.push({ location, code })
       return value
     }
@@ -328,7 +334,8 @@ export function advancedReplay({ plan, revision }, sources) {
         return batch(node,[{ itemPath:[], wait:node.wait, correlation }])
       }
       if (node.approval) {
-        const subject = digest(settled(bind(node.approval.subject,'approval/subject')))
+        const subject = digest(settled(whole(bind(node.approval.subject,'approval/subject'),
+          placeOf(node.approval.subject,'approval/subject'))))
         return batch(node,[{ itemPath:[], approval:node.approval, subject }])
       }
       if (node.parallel) {

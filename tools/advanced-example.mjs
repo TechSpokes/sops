@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { compilePlan, digest } from './plan.mjs'
 import { planExample } from './plan-example.mjs'
 import { advancedReplay, checkSignal } from './advanced.mjs'
+import { bounded } from './levels.mjs'
 import { readWorkflow } from './workflow.mjs'
 import { appendReceipt, childExecution } from './history.mjs'
 import { pendingTransitions, renderTrace, trace } from './trace.mjs'
@@ -26,7 +27,7 @@ export function fixture(input, compiled = bundle, deployment = digest('example d
   const fold = prepare(compiled,sources)
   const payloads = resume?.payloads ?? new Map()
   function store(value) {
-    const bytes = Buffer.from(JSON.stringify(value))
+    const bytes = bounded(() => Buffer.from(JSON.stringify(value)))
     const key = 'sha256-' + createHash('sha256').update(bytes).digest('hex')
     payloads.set(key,bytes)
     return key

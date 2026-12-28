@@ -92,6 +92,10 @@ be used. That is the case in both forms.
   payload that does not fit the schema of its code. It proves only that the
   request arrived, so the call may have been executed.
 
+Too large means more bytes than the host accepts, or more than
+[128 levels](outcomes.md#depth-of-a-value) of nesting in either form. A
+value that deep fits no schema.
+
 Nothing shows what happened when no answer came in time, the connection was
 lost after sending, the server reported an error or the host was
 interrupted. The server reported an error if the provider that the

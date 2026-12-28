@@ -1,5 +1,6 @@
 // S2 canonical JSON shared by compilation and history verification.
 import { createHash } from 'node:crypto'
+import { bounded } from './levels.mjs'
 
 export function ordered(value) {
   if (Array.isArray(value)) return value.map(ordered)
@@ -23,7 +24,7 @@ export function comparePointers(a, b) {
   return at < 0 ? left.length - right.length : at < right.length ? compareKeys(left[at], right[at]) : 1
 }
 
-export const digest = value => 'sha256-' + createHash('sha256').update(JSON.stringify(ordered(value))).digest('hex')
+export const digest = value => bounded(() => 'sha256-' + createHash('sha256').update(JSON.stringify(ordered(value))).digest('hex'))
 
 // Keep the last result for a resource lock. A lock pins every byte it names,
 // so its digest identifies the result. The caller still verifies the bytes.
