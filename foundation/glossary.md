@@ -44,15 +44,8 @@ by the unit rules: the unit itself, or the wiring of its environment.
 | `provides` | A unit | The unit does the procedure when its outside asks |
 | Does | | A unit does a procedure that is written in its `procedures` |
 
-The two levels are linked:
-
-- When a step calls a procedure that its unit does not do, the unit depends
-  on that procedure.
-- When a step triggers a procedure that its unit does not do, the unit
-  triggers that procedure.
-
-Waiting is what makes a dependency. A `calls` and a `depends` must resolve to
-a unit that does the procedure. A `triggers` may be unheard.
+The unit words are defined in the [unit](unit.md) document. The step words are
+not settled.
 
 ## What a step asks for
 
@@ -108,5 +101,7 @@ A step has at most one of `calls` and `triggers`.
 ## Not settled
 
 - The word for a step that asks and waits: `calls` or `uses`.
+- Whether what a unit depends on and triggers follows from what its steps call
+  and trigger.
 - What a step that triggers may write, and how many landing points it has.
 - Whether a triggered procedure belongs to the same run.
