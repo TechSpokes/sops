@@ -423,14 +423,24 @@ const offered = (operation, fields) => ({ contract: desk, operation, input: orde
   interaction: 'requestReply', permissions: [], cancellation: 'cooperative', effects: 'read', idempotency: 'natural', ...fields })
 export const catalog = [offered('look'), offered('put', { effects: 'write', idempotency: 'keyed', businessKey: '/id' }),
   offered('free', { input: payload('any') }), offered('ask', { input: payload('any'), errors: { refused: payload('any') } })]
+// Operations of single runs, by the slot that calls them. They stay out of
+// the catalog above, so that the plans of the other runs keep their
+// revisions. A run that calls one has its whole catalog as `catalog`.
+const single = {
+  // A write whose input schema accepts a value without the key.
+  keep: [offered('keep', { input: payload('any'), effects: 'write', idempotency: 'keyed', businessKey: '/id' })]
+}
+const named = (operations, text) => operations.filter(({ operation }) => text.includes('"call":"' + operation + '"'))
+// The catalog that a document is compiled with.
+const offeredTo = doc => [...catalog, ...Object.entries(single).flatMap(([slot, operations]) => Object.hasOwn(doc.requires, slot) ? operations : [])]
 // A workflow over anything, with the slots that its steps call.
 function calling(steps, output = payload('any')) {
   const doc = through(payload('any'), output, steps)
   const text = JSON.stringify(steps)
-  const slots = catalog.map(({ operation }) => operation).filter(name => text.includes('"call":"' + name + '"'))
-  const writes = slots.includes('put')
+  const slots = named([...catalog, ...Object.values(single).map(([operation]) => operation)], text)
+  const writes = slots.some(({ effects }) => effects === 'write')
   return { ...doc, provides: { ...doc.provides, effects: writes ? 'write' : slots.length ? 'read' : 'none', ...(writes && { idempotency: 'keyed' }) },
-    requires: Object.fromEntries(slots.map(name => [name, { contract: desk, operation: name }])) }
+    requires: Object.fromEntries(slots.map(({ operation }) => [operation, { contract: desk, operation }])) }
 }
 const v = from('/input/v')
 const end = { return: literal(1) }
@@ -450,6 +460,10 @@ const faulty = {
   'route on a number': [{ go: { route: v, cases: { a: 'end' }, else: 'end' }, end }, { v: 1 }],
   'wait key that is empty': [wait(v), { v: '' }],
   'wait key that is a number': [wait(v), { v: 1 }],
+  // A wait key is read by a binding, so an absent one is a failed read. One
+  // that is there and is null is a wrong key.
+  'wait key that is absent': [wait(v), {}],
+  'wait key that is null': [wait(v), { v: null }],
   'input of a map that is no list': [each('look', v), { v: 'text' }],
   'input of an aggregate that is no list': [sum(v, literal('a')), { v: 'text' }],
   'input of flattenOne that is no list of lists': [{ sum: { input: v, aggregate: 'flattenOne', success: 'end' }, end }, { v: [[1], 2] }],
@@ -460,6 +474,10 @@ const faulty = {
   'result that the output refuses': [{ end: { return: v } }, { v: {} }, [], order],
   'business key that is empty': [one('put', v), { v: { id: '' } }],
   'business key of an item that is empty': [each('put', v), { v: [{ id: 'a' }, { id: '' }, { id: '' }] }],
+  // A business key is a member of the input, so an absent one is a wrong
+  // key, also where the schema of the input accepts the value without it.
+  'business key that is absent from an input that its schema accepts': [one('keep', v), { v: { n: 1 } }],
+  'business key that is a number in an input that its schema accepts': [one('keep', v), { v: { id: 7 } }],
   'loop condition that is no boolean': [one('free', v, { loop: { done: from('/state/done'), maxIterations: 2 }, exhausted: 'end' }),
     { v: { done: 'no' } }],
   'result of a loop that does not fit as the next input': [
@@ -468,6 +486,9 @@ const faulty = {
   // that its schema refuses is not read, and a list for a map is one value.
   'key of a refused value': [one('put', v), { v: { id: 7 } }],
   'two refused items of a map': [each('look', v), { v: [{}, {}] }],
+  // Each check of a map goes over the whole list before the next one.
+  'map with an empty key in the first item and a refused second item': [each('put', v), { v: [{ id: '' }, { id: 7 }] }],
+  'map with a refused first item and an empty key in the second': [each('put', v), { v: [{ id: 7 }, { id: '' }] }],
   'map with a refused entry and an entry with an absent value': [
     each('look', { array: [from('/input/o'), built({ id: '/input/absent' })] }), { o: {} }],
   // Several problems are listed together, whatever their codes.
@@ -559,12 +580,13 @@ export function vectors() {
   }))
   const faults = Object.entries(faulty).map(([name, [steps, input, answers = [], output]]) => {
     const doc = calling(steps, output)
-    const { bundle } = compile(JSON.stringify(doc), { catalog, catalogIntegrity: catalogDigest(catalog), lock, sources })
+    const operations = offeredTo(doc)
+    const { bundle } = compile(JSON.stringify(doc), { catalog: operations, catalogIntegrity: catalogDigest(operations), lock, sources })
     const run = fixture(input, bundle, digest('checking deployment'), { sources, record: true })
     for (const answer of answers) run.settle(run.claim(), answer)
     const { status, value } = run.read()
     if (status !== 'terminated' || value.fault !== 'evaluation') throw Error(name + ': ' + status)
-    return { name, document: doc, input, answers, value }
+    return { name, document: doc, ...(operations.length > catalog.length && { catalog: operations }), input, answers, value }
   })
   const levels = Object.entries(depths).map(([name, [steps, input, act = () => {}]]) => {
     const doc = calling(steps)

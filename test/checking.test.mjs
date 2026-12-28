@@ -446,6 +446,31 @@ test('a fault of a run names every problem of the values of its step, whatever t
   assert.deepEqual(listed('key of a refused value'), ['INVALID_BINDING_RESULT go/input/from'])
   assert.deepEqual(listed('two refused items of a map'), ['INVALID_BINDING_RESULT go/input/from'])
   assert.deepEqual(listed('business key of an item that is empty'), ['INVALID_BUSINESS_KEY go/input/from'])
+  // Each check of a map goes over the whole list before the next one.
+  for (const name of ['map with an empty key in the first item and a refused second item', 'map with a refused first item and an empty key in the second'])
+    assert.deepEqual(listed(name), ['INVALID_BINDING_RESULT go/input/from'], name)
+  // An absent wait key is a failed read. An absent business key is a wrong
+  // key, also where the schema accepts the input without it.
+  assert.deepEqual(listed('wait key that is absent'), ['MISSING_VALUE hold/wait/correlation/from'])
+  for (const name of ['wait key that is null', 'wait key that is empty', 'wait key that is a number'])
+    assert.deepEqual(listed(name), ['INVALID_CORRELATION hold/wait/correlation/from'], name)
+  for (const name of ['business key that is absent from an input that its schema accepts', 'business key that is a number in an input that its schema accepts',
+    'business key that is empty'])
+    assert.deepEqual(listed(name), ['INVALID_BUSINESS_KEY go/input/from'], name)
+  // A run with an operation of its own has its catalog. The input schema
+  // of that write accepts anything, so only the key can be wrong.
+  const absent = exact.faults.find(vector => vector.name === 'business key that is absent from an input that its schema accepts')
+  const keep = absent.catalog.find(entry => entry.operation === 'keep')
+  assert.deepEqual([absent.input, keep.businessKey, keep.input], [{ v: { n: 1 } }, '/id', { $ref: 'https://schemas.example.org/checking/any/1' }])
+  assert.deepEqual(absent.catalog.slice(0, exact.catalog.length), exact.catalog)
+  // Every stored fault is what its document gives with its catalog.
+  for (const { name, document: doc, catalog: operations = exact.catalog, input, answers, value } of exact.faults) {
+    const { bundle } = compile(JSON.stringify(doc), { ...small.given, catalog: operations, catalogIntegrity: catalogDigest(operations),
+      lock: exact.lock, sources: new Map([[JSON.parse(exact.resource).$id, Buffer.from(exact.resource)]]) })
+    const run = fixture(input, bundle, digest('d'), { sources: new Map([[JSON.parse(exact.resource).$id, Buffer.from(exact.resource)]]), record: true })
+    for (const answer of answers) run.settle(run.claim(), answer)
+    assert.deepEqual(run.read().value, value, name)
+  }
   assert.deepEqual(listed('map with a refused entry and an entry with an absent value'), ['MISSING_VALUE go/input/array/1/object/id/from'])
   // No problem hides behind another, in either position.
   assert.deepEqual(listed('refused value in the first member and absent value in the second'),

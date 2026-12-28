@@ -175,7 +175,8 @@ for that step, and the receipts verified before it stay in the history.
 | `EXPECTED_STRING` | A route key that is not a string |
 | `EXPECTED_ARRAY`, `EXPECTED_LIST`, `EXPECTED_LISTS` | A list was needed for `project`, `map` or an aggregate |
 | `INVALID_STATE` | A seed or a combined state that the schema of the aggregate refuses |
-| `INVALID_CORRELATION`, `INVALID_BUSINESS_KEY` | A key that is absent, not a string or empty |
+| `INVALID_CORRELATION` | A wait key that is not a string or is empty |
+| `INVALID_BUSINESS_KEY` | A business key that is absent from the input, not a string or empty |
 | `INVALID_BINDING_RESULT` | A value that the schema of its target refuses |
 | `WRONG_FIELDS` | Several problems in the bindings of one step |
 | `MISSING_EDGE` | A result for which the plan has no edge |
@@ -215,7 +216,7 @@ finding names the location of the binding, which is its first key, such as
 | A route key | `EXPECTED_STRING` |
 | A wait key | `INVALID_CORRELATION` |
 | The input of a call, of a parallel member or of a loop | `INVALID_BINDING_RESULT` if the input schema of the operation refuses it, then `INVALID_BUSINESS_KEY` |
-| The input of a map | `EXPECTED_ARRAY`, then the two checks of a call for every item |
+| The input of a map | `EXPECTED_ARRAY`, then `INVALID_BINDING_RESULT` if the input schema of the operation refuses any item, then `INVALID_BUSINESS_KEY` if any item has a wrong key |
 | The input of an aggregate | `EXPECTED_LIST`, or `EXPECTED_LISTS` for `flattenOne` |
 | A seed and each result of `combine` | `INVALID_STATE` |
 | A result or a payload | `INVALID_BINDING_RESULT` |
@@ -223,9 +224,20 @@ finding names the location of the binding, which is its first key, such as
 A value with a wrong field in it has no value, so it is not checked. A value
 that is [nested too deep](#depth-of-a-value) is refused before the checks of
 its row. The key of a value that its schema refuses is not read. The input of
-a map is one value, the list, so two refused items are one finding. A result
-of a loop that becomes the next input is checked like the first input, and its
-finding names `/steps/<step>/loop`.
+a map is one value, the list, so two refused items are one finding. Each
+check of a map goes over the whole list before the next one starts. One
+refused item is therefore `INVALID_BINDING_RESULT`, also when an item
+before it has a wrong key. A result of a loop that becomes the next input
+is checked like the first input, and its finding names `/steps/<step>/loop`.
+
+**An absent key.** The two keys differ here, because they are found in
+different ways. A wait key is read by a binding of the workflow. An absent
+one is a failed read, a wrong field: `MISSING_VALUE` at its `from`. One that
+is there and is `null`, no string or empty is `INVALID_CORRELATION`. A
+business key is read by no binding. It is a member of the input that the
+step has built, at the pointer of the contract. An absent one is therefore
+a wrong key, `INVALID_BUSINESS_KEY`, also where the schema of the input
+accepts the value without it.
 
 Which members of a refused value its schema refuses is not part of the
 fault, because two validators do not give the same reasons. A reporter

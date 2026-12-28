@@ -10436,6 +10436,128 @@
       }
     },
     {
+      "name": "wait key that is absent",
+      "document": {
+        "schemaVersion": "1.2.0",
+        "id": "https://example.org/workflows/checking/1",
+        "provides": {
+          "contract": "https://contracts.example.org/checking/1",
+          "operation": "pass",
+          "interaction": "requestReply",
+          "permissions": [],
+          "cancellation": "cooperative",
+          "effects": "none",
+          "idempotency": "natural",
+          "input": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "errors": {}
+        },
+        "requires": {},
+        "start": "hold",
+        "steps": {
+          "hold": {
+            "wait": {
+              "source": "https://example.org/events",
+              "type": "order.seen",
+              "correlation": {
+                "from": "/input/v"
+              },
+              "reply": {
+                "$ref": "https://schemas.example.org/checking/any/1"
+              },
+              "timeoutMs": 1000
+            },
+            "received": "end",
+            "timeout": "end"
+          },
+          "end": {
+            "return": {
+              "value": 1
+            }
+          }
+        }
+      },
+      "input": {},
+      "answers": [],
+      "value": {
+        "fault": "evaluation",
+        "step": "hold",
+        "code": "MISSING_VALUE",
+        "findings": [
+          {
+            "location": "/steps/hold/wait/correlation/from",
+            "code": "MISSING_VALUE"
+          }
+        ]
+      }
+    },
+    {
+      "name": "wait key that is null",
+      "document": {
+        "schemaVersion": "1.2.0",
+        "id": "https://example.org/workflows/checking/1",
+        "provides": {
+          "contract": "https://contracts.example.org/checking/1",
+          "operation": "pass",
+          "interaction": "requestReply",
+          "permissions": [],
+          "cancellation": "cooperative",
+          "effects": "none",
+          "idempotency": "natural",
+          "input": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "errors": {}
+        },
+        "requires": {},
+        "start": "hold",
+        "steps": {
+          "hold": {
+            "wait": {
+              "source": "https://example.org/events",
+              "type": "order.seen",
+              "correlation": {
+                "from": "/input/v"
+              },
+              "reply": {
+                "$ref": "https://schemas.example.org/checking/any/1"
+              },
+              "timeoutMs": 1000
+            },
+            "received": "end",
+            "timeout": "end"
+          },
+          "end": {
+            "return": {
+              "value": 1
+            }
+          }
+        }
+      },
+      "input": {
+        "v": null
+      },
+      "answers": [],
+      "value": {
+        "fault": "evaluation",
+        "step": "hold",
+        "code": "INVALID_CORRELATION",
+        "findings": [
+          {
+            "location": "/steps/hold/wait/correlation/from",
+            "code": "INVALID_CORRELATION"
+          }
+        ]
+      }
+    },
+    {
       "name": "input of a map that is no list",
       "document": {
         "schemaVersion": "1.2.0",
@@ -11066,6 +11188,304 @@
       }
     },
     {
+      "name": "business key that is absent from an input that its schema accepts",
+      "document": {
+        "schemaVersion": "1.2.0",
+        "id": "https://example.org/workflows/checking/1",
+        "provides": {
+          "contract": "https://contracts.example.org/checking/1",
+          "operation": "pass",
+          "interaction": "requestReply",
+          "permissions": [],
+          "cancellation": "cooperative",
+          "effects": "write",
+          "idempotency": "keyed",
+          "input": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "errors": {}
+        },
+        "requires": {
+          "keep": {
+            "contract": "https://contracts.example.org/checking/desk/1",
+            "operation": "keep"
+          }
+        },
+        "start": "go",
+        "steps": {
+          "go": {
+            "call": "keep",
+            "input": {
+              "from": "/input/v"
+            },
+            "success": "end"
+          },
+          "end": {
+            "return": {
+              "value": 1
+            }
+          }
+        }
+      },
+      "catalog": [
+        {
+          "contract": "https://contracts.example.org/checking/desk/1",
+          "operation": "look",
+          "input": {
+            "$ref": "https://schemas.example.org/checking/order/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "errors": {},
+          "interaction": "requestReply",
+          "permissions": [],
+          "cancellation": "cooperative",
+          "effects": "read",
+          "idempotency": "natural"
+        },
+        {
+          "contract": "https://contracts.example.org/checking/desk/1",
+          "operation": "put",
+          "input": {
+            "$ref": "https://schemas.example.org/checking/order/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "errors": {},
+          "interaction": "requestReply",
+          "permissions": [],
+          "cancellation": "cooperative",
+          "effects": "write",
+          "idempotency": "keyed",
+          "businessKey": "/id"
+        },
+        {
+          "contract": "https://contracts.example.org/checking/desk/1",
+          "operation": "free",
+          "input": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "errors": {},
+          "interaction": "requestReply",
+          "permissions": [],
+          "cancellation": "cooperative",
+          "effects": "read",
+          "idempotency": "natural"
+        },
+        {
+          "contract": "https://contracts.example.org/checking/desk/1",
+          "operation": "ask",
+          "input": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "errors": {
+            "refused": {
+              "$ref": "https://schemas.example.org/checking/any/1"
+            }
+          },
+          "interaction": "requestReply",
+          "permissions": [],
+          "cancellation": "cooperative",
+          "effects": "read",
+          "idempotency": "natural"
+        },
+        {
+          "contract": "https://contracts.example.org/checking/desk/1",
+          "operation": "keep",
+          "input": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "errors": {},
+          "interaction": "requestReply",
+          "permissions": [],
+          "cancellation": "cooperative",
+          "effects": "write",
+          "idempotency": "keyed",
+          "businessKey": "/id"
+        }
+      ],
+      "input": {
+        "v": {
+          "n": 1
+        }
+      },
+      "answers": [],
+      "value": {
+        "fault": "evaluation",
+        "step": "go",
+        "code": "INVALID_BUSINESS_KEY",
+        "findings": [
+          {
+            "location": "/steps/go/input/from",
+            "code": "INVALID_BUSINESS_KEY"
+          }
+        ]
+      }
+    },
+    {
+      "name": "business key that is a number in an input that its schema accepts",
+      "document": {
+        "schemaVersion": "1.2.0",
+        "id": "https://example.org/workflows/checking/1",
+        "provides": {
+          "contract": "https://contracts.example.org/checking/1",
+          "operation": "pass",
+          "interaction": "requestReply",
+          "permissions": [],
+          "cancellation": "cooperative",
+          "effects": "write",
+          "idempotency": "keyed",
+          "input": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "errors": {}
+        },
+        "requires": {
+          "keep": {
+            "contract": "https://contracts.example.org/checking/desk/1",
+            "operation": "keep"
+          }
+        },
+        "start": "go",
+        "steps": {
+          "go": {
+            "call": "keep",
+            "input": {
+              "from": "/input/v"
+            },
+            "success": "end"
+          },
+          "end": {
+            "return": {
+              "value": 1
+            }
+          }
+        }
+      },
+      "catalog": [
+        {
+          "contract": "https://contracts.example.org/checking/desk/1",
+          "operation": "look",
+          "input": {
+            "$ref": "https://schemas.example.org/checking/order/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "errors": {},
+          "interaction": "requestReply",
+          "permissions": [],
+          "cancellation": "cooperative",
+          "effects": "read",
+          "idempotency": "natural"
+        },
+        {
+          "contract": "https://contracts.example.org/checking/desk/1",
+          "operation": "put",
+          "input": {
+            "$ref": "https://schemas.example.org/checking/order/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "errors": {},
+          "interaction": "requestReply",
+          "permissions": [],
+          "cancellation": "cooperative",
+          "effects": "write",
+          "idempotency": "keyed",
+          "businessKey": "/id"
+        },
+        {
+          "contract": "https://contracts.example.org/checking/desk/1",
+          "operation": "free",
+          "input": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "errors": {},
+          "interaction": "requestReply",
+          "permissions": [],
+          "cancellation": "cooperative",
+          "effects": "read",
+          "idempotency": "natural"
+        },
+        {
+          "contract": "https://contracts.example.org/checking/desk/1",
+          "operation": "ask",
+          "input": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "errors": {
+            "refused": {
+              "$ref": "https://schemas.example.org/checking/any/1"
+            }
+          },
+          "interaction": "requestReply",
+          "permissions": [],
+          "cancellation": "cooperative",
+          "effects": "read",
+          "idempotency": "natural"
+        },
+        {
+          "contract": "https://contracts.example.org/checking/desk/1",
+          "operation": "keep",
+          "input": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "errors": {},
+          "interaction": "requestReply",
+          "permissions": [],
+          "cancellation": "cooperative",
+          "effects": "write",
+          "idempotency": "keyed",
+          "businessKey": "/id"
+        }
+      ],
+      "input": {
+        "v": {
+          "id": 7
+        }
+      },
+      "answers": [],
+      "value": {
+        "fault": "evaluation",
+        "step": "go",
+        "code": "INVALID_BUSINESS_KEY",
+        "findings": [
+          {
+            "location": "/steps/go/input/from",
+            "code": "INVALID_BUSINESS_KEY"
+          }
+        ]
+      }
+    },
+    {
       "name": "loop condition that is no boolean",
       "document": {
         "schemaVersion": "1.2.0",
@@ -11318,6 +11738,152 @@
         "v": [
           {},
           {}
+        ]
+      },
+      "answers": [],
+      "value": {
+        "fault": "evaluation",
+        "step": "go",
+        "code": "INVALID_BINDING_RESULT",
+        "findings": [
+          {
+            "location": "/steps/go/input/from",
+            "code": "INVALID_BINDING_RESULT"
+          }
+        ]
+      }
+    },
+    {
+      "name": "map with an empty key in the first item and a refused second item",
+      "document": {
+        "schemaVersion": "1.2.0",
+        "id": "https://example.org/workflows/checking/1",
+        "provides": {
+          "contract": "https://contracts.example.org/checking/1",
+          "operation": "pass",
+          "interaction": "requestReply",
+          "permissions": [],
+          "cancellation": "cooperative",
+          "effects": "write",
+          "idempotency": "keyed",
+          "input": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "errors": {}
+        },
+        "requires": {
+          "put": {
+            "contract": "https://contracts.example.org/checking/desk/1",
+            "operation": "put"
+          }
+        },
+        "start": "go",
+        "steps": {
+          "go": {
+            "call": "put",
+            "input": {
+              "from": "/input/v"
+            },
+            "success": "end",
+            "map": {
+              "item": {
+                "$ref": "https://schemas.example.org/checking/order/1"
+              },
+              "join": "collect",
+              "maxConcurrency": 2
+            }
+          },
+          "end": {
+            "return": {
+              "value": 1
+            }
+          }
+        }
+      },
+      "input": {
+        "v": [
+          {
+            "id": ""
+          },
+          {
+            "id": 7
+          }
+        ]
+      },
+      "answers": [],
+      "value": {
+        "fault": "evaluation",
+        "step": "go",
+        "code": "INVALID_BINDING_RESULT",
+        "findings": [
+          {
+            "location": "/steps/go/input/from",
+            "code": "INVALID_BINDING_RESULT"
+          }
+        ]
+      }
+    },
+    {
+      "name": "map with a refused first item and an empty key in the second",
+      "document": {
+        "schemaVersion": "1.2.0",
+        "id": "https://example.org/workflows/checking/1",
+        "provides": {
+          "contract": "https://contracts.example.org/checking/1",
+          "operation": "pass",
+          "interaction": "requestReply",
+          "permissions": [],
+          "cancellation": "cooperative",
+          "effects": "write",
+          "idempotency": "keyed",
+          "input": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/checking/any/1"
+          },
+          "errors": {}
+        },
+        "requires": {
+          "put": {
+            "contract": "https://contracts.example.org/checking/desk/1",
+            "operation": "put"
+          }
+        },
+        "start": "go",
+        "steps": {
+          "go": {
+            "call": "put",
+            "input": {
+              "from": "/input/v"
+            },
+            "success": "end",
+            "map": {
+              "item": {
+                "$ref": "https://schemas.example.org/checking/order/1"
+              },
+              "join": "collect",
+              "maxConcurrency": 2
+            }
+          },
+          "end": {
+            "return": {
+              "value": 1
+            }
+          }
+        }
+      },
+      "input": {
+        "v": [
+          {
+            "id": 7
+          },
+          {
+            "id": ""
+          }
         ]
       },
       "answers": [],
