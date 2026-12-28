@@ -61,7 +61,8 @@ The operation of a step returns one of two things, never both.
 | Transforms | Data | Goes to its one landing point |
 | Routes | One of the landing points of the step | Goes there |
 
-A step that routes does not interpret what comes back. The returned value is
+The operation called by a step that routes must return one of the values in
+`redirects`. The step does not interpret what comes back. The returned value is
 the landing point.
 
 Either step may write what came back, at the places it declares in `writes`.
@@ -135,7 +136,8 @@ process:
 - How an operation is hooked on a step.
 - Whether a procedure called by a step runs on its own context, started from
   what the step passes.
-- What happens when what comes back does not match `expects`.
+- What happens when what comes back does not match `expects`, or is not one of
+  the `redirects`.
 - Whether a step that routes writes `expects`, since it is its `redirects`.
 - A step that names no error exit.
 - Different operations at the same time, waiting for all of them.
