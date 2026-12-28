@@ -108,6 +108,31 @@ function rejected(cases, steps) {
   }))
 }
 
+// A workflow that provides weaker effects than it has, or just enough. The
+// last entry is the code that refuses it.
+function declaredEffects() {
+  const providing = (doc, effects) => ({ ...doc, provides: { ...doc.provides, effects } })
+  const cases = {
+    'write called by a workflow that provides read': [document(documents.charge), 'read', 'UNDECLARED_EFFECT'],
+    'read called by a workflow that provides none': [document(answered.lookup), 'none', 'UNDECLARED_EFFECT'],
+    'read called by a workflow that provides read': [document(answered.lookup), 'read'],
+    'check called by a workflow that provides none': [document(documents.equality), 'none'],
+    // The example calls a check, a workflow that writes and a write.
+    'workflow that writes and a write, called by a workflow that provides read': [readWorkflow(source), 'read', 'WRONG_FIELDS']
+  }
+  return Object.fromEntries(Object.entries(cases).map(([name, [doc, effects, error]]) => {
+    const changed = providing(doc, effects)
+    try {
+      compilePlan(JSON.stringify(changed), deps())
+    } catch ({ code, pointer, findings }) {
+      if (code === error) return [name, { document: changed, error, pointer, findings: findings.map(({ line, col, ...finding }) => finding) }]
+      throw Error(name + ': ' + code)
+    }
+    if (error) throw Error(name + ' was accepted')
+    return [name, { document: changed }]
+  }))
+}
+
 // ---- Checks
 const safe = Number.MAX_SAFE_INTEGER
 const checkInputs = {
@@ -186,7 +211,7 @@ const answered = {
   lookup: { go: { ...lookup, fault: 'unavailable' }, end: show('/entry/edge'), unavailable },
   lookupWithoutFault: { go: lookup, end: show('/entry/edge') }
 }
-const reasons = ['invalidOutput', 'timeout', 'transport', 'transient', 'interrupted']
+const reasons = ['invalidOutput', 'invalidError', 'timeout', 'transport', 'transient', 'interrupted']
 // What each kind of operation records for each reason, and for a read also
 // with the last attempt and without a policy.
 function answerCases() {
@@ -269,6 +294,10 @@ export function writeVectors() {
       'unusable answer of a write without a status operation': ['notify', unusable('notify', 'invalidOutput', policy)],
       'unusable answer of a read': ['lookup', unusable('lookup', 'invalidOutput', policy)],
       'unusable answer of a read without a fault edge': ['lookupWithoutFault', unusable('lookupWithoutFault', 'invalidOutput', policy)],
+      'unusable error of a write with a status operation': [undefined, unusable(undefined, 'invalidError', policy, (f, delivery) => apply(f, delivery, declined))],
+      'unusable error of a write without a status operation': ['notify', unusable('notify', 'invalidError', policy)],
+      'unusable error of a read': ['lookup', unusable('lookup', 'invalidError', policy)],
+      'unusable error of a read without a fault edge': ['lookupWithoutFault', unusable('lookupWithoutFault', 'invalidError', policy)],
       'lost answer of a read with another attempt': ['lookup', unusable('lookup', 'timeout', policy, f => f.settle(f.claim(undefined, 2), unknown))],
       'lost answer of a read without a policy': ['lookup', unusable('lookup', 'timeout')]
     }).map(([name, [plan, f]]) => [name, { ...(plan && { plan }), ...finished(f) }])),
@@ -302,6 +331,7 @@ export function writeVectors() {
     runs: { completed: finished(settled(done)), failed: finished(settled(declined)), 'not-started': finished(again), 'retry-exhausted': finished(exhausted.f) },
     open: { unknown: open(settled(unknown)) },
     answers,
+    effects: declaredEffects(),
     forged: {
       'fence with a completed report': forged(again, 'fencedNotStarted', done),
       'fence with an unknown report': forged(again, 'fencedNotStarted', unknown),

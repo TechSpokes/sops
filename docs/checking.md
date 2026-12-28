@@ -69,6 +69,7 @@ with `location` and `code` as well.
 | `MISSING_PROPERTY` | Required fields that are missing | Fields of the source |
 | `EXTRA_PROPERTY` | Fields of the target | Fields it does not have |
 | `UNLOCKED_SCHEMA` | Nothing | The reference |
+| `UNDECLARED_EFFECT` | The effects that the workflow provides | The effects of the operation |
 
 Both are lists of names without repeats in canonical key order. The other
 codes have neither.
@@ -252,6 +253,7 @@ own location. Both branches of a `choose` must fit.
 | `MISSING_ERROR_EDGE` | A declared error has no `error` edge | |
 | `UNKNOWN_CASE`, `INCOMPLETE_ROUTE` | See below | |
 | `INVALID_BUSINESS_KEY`, `INVALID_RECONCILE` | A [write contract](writes.md) contradicts itself | As `CHECK_BUSINESS_KEY`, `CHECK_RECONCILE` |
+| `UNDECLARED_EFFECT` | A workflow calls an operation with [stronger effects](writes.md#what-an-answer-proves) than it provides | |
 
 **Known sets.** A `route` knows its possible values if its schema, after
 following `$ref`, has a string `const`, an `enum` of strings only, or

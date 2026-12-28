@@ -83,13 +83,19 @@ the operation declares decide what is recorded. A run never waits for ever
 because an answer could not be used, and an effect that may have happened
 is never sent again without evidence.
 
-An answer that arrives complete in the success form proves that the call was
-executed, also when it cannot be used because it is not JSON, is too large
-or does not fit the output schema. It is not a lost response.
+An answer that arrives complete is not a lost response, also when it cannot
+be used. That is the case in both forms.
+
+- In the success form it is not JSON, is too large or does not fit the
+  output schema. It proves that the call was executed.
+- In the error form it has a code that the contract does not declare, or a
+  payload that does not fit the schema of its code. It proves only that the
+  request arrived, so the call may have been executed.
 
 Nothing shows what happened when no answer came in time, the connection was
 lost after sending, the server reported an error or the host was
-interrupted.
+interrupted. The server reported an error if the provider that the
+[binding](provider-bindings.md) selects maps its answer to neither form.
 
 | Declared `effects` | The answer cannot be used | Nothing shows what happened |
 | --- | --- | --- |
@@ -100,23 +106,37 @@ interrupted.
 - `failed` means that the attempt is over and is not sent again. By itself
   it says nothing about effects. The step takes its `fault` edge, or the run
   ends without one. An answer that cannot be used has the code
-  `INVALID_OUTPUT`.
+  `INVALID_OUTPUT` in the success form and `INVALID_ERROR` in the error
+  form, so the `fault` edge can tell them apart.
 - An operation with `effects: none` or `read` changes nothing, whatever
   became of the attempt, so it never stays uncertain. The contract is the
-  evidence. Record `uncertain` and then `fencedNotStarted` with the operation
-  of the plan as evidence, and apply the retry rule. The next attempt keeps
-  the effect ID.
+  evidence. An answer that cannot be used is not tried again. If nothing
+  shows what happened, apply the retry rule. With another attempt allowed,
+  record `uncertain` and then `fencedNotStarted` with the operation of the
+  plan as evidence. The next attempt keeps the effect ID. With none left,
+  record `failed`, `transient` alone.
 - A write with a status operation is recorded as `uncertain` and reconciled
-  as after a lost response, so the report can still supply the output.
-- A write without one whose answer cannot be used was executed, but its
-  output is lost. It settles as `failed` and is never sent again. The fault
-  does not claim that nothing happened, so route on `fault` to check or undo.
-  If nothing shows what happened, the effect stays `uncertain` until someone
-  supplies evidence.
+  as after a lost response, so the report decides and can still supply the
+  output. The record has the reason `invalidOutput` for both forms.
+- A write without one whose answer cannot be used was executed, or may have
+  been executed in the error form, and what it answered is lost. It settles
+  as `failed` and is never sent again. The fault does not claim that nothing
+  happened, so route on `fault` to check or undo. If nothing shows what
+  happened, the effect stays `uncertain` until someone supplies evidence.
 
 `afterAnswer` in [reconcile.mjs](../tools/reconcile.mjs) returns the events
 for each case. Plans of 1.0.0 and 1.1.0 and every recorded history keep
 their meaning.
+
+These rules trust the declared `effects`, so the declaration of a workflow
+must be true. Since 1.2.0 the `effects` that a workflow provides may not be
+weaker than those of any operation it calls, in the order `none`, `read`,
+`write`. A check with `pure` counts as `none`. Otherwise the compiler
+reports `UNDECLARED_EFFECT` at the slot, with the declared and the needed
+effects, and names every such slot. An operation that is bound to a
+workflow has the effects which that workflow provides, so the rule holds
+through a tree of workflows. Workflows of 1.0.0 and 1.1.0 are not checked
+and still compile, so their declared effects remain a claim of the author.
 
 ## Retry
 
@@ -154,5 +174,6 @@ other attempt is allowed and rule 3 applies at once.
 execution, each status report, invalid reports, the retry rule, the resulting
 runs, histories with forged evidence and contracts that must be rejected. The functions are in [reconcile.mjs](../tools/reconcile.mjs).
 Under `answers` it holds what is recorded for each kind of operation and
-each reason, and runs that end without an answer that could be used.
+each reason, and runs that end without an answer that could be used. Under
+`effects` it holds workflows that provide weaker effects than they have.
 Regenerate the file with `node tools/orders-example.mjs`.

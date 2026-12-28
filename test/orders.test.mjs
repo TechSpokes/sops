@@ -9,6 +9,7 @@ import { childAdmission, childOutcome, childRuns } from '../tools/children.mjs'
 import { childExecution, replayHistory } from '../tools/history.mjs'
 import { checkVectors, childVectors, deps, document, documents, order, withOperation as changed, writeVectors } from '../tools/orders-example.mjs'
 import { catalogDigest, compile, compilePlan, digest } from '../tools/plan.mjs'
+import { planExample } from '../tools/plan-example.mjs'
 import { afterAnswer, afterNotStarted } from '../tools/reconcile.mjs'
 
 const load = path => JSON.parse(readFileSync(new URL('../' + path, import.meta.url)))
@@ -132,6 +133,12 @@ test('an answer that cannot be used ends the attempt by the declared effects', (
   assert.deepEqual(told('read', false, 'invalidOutput'), refused)
   assert.deepEqual(told('write', false, 'invalidOutput'), refused)
   assert.deepEqual(told('write', true, 'invalidOutput'), ['uncertain invalidOutput', 'reconcile'])
+  // An error that the contract does not allow proves that the request
+  // arrived. It ends the attempt the same way, with a code of its own.
+  const mistaken = ['failed invalidOutput INVALID_ERROR', 'fault']
+  for (const effects of ['none', 'read']) for (const limits of [policy, null]) assert.deepEqual(told(effects, false, 'invalidError', limits), mistaken)
+  assert.deepEqual(told('write', false, 'invalidError', null), mistaken)
+  assert.deepEqual(told('write', true, 'invalidError'), ['uncertain invalidOutput', 'reconcile'])
   for (const reason of ['timeout', 'transport', 'transient', 'interrupted']) {
     // A read had no effect, so it is tried again or fails. It never stays uncertain.
     for (const effects of ['none', 'read']) {
@@ -146,7 +153,9 @@ test('an answer that cannot be used ends the attempt by the declared effects', (
   assert.throws(() => afterAnswer({ effects: 'pure' }, 'timeout', policy, first), /INVALID_EFFECTS/)
   for (const { effects, reconcile, reason, policy: limits, attempt, elapsedMs, events, then } of cases)
     assert.deepEqual(afterAnswer({ effects, reconcile }, reason, limits ?? undefined, { attempt, elapsedMs }), { events, then })
-  assert.equal(cases.length, 25)
+  assert.equal(cases.length, 29)
+  // A read with no attempt left records the failure alone.
+  assert.deepEqual(cases.filter(c => c.then === 'fault' && c.events[0].code === 'RETRY_EXHAUSTED').map(c => c.events.length), [1, 1, 1, 1])
 
   // The recorded events replay, and a failed attempt takes the fault edge.
   const end = Object.fromEntries(Object.entries(runs).map(([name, { plan, expected, trace, ...run }]) => {
@@ -159,6 +168,10 @@ test('an answer that cannot be used ends the attempt by the declared effects', (
     'unusable answer of a write without a status operation': ['failed', 'terminated', unavailable('INVALID_OUTPUT')],
     'unusable answer of a read': ['failed', 'terminated', unavailable('INVALID_OUTPUT')],
     'unusable answer of a read without a fault edge': ['failed', 'terminated', '{"fault":"invalidOutput","code":"INVALID_OUTPUT"}'],
+    'unusable error of a write with a status operation': ['uncertain', 'failed', 'returned', '{"receipt":"error"}'],
+    'unusable error of a write without a status operation': ['failed', 'terminated', unavailable('INVALID_ERROR')],
+    'unusable error of a read': ['failed', 'terminated', unavailable('INVALID_ERROR')],
+    'unusable error of a read without a fault edge': ['failed', 'terminated', '{"fault":"invalidOutput","code":"INVALID_ERROR"}'],
     'lost answer of a read with another attempt': ['uncertain', 'fencedNotStarted', 'succeeded', 'returned', '{"receipt":"success"}'],
     'lost answer of a read without a policy': ['failed', 'terminated', unavailable('RETRY_EXHAUSTED')]
   })
@@ -171,6 +184,33 @@ test('an answer that cannot be used ends the attempt by the declared effects', (
 })
 
 const byRevision = new Map(Object.values(children.plans).map(bundle => [bundle.revision, bundle]))
+test('a workflow declares at least the effects of the operations it calls', () => {
+  const told = Object.fromEntries(Object.entries(writes.effects).map(([name, { document: doc, error, pointer, findings }]) => {
+    // The stored verdict is what the compiler says about the stored document.
+    if (error) assert.throws(() => compilePlan(JSON.stringify(doc), locked), { code: error, pointer }, name)
+    else assert.equal(compile(JSON.stringify(doc), locked).diagnostics.some(d => d.code === 'UNDECLARED_EFFECT'), false, name)
+    return [name, error ? [error, pointer, ...findings.map(f => f.location + ' needs ' + f.found + ', not ' + f.expected)] : 'compiles']
+  }))
+  assert.deepEqual(told, {
+    'write called by a workflow that provides read': ['UNDECLARED_EFFECT', '/requires/payments', '/requires/payments needs write, not read'],
+    'read called by a workflow that provides none': ['UNDECLARED_EFFECT', '/requires/ledger', '/requires/ledger needs read, not none'],
+    'read called by a workflow that provides read': 'compiles',
+    'check called by a workflow that provides none': 'compiles',
+    // A called workflow counts with the effects that it provides.
+    'workflow that writes and a write, called by a workflow that provides read': ['WRONG_FIELDS', '/requires',
+      '/requires/payments needs write, not read', '/requires/review needs write, not read']
+  })
+  // The frozen versions are not checked. Their declared effects stay a claim.
+  const advanced = readFileSync(new URL('../examples/workflows/advanced.yaml', import.meta.url), 'utf8')
+  const plans = planExample()
+  const writing = plans.catalog.map(op => ({ ...op, effects: op.effects === 'read' ? 'write' : op.effects }))
+  const stronger = { ...plans, catalog: writing, catalogIntegrity: catalogDigest(writing) }
+  const { bundle, diagnostics } = compile(advanced, stronger)
+  assert.deepEqual([bundle.plan.schemaVersion, bundle.plan.provides.effects], ['1.1.0', 'read'])
+  assert.ok(bundle.plan.nodes.some(node => node.operation?.effects === 'write'))
+  assert.equal(diagnostics.some(d => d.code === 'UNDECLARED_EFFECT'), false)
+})
+
 test('a start that was ruled out cannot create a child later', () => {
   const tree = hostTree(children.plans.parent, { order: 'A1', amount: 300 }, { workflows: { review: children.plans.child }, sources: locked.sources })
   const first = tree.parent.claim()

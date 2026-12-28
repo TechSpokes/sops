@@ -9,6 +9,8 @@ const list = items => ({ type: 'array', items })
 const prepare = perLock(checker)
 const boolean = { type: 'boolean' }
 const string = { type: 'string' }
+// How much an operation can change. A check changes nothing.
+const strength = { pure: 0, none: 0, read: 1, write: 2 }
 
 // The caller has verified the locked bytes. Findings name the authored field. `incompatible` can never succeed,
 // `runtime` depends on the data. `covered` names routes that never take `else`. For a 1.2.0 plan the list is
@@ -23,6 +25,11 @@ export function checkBindings(plan, { lock, sources }) {
   const covered = []
   const slots = new Map(plan.nodes.flatMap(calls).map(call => [call.slot, call]))
   for (const [slot, call] of slots) findings.push(...checkWrite(check, slot, call))
+  // Since 1.2.0 a workflow declares at least the effects of every operation
+  // it calls, because a caller retries by what is declared.
+  const { effects } = plan.provides
+  if (exact) for (const [slot, { operation }] of slots) if (strength[operation.effects] > strength[effects])
+    findings.push({ status: 'incompatible', location: '/requires/' + slot, code: 'UNDECLARED_EFFECT', expected: [effects], found: [operation.effects] })
   for (const node of plan.nodes) {
     const base = '/steps/' + node.id + '/'
     const { bindings } = graph.steps[node.id]
