@@ -172,9 +172,16 @@ and how often, ending steps it never reached, and these flags.
 - The samples of a call are tried in this order: `ok`, the `alternatives` as
   written, each declared error in the [canonical key order](plans.md) of the
   codes, then the fault.
+- A run is a row of moves. A move starts the next call that can start, in
+  position order, or answers one call that is open. With no call open, the
+  next one starts. A call keeps its answer in every order.
+- From 1.1.0 every possible move is tried at every point. So a call can
+  finish before the next one starts, and after.
 - A workflow of 1.0.0 starts every call that can start before one of them
-  finishes, because a 1.0 map issues its whole window at once. From 1.1.0 a
-  call can also finish before the next one starts, so both orders are run.
+  finishes, because a 1.0 map issues its whole window at once. Only the
+  order of the answers varies there. "The first finishes before the second
+  starts" does not exist. That is why `repeated-review`, with two items in a
+  window of four, has 22 runs.
 - For a step that a [listed workflow](#called-workflows) answers, the endings
   of that workflow are the samples of the call. The explorer explores it with
   the input of the call and takes each distinct result, then each declared
@@ -195,6 +202,26 @@ After `--max-runs` runs for one input, 2,000 by default, the explorer adds as
 many random runs and prints the seed. `complete` is then false. Pass the same
 `--seed` to repeat the report.
 
+### What a report fixes
+
+A complete exploration, with `complete: true`, has tried every combination
+and every order. These parts of its report follow from the workflows and
+the script alone, so every implementation gives the same.
+
+- The endings that are reached, which are the names in `endings`. An ending
+  is the step that ended the run, the status, and for a terminated run the
+  class of its fault or else the code of its error.
+- `unreached`, the ending steps that no run reached.
+- The `code` and `detail` of each flag.
+- The exit code, which is 1 if there is a flag.
+
+The rest is informative. `runs` and the number of runs for each ending
+depend on how an implementation walks through the orders, and it may skip
+an order that cannot end differently. The `answers` beside a flag are one
+example, and the flags have no fixed order. A sampled exploration, with
+`complete: false`, is informative as a whole. It is bounded, and the same
+tool repeats it with the same seed. Nothing more is promised.
+
 ## Vectors
 
 [scripts.json](../conformance/scripts.json) has the result of each case of
@@ -203,3 +230,7 @@ is its `problems`, its `stubbed` answers and how the run ended. `changed`
 holds scripts that go wrong, with the problem of the case or the code that
 refuses the script. A script there with `whole` was run with `--whole`.
 Regenerate the file with `node tools/scripts-example.mjs`.
+
+Every result of a case is normative. Every report under `explore` is
+complete. Compare [what a report fixes](#what-a-report-fixes) of it. The
+numbers of runs are those of the reference tool.

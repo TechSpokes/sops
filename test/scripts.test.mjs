@@ -71,6 +71,17 @@ const told = name => {
   return error ?? (cases ? cases[0].problems.join() || cases[0].status + ' ' + cases[0].step : report.error ?? report.endings)
 }
 
+test('every stored report is complete, so its endings, flags and exit code can be compared', () => {
+  const reports = [...Object.values(stored.scripts), ...stored.changed].map(vector => vector.explore).filter(report => report && !report.error)
+  assert.equal(reports.length, 9)
+  for (const report of reports) assert.equal(report.complete, true)
+  // What a report fixes: the endings reached, the ending steps never
+  // reached, and the code and detail of each flag.
+  assert.deepEqual(reports.map(({ endings, unreached, flags }) => [Object.keys(endings).length, unreached, flags.map(flag => flag.code + ' ' + flag.detail)]), [
+    [5, [], ['ORDER_DEPENDENT checks terminated permanent SCRIPTED or unresolved terminated unresolved']], [5, [], []], [10, [], []], [4, [], []],
+    [3, [], []], [3, [], []], [4, [], []], [3, [], []], [3, [], []]])
+})
+
 test('a 1.0 workflow starts every call of a window before one finishes', () => {
   // Two items in a window of four. Each combination of answers has two
   // orders, and the order never decides the ending.
