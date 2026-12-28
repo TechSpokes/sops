@@ -5,15 +5,20 @@ A unit is a concept that has an outside and an inside.
 A unit is an extension of a [concept](concept.md). It inherits `id`, `name`,
 `definition`, `details` and `schema`.
 
+A unit is a definition. It does not say how many instances of it exist.
+
 ## Terms
 
 **Environment.** A unit that encloses other units.
 
 **Outside.** The environment the unit is in.
 
-**Inside.** The environment the unit is: the units it encloses.
+**Inside.** The environment the unit is.
 
 **Sibling.** Another unit enclosed in the same environment.
+
+**Root.** The unit that is in no environment. Every `id` and every `name`
+written in the root is unique in the root.
 
 **Procedure.** What a unit can be asked to carry out. A procedure is a
 concept. It is not defined further in this document.
@@ -24,24 +29,28 @@ All keys are optional arrays.
 
 | Key | Items | Holds |
 | --- | --- | --- |
+| `procedures` | procedures | Procedures the unit does |
 | `provides` | interactions | Procedures the unit carries out when its outside asks |
 | `depends` | interactions | Procedures the unit asks its outside to carry out, and waits for the answer |
 | `triggers` | interactions | Procedures the unit asks its outside to carry out, and does not wait for the answer |
-| `procedures` | procedures | Procedures the unit carries out itself |
 | `units` | units | Units the unit encloses |
-| `interactions` | interactions | The wiring of the inside |
+| `wiring` | wires | Which unit executes a procedure in this environment |
 
-An item of `procedures` is the id of a procedure, or the procedure written out.
 An item of `units` is the id of a unit, or the unit written out.
 
-A unit names procedures in `provides`, `depends` and `triggers`. It does not
-name units there.
+`provides`, `depends` and `triggers` name procedures. They do not name units.
 
-A procedure listed in `procedures` is available to the units inside. It is
-available to the outside only if it is also listed in `provides`.
+## Where a procedure is written
 
-A procedure listed in `provides` and not in `procedures` is carried out by a
-unit inside.
+A procedure is written out once, in `procedures` of a unit that does it, with
+at least `id`, `name` and `definition`.
+
+Everywhere else the procedure is named by its id: in `provides`, `depends`,
+`triggers`, in a wire, and in `procedures` of another unit that does the same
+procedure.
+
+A unit that does a procedure executes code. How is not defined in this
+document.
 
 ## Interaction
 
@@ -54,16 +63,13 @@ An interaction is an extension of a concept. It inherits `id`, `name`,
 | --- | --- |
 | `unit` | The id of the unit |
 | `relation` | `provides`, `depends` or `triggers` |
-| `procedure` | The id of the procedure, or the procedure written out with at least `id`, `name` and `definition` |
-| `by` | The id of the unit that carries the procedure out. For `triggers`, one id or a list of ids |
+| `procedure` | The id of the procedure |
 
 `definition` describes how this unit interacts with this procedure.
 `details` explains why.
 
-### Derived keys
-
-An interaction written in `provides`, `depends` or `triggers` of a unit takes
-these keys from its position when they are not written:
+An interaction is written in `provides`, `depends` or `triggers` of its unit.
+These keys are taken from its position when they are not written:
 
 | Key | Value |
 | --- | --- |
@@ -75,78 +81,101 @@ these keys from its position when they are not written:
 A written key is kept.
 
 An interaction can be written as a string. The string is the id of the
-procedure. All other keys are derived or absent.
+procedure.
 
 ```yaml
 depends:
-  - org.example.coffee.validate-payment
-  - procedure: org.example.coffee.record-order
-    definition: Sends the paid order to be recorded and waits for the receipt number.
-    details: The order must exist in the register before a drink is made.
+  - coffee.price-order
+  - procedure: coffee.record-order
+    definition: The cashier asks for the paid order to be recorded and waits for the receipt.
+    details: An order is recorded only after it is paid.
 ```
 
-## Wiring
+## Wire
 
-The wiring of an environment is the list of interactions that have `by`. It is
-written in `interactions` of the environment.
+A wire maps one procedure to the one unit that executes it in an environment.
 
-A unit does not choose who carries out a procedure. It asks its environment.
-The environment answers from its wiring.
+A wire is an extension of a concept. It inherits `id`, `name`, `definition`,
+`details` and `schema`, and adds:
 
-The environment wires two kinds of interaction:
+| Key | Holds |
+| --- | --- |
+| `procedure` | The id of the procedure |
+| `unit` | The id of the unit that executes it |
 
-1. Its own `provides`.
-2. The `depends` and `triggers` of the units it encloses.
+A wire is written in `wiring` of the environment. `unit` is one of:
 
-In both, `by` names the environment itself or a unit it encloses. No other
-value is valid.
+- a unit the environment encloses. That unit provides the procedure;
+- the environment itself.
 
-`by` naming the environment itself means one of two things:
+An environment has at most one wire for a procedure.
 
-- The environment carries the procedure out itself. The procedure is in its
-  `procedures`.
-- The environment asks its own outside. The procedure is in its `depends` or
-  `triggers`, and the environment it is in wires that interaction.
+These keys are taken from the wire's position when they are not written:
+
+| Key | Value |
+| --- | --- |
+| `id` | `<environment id> wires <procedure id>` |
+| `name` | `<environment name> wires <procedure name>` |
 
 ```yaml
-interactions:
-  - unit: org.example.coffee.cashier
-    relation: depends
-    procedure: org.example.coffee.validate-payment
-    by: org.example.coffee.terminal
+wiring:
+  - procedure: coffee.take-payment
+    unit: coffee.terminal
+    definition: Payments in the shop are collected by the terminal.
 ```
 
-## Complete environment
+## Resolution
 
-An environment is complete when:
+A unit does not choose who executes a procedure. It asks its environment.
 
-- every `provides` of the environment has a wire, or the procedure is in its
-  `procedures`;
-- every `depends` of every unit it encloses has a wire.
+When an environment is asked for procedure P, it takes the first that applies:
 
-A `triggers` without a wire is valid. Nothing carries the procedure out.
+1. **It has a wire from P to an enclosed unit.** That unit executes P.
+2. **It has P in its `procedures`.** The environment executes P.
+3. **It was asked by an enclosed unit, and it declares P on its outside.** It
+   asks its own environment for P. The relation must match: a `depends` passes
+   through `depends`, a `triggers` passes through `triggers`.
+4. **None of these.** Cross-boundary error. The environment is badly defined.
 
-An environment that is not complete is a valid description. It is not executed.
+A missing wire and a wire from P to the environment itself resolve the same
+way: by 2, 3 or 4.
+
+A sibling is never implied. A sibling executes P only through a wire.
+
+The same rule answers a request from the outside for a procedure the unit
+provides. Only 1, 2 and 4 apply.
+
+### At the root
+
+The root has no environment to ask.
+
+- A `triggers` of the root is unheard. This is valid.
+- A `depends` of the root is unresolved in this root.
+
+### Responsibility
+
+A cross-boundary error belongs to the environment, not to the unit that asked.
+The environment corrects it in one of two ways:
+
+- it writes a wire for P;
+- it declares P in its own `depends` or `triggers`. Its own environment then
+  has the same duty.
 
 ## Check
 
-A check reads an environment and reports findings. It may suggest a wire. A
-suggested wire is not a wire until it is written.
-
-To suggest `by`, the check takes the first that exists:
-
-1. A sibling that provides the procedure.
-2. The environment, if it carries the procedure out itself.
-3. The environment, if it lists the procedure in `depends` or `triggers`.
+A check reads a root and reports findings. It may suggest a wire. A suggested
+wire is not a wire until it is written.
 
 | Finding | Result |
 | --- | --- |
-| A `depends` without a wire, one candidate | Suggest the wire |
-| A `depends` without a wire, several siblings provide the procedure | Report the candidates |
-| A `depends` without a wire, no candidate | Report. Suggest listing the procedure in `depends` of the environment |
-| `by` names a unit that is neither the environment nor enclosed in it | Invalid |
-| `by` names a unit that does not provide the procedure | Invalid |
-| `by` names the environment, and the procedure is not in its `procedures`, `depends` or `triggers` | Invalid |
-| A `provides` that the unit does not carry out and no enclosed unit provides | Report |
-| A `triggers` without a wire | Report as not carried out |
-| An interaction without `definition` | Report |
+| A `depends` or `triggers` of an enclosed unit ends in a cross-boundary error | Error. If one sibling provides the procedure, suggest the wire to it |
+| A `provides` ends in a cross-boundary error | Error |
+| A wire names a unit that is neither the environment nor enclosed in it | Invalid |
+| A wire names an enclosed unit that does not provide the procedure | Invalid |
+| Two wires in one environment for the same procedure | Invalid |
+| Resolution returns to a unit it already passed | Error. Loop |
+| A procedure is named and written out nowhere in the root | Report |
+| A procedure is written out more than once in the root | Invalid |
+| An `id` or `name` is used twice in the root | Invalid |
+| An interaction or a wire without `definition` | Report |
+| A `depends` of the root | Report as unresolved in this root |
