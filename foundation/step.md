@@ -15,6 +15,13 @@ A procedure is built of steps. The steps carry the logic of the procedure.
 | Landing point | A step of the same procedure where a step may go next |
 | Error exit | The step where a step goes when its operation fails |
 
+## Address
+
+The name of a step is unique within its procedure.
+
+The address of a step is the address of its procedure and the name of the
+step, joined by a dot: `org.example.count-down.check`.
+
 ## What a step does
 
 1. It reads from the [context](context.md).
@@ -34,13 +41,13 @@ says what goes in, what must come back and where to go next.
 | `reads` | The places in the context the step reads |
 | `writes` | The places in the context the step writes |
 | `redirects` | The landing points of the step |
-| `error` | The error exit of the step. Required |
+| `error` | The error exit of the step. Absent means the `error` step of the procedure |
 
 `redirects` is a plain list. It says where the step may go. It does not say
 when.
 
-Every step names an error exit. Whatever a step calls may fail, and the
-failure is handled in the procedure.
+Every step has an error exit. Whatever a step calls may fail. A step that
+names no error exit takes the `error` step of its procedure.
 
 ## The contract with the operation
 
@@ -59,6 +66,9 @@ Any operation that satisfies them can be hooked on the step.
 
 Hooking an operation on a step is the concern of the engine that runs the
 procedure. The specification stops at the contract of the step.
+
+A step that calls a procedure names it. Any other step is an implementation
+point: the engine hooks an operation on the address of the step.
 
 ## Transform or route
 
@@ -116,7 +126,7 @@ authority of the caller, and what the step passes as its parameters.
 | Finding | Reported when |
 | --- | --- |
 | Unknown step | A landing point or an error exit names a step that is not in the procedure |
-| No error exit | A step names no error exit |
+| Missing step | A procedure has no `start`, `end` or `error` step |
 | Unread list | `each` names a place the step does not read |
 
 ## Example
@@ -157,8 +167,6 @@ process:
 
 - How a step names the procedure it calls.
 - What comes back to the step from a called procedure.
-- Where the last error exit of a procedure leads.
-- The address of a step, on which an engine hooks an operation.
 - Whether a step that routes writes `expects`, since it is its `redirects`.
 - Different operations at the same time, waiting for all of them.
-- Whether a step is a concept, and what its id is.
+- Whether a step is a concept, with a name and a definition.

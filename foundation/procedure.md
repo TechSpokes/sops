@@ -31,6 +31,16 @@ the procedure. What a step reads and what it writes is written on the
 A place is a [JSON Pointer](https://www.rfc-editor.org/rfc/rfc6901) into the
 context. The `schema` of the context defines the shape of what is at a place.
 
+## Start, end and error
+
+A procedure is built of [steps](step.md). Every procedure has these three:
+
+| Step | What it is |
+| --- | --- |
+| `start` | Where the procedure is entered |
+| `end` | Returns the context |
+| `error` | Returns the error. A step that names no error exit takes this step |
+
 ## Error
 
 An error is when the system did not work.
@@ -74,7 +84,7 @@ writes:
 
 ## Not settled
 
-- Where a procedure starts and how it ends.
+- What the `start`, `end` and `error` steps may hold.
 - How what the steps read and write combines into what the procedure provides.
 - Whether anything is written outside `/data`.
 - What the inherited `schema` means for a procedure.
