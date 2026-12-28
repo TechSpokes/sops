@@ -73,13 +73,15 @@ const told = name => {
 
 test('every stored report is complete, so its endings, flags and exit code can be compared', () => {
   const reports = [...Object.values(stored.scripts), ...stored.changed].map(vector => vector.explore).filter(report => report && !report.error)
-  assert.equal(reports.length, 9)
+  assert.equal(reports.length, 12)
   for (const report of reports) assert.equal(report.complete, true)
   // What a report fixes: the endings reached, the ending steps never
   // reached, and the code and detail of each flag.
   assert.deepEqual(reports.map(({ endings, unreached, flags }) => [Object.keys(endings).length, unreached, flags.map(flag => flag.code + ' ' + flag.detail)]), [
     [5, [], ['ORDER_DEPENDENT checks terminated permanent SCRIPTED or unresolved terminated unresolved']], [5, [], []], [10, [], []], [4, [], []],
-    [3, [], []], [3, [], []], [4, [], []], [3, [], []], [3, [], []]])
+    [3, [], []], [3, [], []], [4, [], []], [3, [], []], [3, [], []],
+    [2, ['failed'], []], [1, ['done', 'failed'], ['EVALUATION_FAULT review/0: route MISSING_VALUE']],
+    [0, ['done', 'failed'], ['RUN_LIMIT review/0: no ending', 'STUCK no ending']]])
 })
 
 test('a 1.0 workflow starts every call of a window before one finishes', () => {
@@ -221,6 +223,92 @@ test('a case says which workflows it did not run, and has no answer that nothing
   assert.equal(whole.status, 1)
   assert.match(whole.stdout, /^FAIL .*one answer for the whole review still works\n {5}stubbed: review\n {5}STUBBED review$/m)
   assert.equal(whole.stdout.match(/^ok /gm).length, 5)
+})
+
+// A stored script with the workflows that are written beside it.
+const prepared = name => {
+  const { script: document, files = {} } = stored.changed.find(vector => vector.name === name)
+  return prepareScript(document, directory, path => files[path] ?? readFileSync(new URL(path, directory), 'utf8'))
+}
+
+test('a 1.1.0 workflow answers the calls of a 1.2.0 workflow', () => {
+  const name = '1.1.0 workflow that answers the calls of a 1.2.0 workflow, with the answers under the step for every item'
+  const tree = prepared(name)
+  assert.deepEqual([tree.bundle.plan.schemaVersion, ...[...tree.workflows.values()].map(child => child.bundle.plan.schemaVersion)], ['1.2.0', '1.1.0'])
+  // The first requirement is urgent, so only its review asks for a report.
+  // Both take their answers from the same place.
+  const [item] = tree.script.cases
+  const { problems, stubbed, status, value, entries } = runCase(tree, item)
+  assert.deepEqual([problems, stubbed, status], [[], [], 'returned'])
+  assert.deepEqual(value, { findings: [{ kind: 'success', value: { kind: 'reviewed' } }, { kind: 'success', value: { kind: 'reviewed' } }] })
+  assert.deepEqual(entries.map(entry => entry.step + ' ' + entry.edge), ['review success', 'done returned'])
+  assert.deepEqual(told(name), 'returned done')
+  assert.deepEqual(told('answers under the step that no item takes'), 'UNUSED_ANSWER review.look')
+  // What the 1.1.0 workflow ends with reaches the 1.2.0 workflow by the
+  // outcome table: a declared error is collected, a fault ends the run.
+  const answered = look => runCase(tree, { ...item, answers: { review: { answers: { look } } }, expect: {} })
+  assert.deepEqual(answered({ error: { code: 'unresolved', value: { reason: 'unclear' } } }).value.findings[0],
+    { kind: 'error', code: 'unresolved', value: { reason: 'no report' } })
+  const down = answered({ fault: { classification: 'transient', code: 'OFFLINE' } })
+  assert.deepEqual([down.status, down.step, down.value], ['terminated', 'review', { fault: 'transient', code: 'OFFLINE' }])
+  // An answer that cannot be used is a rule of 1.2.0, also under a 1.2.0 parent.
+  assert.deepEqual(answered({ unusable: { ok: 7 } }).problems, ['INVALID_ANSWER review/0.look UNSUPPORTED_VERSION'])
+  // The explorer takes the endings of the 1.1.0 workflow as its samples.
+  const { explore: report } = stored.changed.find(vector => vector.name === 'report of a 1.1.0 workflow under a 1.2.0 workflow')
+  assert.deepEqual([report.complete, Object.keys(report.endings), report.unreached, report.flags],
+    [true, ['done returned', 'review terminated permanent'], ['failed'], []])
+  const absent = stored.changed.find(vector => vector.name === 'value that is absent inside the called workflow').explore
+  assert.deepEqual(absent.flags.map(flag => flag.code + ' ' + flag.detail), ['EVALUATION_FAULT review/0: route MISSING_VALUE'])
+})
+
+test('a run has a number of turns, and one more is RUN_LIMIT', () => {
+  assert.deepEqual(['run that takes as many turns as it may', 'run that needs one more turn', 'called workflow that takes as many turns as it may',
+    'called workflow that needs one more turn'].map(name => [stored.changed.find(vector => vector.name === name).turns, told(name)]),
+  [[2, 'returned placed'], [1, 'RUN_LIMIT'], [4, 'returned placed'], [3, 'RUN_LIMIT review']])
+  // Each claim and each answer is a turn, in each workflow on its own.
+  const tree = readScript(script('orders-tree'))
+  const [approved, , , , , small] = tree.script.cases
+  const problems = (item, turns) => runCase(tree, item, { turns }).problems
+  assert.deepEqual([0, 1, 2, 3].map(turns => problems(small, turns)), [['RUN_LIMIT'], ['RUN_LIMIT'], [], []])
+  assert.deepEqual([1, 2, 3, 4].map(turns => problems(approved, turns)), [['RUN_LIMIT'], ['RUN_LIMIT review'], ['RUN_LIMIT review'], []])
+  assert.deepEqual(problems(approved), [])
+  // A call whose workflow reaches no ending has nothing to try.
+  const stuck = stored.changed.find(vector => vector.name === 'called workflow that reaches no ending within the turns')
+  assert.equal(stuck.turns, 2)
+  assert.deepEqual([stuck.explore.complete, stuck.explore.endings, stuck.explore.unreached, stuck.explore.flags.map(flag => flag.code + ' ' + flag.detail)],
+    [true, {}, ['done', 'failed'], ['RUN_LIMIT review/0: no ending', 'STUCK no ending']])
+  const workflow = prepared(stuck.name)
+  assert.deepEqual(explore(workflow, scriptInputs(workflow), { turns: 3 }).flags.map(flag => flag.code), ['RUN_LIMIT', 'STUCK'])
+  assert.deepEqual(explore(workflow, scriptInputs(workflow), { turns: 4 }).flags, [])
+  const run = (tool, ...args) => spawnSync(process.execPath, [fileURLToPath(new URL('../tools/' + tool, import.meta.url)), ...args], { encoding: 'utf8' })
+  const limited = run('test-workflow.mjs', '--max-turns', '3', fileURLToPath(script('orders-tree')))
+  assert.equal(limited.status, 1)
+  assert.match(limited.stdout, /^ {5}RUN_LIMIT review$/m)
+  assert.equal(JSON.parse(run('explore.mjs', fileURLToPath(script('orders')), '--max-turns', '1').stdout).flags[0].code, 'RUN_LIMIT')
+})
+
+test('every code of a script has a vector', () => {
+  const text = JSON.stringify(stored)
+  for (const code of ['INVALID_SCRIPT', 'AMBIGUOUS_WORKFLOW', 'UNUSED_WORKFLOW', 'WRONG_PORT', 'CYCLE', 'WORKFLOW_DEPTH', 'UNANSWERED', 'INVALID_ANSWER',
+    'UNCERTAIN', 'RUN_LIMIT', 'STUCK', 'EXPECTED_SIGNAL', 'WRONG_SIGNAL', 'NO_WORKFLOW', 'USABLE', 'MISSING_REPORT', 'UNEXPECTED_REPORT',
+    'INVALID_REPORT', 'UNSUPPORTED_VERSION', 'INVALID_PAYLOAD', 'UNKNOWN_ERROR', 'UNKNOWN_STEP', 'UNUSED_ANSWER', 'STUBBED', 'MISSING_SAMPLE',
+    'ORDER_DEPENDENT', 'EVALUATION_FAULT']) assert.ok(text.includes(code), code)
+  assert.deepEqual(Object.fromEntries(['listed workflow that provides the operation with other permissions', 'chain of 8 workflows',
+    'chain of 9 workflows', 'answer in two forms', 'listed workflow that does not compile', 'error that the contract does not declare',
+    'timeout for a call', 'decision for a wait', 'reply for an approval', 'declared error without a sample'].map(name => [name, told(name)])), {
+    'listed workflow that provides the operation with other permissions': 'WRONG_PORT other.json',
+    'chain of 8 workflows': 'returned done',
+    'chain of 9 workflows': 'WORKFLOW_DEPTH',
+    // After this code a tool gives its own words, so the vector has the code alone.
+    'answer in two forms': 'INVALID_SCRIPT',
+    'listed workflow that does not compile': 'INVALID_WORKFLOW /provides at old.json:1:87',
+    'error that the contract does not declare': 'INVALID_ANSWER charge UNKNOWN_ERROR',
+    // A signal of the wrong kind has a code, whatever the step is.
+    'timeout for a call': 'INVALID_ANSWER validatePayment WRONG_SIGNAL',
+    'decision for a wait': 'INVALID_ANSWER response WRONG_SIGNAL',
+    'reply for an approval': 'INVALID_ANSWER ask WRONG_SIGNAL',
+    'declared error without a sample': 'MISSING_SAMPLE charge declined'
+  })
 })
 
 test('a chain of workflows in a script is as long as a package allows', () => {

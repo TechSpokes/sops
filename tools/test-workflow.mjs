@@ -1,5 +1,5 @@
 // Run the cases of workflow test scripts. See docs/testing.md.
-// node tools/test-workflow.mjs [--whole] SCRIPT...
+// node tools/test-workflow.mjs [--whole] [--max-turns N] SCRIPT...
 import { isDeepStrictEqual, parseArgs } from 'node:util'
 import { pathToFileURL } from 'node:url'
 import { inOrder } from './canonical.mjs'
@@ -31,7 +31,7 @@ function run(workflow, input, answers, order = [], notes, path = '') {
     if (answer) notes.ran.set(answer.answers, child)
     return { ending: inside(name, () => run(child, request.input, answer?.answers ?? {}, answer?.order, notes, path + key + '.')) }
   }
-  return drive(workflow, input, respond, choose)
+  return drive(workflow, input, respond, choose, notes.turns)
 }
 
 // The answers of a case that name no step, and those that no call took. An
@@ -47,9 +47,10 @@ function idle(workflow, answers, { taken, ran }, path = '', found = { unknown: [
 }
 
 // `stubbed` names the answers that were taken at a step although a listed
-// workflow answers it. With `whole` they are a problem.
-export function runCase(workflow, { input, answers, order, expect }, { whole = false } = {}) {
-  const notes = { taken: new Map(), ran: new Map(), stubbed: [] }
+// workflow answers it. With `whole` they are a problem. `turns` bounds each
+// run of the case.
+export function runCase(workflow, { input, answers, order, expect }, { whole = false, turns } = {}) {
+  const notes = { taken: new Map(), ran: new Map(), stubbed: [], turns }
   try {
     const result = run(workflow, input, answers, order, notes)
     const { unknown, unused } = idle(workflow, answers, notes)
@@ -68,10 +69,13 @@ export const runCases = ({ script, ...workflow }, options) =>
 export const runScript = (url, options) => runCases(readScript(url), options)
 
 if (import.meta.main) {
-  const { positionals: files, values } = parseArgs({ allowPositionals: true, options: { whole: { type: 'boolean', default: false } } })
-  if (!files.length) throw Error('Expected [--whole] SCRIPT...')
+  const { positionals: files, values } = parseArgs({ allowPositionals: true,
+    options: { whole: { type: 'boolean', default: false }, 'max-turns': { type: 'string' } } })
+  const turns = values['max-turns'] === undefined ? undefined : Number(values['max-turns'])
+  if (!files.length || (turns !== undefined && !(Number.isSafeInteger(turns) && turns >= 0)))
+    throw Error('Expected [--whole] [--max-turns N] SCRIPT...')
   let failed = 0
-  for (const file of files) for (const { name, problems, stubbed, entries } of runScript(pathToFileURL(file), values)) {
+  for (const file of files) for (const { name, problems, stubbed, entries } of runScript(pathToFileURL(file), { whole: values.whole, turns })) {
     console.log((problems.length ? 'FAIL ' : 'ok   ') + file + ': ' + name)
     if (stubbed.length) console.log('     stubbed: ' + stubbed.join(' '))
     if (!problems.length) continue

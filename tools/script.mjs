@@ -13,7 +13,8 @@ import { afterAnswer, afterNotStarted, settlement } from './reconcile.mjs'
 import { calls } from './step-shape.mjs'
 import { trace } from './trace.mjs'
 
-const STEP_LIMIT = 10000
+// The turns of one run. Each claim and each answer takes one.
+export const TURN_LIMIT = 10000
 // Longest chain of workflows that call each other, as in a package.
 const WORKFLOW_DEPTH = 8
 const valid = new Ajv({ ownProperties: true }).compile(
@@ -108,7 +109,7 @@ export function inside(name, run) {
 }
 
 function signalFor(request, { kind, value }) {
-  if (kind === 'timeout') return { kind, elapsedMs: (request.wait ?? request.approval).timeoutMs }
+  if (kind === 'timeout') return (request.wait ?? request.approval) && { kind, elapsedMs: (request.wait ?? request.approval).timeoutMs }
   if (kind === 'reply') return request.wait &&
     { kind, value, source: request.wait.source, type: request.wait.type, correlation: request.correlation }
   return request.approval && { kind, actor: 'script', permission: request.approval.permission, subject: request.subject }
@@ -141,8 +142,9 @@ function refuse(host, bundle, sources, { request, delivery }, { unusable, report
 
 // `respond` gives the answer for an occurrence, and also gets the workflow
 // that answers it, if one does. `choose` picks an open call to settle by its
-// place in the list, or -1 to claim the next member first.
-export function drive({ bundle, sources, workflows }, input, respond, choose) {
+// place in the list, or -1 to claim the next member first. A run that has
+// not ended after `turns` claims and answers is over the limit.
+export function drive({ bundle, sources, workflows }, input, respond, choose, turns = TURN_LIMIT) {
   const nodes = new Map(bundle.plan.nodes.map(node => [node.id, node]))
   const children = bound({ bundle, workflows })
   // A call to a workflow and the evidence of a status report need the 1.1.0
@@ -150,7 +152,7 @@ export function drive({ bundle, sources, workflows }, input, respond, choose) {
   const current = !['1.0.0', '1.1.0'].includes(bundle.plan.schemaVersion)
   const host = fixture(input, bundle, digest('scripted run'), { sources, ...((children.size || current) && { children: new Set(children.keys()) }) })
   const open = []
-  for (let count = 0; count < STEP_LIMIT; count++) {
+  for (let count = 0; ; count++) {
     const { status, value, ready } = host.read()
     if (status !== 'pending') {
       const entries = trace(host.fold, host.history, host.admission, host.payloads)
@@ -161,6 +163,7 @@ export function drive({ bundle, sources, workflows }, input, respond, choose) {
       const { outstanding = [] } = host.read()
       throw Error(outstanding.length ? 'UNCERTAIN ' + outstanding.map(({ step, itemPath }) => occurrence(nodes.get(step), itemPath)).join(' ') : 'STUCK')
     }
+    if (count === turns) throw Error('RUN_LIMIT')
     const choice = ready.length && !open.length ? -1 : choose(open.map(call => call.name), ready.length > 0)
     if (choice < 0) {
       const [request] = ready
@@ -189,5 +192,4 @@ export function drive({ bundle, sources, workflows }, input, respond, choose) {
       throw Error('INVALID_ANSWER ' + name + ' ' + error.message)
     }
   }
-  throw Error('RUN_LIMIT')
 }

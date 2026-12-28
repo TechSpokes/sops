@@ -194,7 +194,8 @@ and how often, ending steps it never reached, and these flags.
 | --- | --- |
 | `ORDER_DEPENDENT` | The same answers ended differently in another order. Expected in some 1.0 and 1.1 joins, a defect since 1.2 |
 | `EVALUATION_FAULT` | A value was missing or had the wrong type during a run |
-| `STUCK`, `RUN_LIMIT` | The run could not continue or exceeded 10,000 steps |
+| `RUN_LIMIT` | The run had not ended after 10,000 turns. Each claim and each answer is one turn, in each workflow on its own. `--max-turns` sets another number, also for the test command |
+| `STUCK` | A call has no answer to try, because the workflow that answers it reached no ending. Also a run that has not ended although it has nothing to claim and nothing open |
 
 Each flag includes the answers that led to it. The number of runs grows
 quickly with parallel members, so keep sample inputs to two or three items.
@@ -222,14 +223,56 @@ example, and the flags have no fixed order. A sampled exploration, with
 `complete: false`, is informative as a whole. It is bounded, and the same
 tool repeats it with the same seed. Nothing more is promised.
 
+## Codes
+
+Every refusal starts with one of these codes. The text after
+`INVALID_SCRIPT` is in the words of the tool. Every other detail is as
+shown here. A problem inside a called workflow names the calling step
+first, as in `RUN_LIMIT review` and `UNANSWERED review.notify`.
+
+A script that cannot be prepared is refused as a whole, and nothing runs.
+
+| Code | Reason |
+| --- | --- |
+| `INVALID_SCRIPT` | The file is not YAML with unique keys, or it does not fit the [schema](../schemas/script/1.0.0.schema.json) |
+| A code of the compiler | A workflow of the script does not compile |
+| `AMBIGUOUS_WORKFLOW`, `UNUSED_WORKFLOW`, `WRONG_PORT`, `CYCLE`, `WORKFLOW_DEPTH` | The [listed workflows](#called-workflows) do not fit together |
+
+A case that cannot run to its end has one problem.
+
+| Problem | Reason |
+| --- | --- |
+| `UNANSWERED step` | The step has no answer |
+| `INVALID_ANSWER step code` | The answer cannot be given to the step. The second code says why |
+| `UNCERTAIN step` | A report of `unknown` left the call open. It names every such call |
+| `RUN_LIMIT`, `STUCK` | As for the [explorer](#explore) |
+
+| Code after `INVALID_ANSWER` | Reason |
+| --- | --- |
+| `EXPECTED_SIGNAL` | A wait or an approval got an answer that is no `signal` |
+| `WRONG_SIGNAL` | A call got a `signal`, a wait got a decision, or an approval got a `reply` |
+| `NO_WORKFLOW` | `answers` under a step that no workflow answers |
+| `USABLE`, `MISSING_REPORT`, `UNEXPECTED_REPORT`, `INVALID_REPORT`, `UNSUPPORTED_VERSION` | See [answers that cannot be used](#answers-that-cannot-be-used) |
+| Any other code | The host refuses the answer as it would refuse a real one, with `INVALID_PAYLOAD` for a value that does not fit its schema and `UNKNOWN_ERROR` for a code that is not declared |
+
+A case that runs to its end lists what differs from `expect`, then
+`UNKNOWN_STEP`, `UNUSED_ANSWER` and `STUBBED`.
+
+The explorer refuses a script with `MISSING_SAMPLE step` when a call that a
+run reaches has no `ok` sample, and with `MISSING_SAMPLE step code` when one
+of its declared errors has none. Its flags are `ORDER_DEPENDENT`,
+`EVALUATION_FAULT`, `RUN_LIMIT` and `STUCK`.
+
 ## Vectors
 
 [scripts.json](../conformance/scripts.json) has the result of each case of
 every example script and the report of the explorer. The result of a case
 is its `problems`, its `stubbed` answers and how the run ended. `changed`
 holds scripts that go wrong, with the problem of the case or the code that
-refuses the script. A script there with `whole` was run with `--whole`.
-Regenerate the file with `node tools/scripts-example.mjs`.
+refuses the script. A script there with `whole` was run with `--whole`,
+and one with `turns` with that number as `--max-turns`. `files` holds the
+workflows of a script that are no examples. Every code of this page has a
+vector. Regenerate the file with `node tools/scripts-example.mjs`.
 
 Every result of a case is normative. Every report under `explore` is
 complete. Compare [what a report fixes](#what-a-report-fixes) of it. The

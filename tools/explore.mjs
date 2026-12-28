@@ -1,5 +1,5 @@
 // Run a workflow with every combination of sample answers and every order.
-// node tools/explore.mjs SCRIPT [--max-runs N] [--seed S]. See docs/testing.md.
+// node tools/explore.mjs SCRIPT [--max-runs N] [--seed S] [--max-turns N]. See docs/testing.md.
 import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 import { inOrder, ordered } from './canonical.mjs'
@@ -40,11 +40,12 @@ function* everyChoice(run) {
   }
 }
 
-// `maxRuns` bounds the systematic search for each input.
+// `maxRuns` bounds the systematic search for each input, and `turns` each
+// run.
 export const explore = (workflow, inputs, limits) => search(workflow, inputs, limits).report
 
 // The report, and the distinct ways the workflow ended for a caller.
-function search({ script, ...workflow }, inputs, { maxRuns = 2000, seed = '1' } = {}) {
+function search({ script, ...workflow }, inputs, { maxRuns = 2000, seed = '1', turns } = {}) {
   const nodes = new Map(workflow.bundle.plan.nodes.map(node => [node.id, node]))
   // A 1.0 workflow starts every call that can start before one finishes, as
   // map.mjs issues the whole window at once. Later versions claim one by one.
@@ -65,7 +66,7 @@ function search({ script, ...workflow }, inputs, { maxRuns = 2000, seed = '1' } 
   function called(name, child, input, samples) {
     const key = JSON.stringify([name, input])
     if (!explored.has(key)) {
-      const found = inside(name, () => search({ script: { samples }, ...child }, [input], { maxRuns, seed }))
+      const found = inside(name, () => search({ script: { samples }, ...child }, [input], { maxRuns, seed, turns }))
       for (const { code, detail, answers } of found.report.flags) flag(code, name + ': ' + detail, { [name]: { answers } })
       complete &&= found.report.complete
       explored.set(key, found.outcomes.map(ending => ({ ending })))
@@ -92,7 +93,7 @@ function search({ script, ...workflow }, inputs, { maxRuns = 2000, seed = '1' } 
       return (count > 1 ? pickOrder(count) : 0) - (claimable ? 1 : 0)
     }
     try {
-      const { status, value, step } = drive(workflow, input, respond, choose)
+      const { status, value, step } = drive(workflow, input, respond, choose, turns)
       const outcome = JSON.stringify(ordered(childOutcome({ status, value })))
       if (!outcomes.has(outcome)) outcomes.set(outcome, { status, step, value })
       const { fault, code } = status === 'terminated' ? value : {}
@@ -152,11 +153,13 @@ export const scriptInputs = ({ script }) =>
 
 if (import.meta.main) {
   const { positionals, values } = parseArgs({ allowPositionals: true,
-    options: { 'max-runs': { type: 'string', default: '2000' }, seed: { type: 'string', default: '1' } } })
+    options: { 'max-runs': { type: 'string', default: '2000' }, seed: { type: 'string', default: '1' }, 'max-turns': { type: 'string' } } })
   const maxRuns = Number(values['max-runs'])
-  if (positionals.length !== 1 || !Number.isSafeInteger(maxRuns) || maxRuns < 1) throw Error('Expected SCRIPT [--max-runs N] [--seed S]')
+  const turns = values['max-turns'] === undefined ? undefined : Number(values['max-turns'])
+  if (positionals.length !== 1 || !Number.isSafeInteger(maxRuns) || maxRuns < 1 || (turns !== undefined && !(Number.isSafeInteger(turns) && turns >= 0)))
+    throw Error('Expected SCRIPT [--max-runs N] [--seed S] [--max-turns N]')
   const workflow = readScript(pathToFileURL(positionals[0]))
-  const report = explore(workflow, scriptInputs(workflow), { maxRuns, seed: values.seed })
+  const report = explore(workflow, scriptInputs(workflow), { maxRuns, seed: values.seed, turns })
   console.log(JSON.stringify(report, null, 2))
   process.exitCode = report.flags.length ? 1 : 0
 }
