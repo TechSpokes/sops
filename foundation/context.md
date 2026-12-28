@@ -12,26 +12,43 @@ A context is an extension of a [concept](concept.md). It inherits `id`, `name`,
 The system is what runs. The context is the context of the system, not of one
 business thing. Everything the system collects during a run lives in it.
 
+The context holds the current state. It does not hold its own past. What was
+executed is written to the [log](log.md).
+
 ## Keys of a context
+
+| Key | Holds | Belongs to |
+| --- | --- | --- |
+| `id` | The address of the context in the system. It ends in `context` | The author |
+| `schema` | The shape of `data` | The author |
+| `authority` | On whose behalf the system runs | The system |
+| `parameters` | What was given at the start of the run | The business |
+| `data` | The current state. Business data | The business |
+| `meta` | Everything else | The system |
+
+`id`, `name`, `definition`, `details` and `schema` are written once, by the
+author. The other keys are filled during a run.
+
+## Meta
 
 | Key | Holds |
 | --- | --- |
-| `id` | The address of the context in the system. It ends in `context` |
-| `schema` | The shape of `data` |
-| `data` | The business data |
-| `meta` | Data about the run. It holds the id of the run |
+| `run` | The id of the run. It is generated when the run starts. It is the `trace_id` of the run in the log |
+| `errors` | An array of errors |
 
-`id`, `name`, `definition`, `details` and `schema` are written once, by the
-author. `meta` and `data` are filled during a run.
+## Error
 
-The id of the run is generated when the run starts.
+An error is when the system did not work.
+
+The cause does not matter. Everything else is not an error: an outcome of the
+business, whatever it is, is written in `data`.
 
 ## Three ids
 
 | Id | Identifies | Where |
 | --- | --- | --- |
 | The address of the context | The context | `id` |
-| The id of the run | One run | `meta` |
+| The id of the run | One run | `meta.run` |
 | An identifier the business uses | A business thing | `data` |
 
 ## Example
@@ -41,15 +58,20 @@ id: org.example.root.context
 name: Root context
 definition: What the root collects during one run.
 schema: { $ref: 'schemas.yaml#/components/schemas/RootContext' }
+authority: user-1
+parameters:
+  number: 10
+data:
+  number: 7
 meta:
-  run: 7f3a9c12
-data: {}
+  run: 7f3a9c12e4b04d5aa1c3f09b6d2e8a41
+  errors: []
 ```
 
 ## Not settled
 
-- Where the authority is written: on whose behalf the system runs.
-- Where the parameters given at the start are written.
-- Where the record of how `data` changed is kept.
 - How `data` is organized inside.
-- The names of the keys inside `meta`.
+- What `data` holds at the start of a run, before any step.
+- What an error holds.
+- Where the context says which steps of the run are open.
+- Whether the names follow the standard: `input` for `parameters`.
