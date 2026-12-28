@@ -67,8 +67,9 @@ Any operation that satisfies them can be hooked on the step.
 Hooking an operation on a step is the concern of the engine that runs the
 procedure. The specification stops at the contract of the step.
 
-A step that calls a procedure names it. Any other step is an implementation
-point: the engine hooks an operation on the address of the step.
+A step that calls a procedure names it in `calls`. A step without `calls` is
+an implementation point: the engine hooks an operation on the address of the
+step.
 
 ## Transform or route
 
@@ -114,9 +115,16 @@ landing point. If any call fails, the step takes the error exit.
 
 The order of the results does not depend on `concurrency`.
 
-## A step can call a procedure
+## Calls
 
 The operation of a step can be a procedure. This is how workflows are nested.
+
+| Key | Holds |
+| --- | --- |
+| `calls` | The id of the procedure the step calls. The step waits for it to return |
+
+A procedure with a step that calls another procedure depends on that
+procedure. The dependencies are derived from the steps.
 
 A called procedure runs on its own [context](context.md). It receives the
 authority of the caller, and what the step passes as its parameters.
@@ -165,7 +173,7 @@ process:
 
 ## Not settled
 
-- How a step names the procedure it calls.
+- A step that triggers a procedure and does not wait.
 - What comes back to the step from a called procedure.
 - Whether a step that routes writes `expects`, since it is its `redirects`.
 - Different operations at the same time, waiting for all of them.

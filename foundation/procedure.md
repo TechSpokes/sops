@@ -31,6 +31,9 @@ the procedure. What a step reads and what it writes is written on the
 A place is a [JSON Pointer](https://www.rfc-editor.org/rfc/rfc6901) into the
 context. The `schema` of the context defines the shape of what is at a place.
 
+A procedure also tells which procedures it depends on: the procedures its
+steps call. This is derived from its steps as well.
+
 ## Start, end and error
 
 A procedure is built of [steps](step.md). Every procedure has these three:
