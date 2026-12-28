@@ -121,26 +121,39 @@ export function checker(resources) {
     }
   }
   // The findings of a comparison. One without a location belongs to the
-  // place of the value. `fields` holds the source location of each field of
-  // an object binding.
-  function compare(a, b, fields) {
+  // place of the value. `site` tells where the parts of a value that the
+  // binding builds stand in the document, see `siteOf`. Each branch of a
+  // `choose` is compared alone, at its own place.
+  function compare(a, b, site) {
+    if (site?.branches) return site.branches.reduce((out, branch) =>
+      merge(out, compare(branch.shape, b, branch).map(finding => at(finding, branch))), [])
     const [from, notes] = read(a)
     const [to, others] = read(b)
     const out = merge(merge([], notes), others)
     // Rule 1: the same schema on both sides.
     if (from === to && from !== undefined) return out
-    return merge(out, fields ? shapes(from, to, fields) : result(pairOf(from, to)))
+    return merge(out, site?.fields || site?.entries ? shapes(from, to, site) : result(pairOf(from, to)))
   }
+  const at = (finding, site) => ({ ...finding, location: finding.location ?? site.at })
   // A finding of the value at one key. In an object binding it gets the place
   // of that field in the document. In a value that is read whole it gets its
   // path inside the value, and a finding about the value at the key belongs
   // to this field of this pair from now on.
-  const placed = (finding, key, field) => field ? { ...finding, location: finding.location ?? field.at } :
+  const placed = (finding, key, field) => field ? at(finding, field) :
     finding.origin ? { ...finding, path: '/' + escape(key) + finding.path } : owned({ ...finding, path: '/' + escape(key) })
-  function shapes(a, b, fields) {
+  // The target of the entries of a list: rule 3 without a source.
+  const listed = b => b?.type === 'array' && b.items !== undefined && Object.keys(b).every(k => simple.has(k) || k === 'items')
+  function shapes(a, b, site) {
     const out = []
-    if (alternatives(a)) return some(alternatives(a), option => compare(option, b, fields))
+    const fields = site?.fields
+    if (alternatives(a)) return some(alternatives(a), option => compare(option, b, site))
     if (b === true) return out
+    // A list in a binding has the entries that are written. Each one is
+    // compared with the items of the target, at its own place.
+    if (site?.entries && listed(b)) {
+      for (const entry of site.entries) for (const finding of compare(entry.shape, b.items, entry)) put(out, at(finding, entry))
+      return out
+    }
     const from = types(a), to = types(b)
     const range = simplified(a, b)
     if (range) b = range
@@ -165,7 +178,7 @@ export function checker(resources) {
         const given = own(a.properties, key)
         if (given !== undefined) {
           const field = fields?.get(key)
-          for (const finding of compare(given, b.properties[key], field?.fields))
+          for (const finding of compare(given, b.properties[key], field))
             put(out, placed(finding, key, field), a.required?.includes(key) ? finding.status : runtime)
         } else if (!closed) add(out, { status: runtime, code: 'CHECK_PROPERTY' })
       }
@@ -187,8 +200,18 @@ export function checker(resources) {
     return found.flat().reduce((out, finding) => put(out, finding, all ? finding.status : runtime), [])
   }
 
-  function check(binding, source, target, location = '/binding') {
+  // `frozen` keeps the list of a 1.0 or 1.1 workflow as it was: a `choose`
+  // inside an object and the entries of a list are not compared one by one.
+  function check(binding, source, target, location = '/binding', frozen = false) {
     const found = []
+    // Where the parts of a value that the binding builds stand in the
+    // document, each with the schema found for it: the fields of an object,
+    // the entries of a list and the branches of a `choose`.
+    const shapeOf = new Map()
+    const siteOf = node => ({ at: node.at, shape: shapeOf.get(node),
+      ...(node.kind === 'object' && { fields: new Map(node.fields.map(([key, child]) => [key, siteOf(child)])) }),
+      ...(!frozen && node.kind === 'array' && { entries: node.entries.map(siteOf) }),
+      ...(!frozen && node.kind === 'choose' && { branches: [node.yes, node.no].map(siteOf) }) })
     const report = (status, at, code, expected, names) => add(found, { status, location: at, code, expected, found: names })
     function expand(schema, at) {
       const [target, notes] = read(schema)
@@ -222,6 +245,11 @@ export function checker(resources) {
       return { schema: {}, unknown: true }
     }
     function infer(node, env, expected = true) {
+      const shape = inferred(node, env, expected)
+      shapeOf.set(node, shape)
+      return shape
+    }
+    function inferred(node, env, expected) {
       const { at, kind } = node
       if (kind === 'choose') {
         infer(node.when, env, { type: 'boolean' })
@@ -255,7 +283,7 @@ export function checker(resources) {
         shape = { type: 'array' }
       }
       if (kind === 'object') shape = record(Object.fromEntries(node.fields.map(([k,v]) => [k, infer(v, env)])))
-      for (const finding of compare(shape, expected, fieldsOf(node))) put(found, { ...finding, location: finding.location ?? at })
+      for (const finding of compare(shape, expected, siteOf(node))) put(found, { ...finding, location: finding.location ?? at })
       return shape
     }
     const output = infer(bindingTree(binding, location), source, target)
@@ -323,8 +351,6 @@ function listing(found) {
     !found.some(e => e.origin === d.origin && e.location === d.location && e.status === incompatible))
   return strongest.reduce((out, { origin, ...finding }) => add(out, finding), [])
 }
-const fieldsOf = node => node.kind === 'object' ?
-  new Map(node.fields.map(([key, child]) => [key, { at: child.at, fields: fieldsOf(child) }])) : undefined
 // The schema of a value written in the document. Every part of it is known.
 function literal(value) {
   if (Array.isArray(value)) return { type: 'array', ...(value.length && { items: union(value.map(literal)) }) }

@@ -36,7 +36,7 @@ export function checkBindings(plan, { lock, sources }) {
     const scope = scopes.get(node.id)
     const report = (status, location, code) => findings.push({ status, location, code })
     function examine(field, target, binding = bindings[field], env = scope) {
-      const { diagnostics, findings: listed, output } = check(binding, env, target, base + field)
+      const { diagnostics, findings: listed, output } = check(binding, env, target, base + field, !exact)
       findings.push(...(exact ? listed : diagnostics))
       return output
     }

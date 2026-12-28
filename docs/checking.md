@@ -236,7 +236,21 @@ ways lead through shared schemas.
 
 A literal has exactly the fields and values that are written. An object in a
 binding is closed, all its fields are required, and each is compared at its
-own location. Both branches of a `choose` must fit.
+own location.
+
+A list in a binding has the entries that are written. If the target has
+`items` and is a list as in rule 3, each entry is compared with `items` at
+its own location, and the finding keeps its status because the entry is
+always there. Otherwise rule 5 decides for the list as a whole. To a read,
+such a list is a list whose items nothing describes.
+
+Both branches of a `choose` must fit, each at its own location. That holds
+wherever the `choose` stands in a value that the binding builds: as the
+whole binding, in a field or in an entry, at any depth, and inside another
+branch. The target of a field or an entry is handed down only where rule 4
+or the rule for a written list compares part by part. The list of a
+`project` may be empty, so rule 3 turns a body that does not fit, or one
+branch of a `choose` in it, into one `CHECK_ITEMS`.
 
 | Code | `incompatible` | `runtime` |
 | --- | --- | --- |

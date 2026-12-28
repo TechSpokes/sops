@@ -349,6 +349,57 @@ test('frozen versions still compile and only list the same problem', () => {
     [{ status: 'incompatible', location: '/steps/route/decide/value', code: 'TYPE_MISMATCH' }])
 })
 
+test('a value that a binding builds is compared part by part: each branch of a choose and each entry of a list', () => {
+  for (const [name, ...wrong] of [
+    ['choose in a field', 'object/a/choose/else/from'],
+    ['choose in a field, both branches wrong', 'object/a/choose/else/from', 'object/a/choose/then/from'],
+    ['choose two levels down', 'object/o/object/a/choose/else/from'],
+    ['choose between literals in a field', 'object/a/choose/else/value'],
+    ['choose between whole objects in a field', 'object/o/choose/else/from'],
+    ['choose between objects that are built, in a field', 'object/o/choose/else/object', 'object/o/choose/else/object/a/from'],
+    ['choose inside a branch of a choose, in a field', 'object/a/choose/then/choose/else/from'],
+    ['choose in an entry of a list', 'array/0/choose/else/from'],
+    ['choose in a field of an entry of a list', 'array/0/object/a/choose/then/from'],
+    ['list of literals', 'array/0/value'],
+    ['list with one wrong entry', 'array/1/from']
+  ]) assert.deepEqual(places(name), wrong, name)
+  assert.deepEqual(found('choose between whole objects in a field'), ['incompatible TYPE_MISMATCH at /a string not integer'])
+  // Nothing is compared part by part where the rules do not compare by
+  // field or by item, and the list of a `project` may be empty.
+  assert.deepEqual(found('choose in a field for a target that is not compared by field'), ['runtime CHECK_SCHEMA'])
+  assert.deepEqual(found('list for a target with a limit'), ['runtime CHECK_SCHEMA'])
+  assert.deepEqual(found('list for a target without items'), [])
+  assert.deepEqual(found('choose in the body of a project'), ['runtime CHECK_ITEMS'])
+  for (const [name, pointer] of [['wrong branch of a choose in a field', '/steps/go/input/object/amount/choose/else/from'],
+    ['wrong entry of a list', '/steps/go/input/array/1/value']]) {
+    const { document: doc, error } = exact.rejections[name]
+    assert.throws(() => compilePlan(JSON.stringify(doc), locked), { code: error, pointer })
+  }
+})
+
+test('frozen versions list a choose in a field and a list as they did', () => {
+  const dialect = 'https://json-schema.org/draft/2020-12/schema'
+  const id = 'https://schemas.example.org/frozen/1'
+  const text = { type: 'string' }
+  const payload = name => ({ $ref: 'https://schemas.example.org/frozen/' + name + '/1' })
+  const bytes = Buffer.from(JSON.stringify({ $schema: dialect, $id: id, $defs: {
+    in: { $id: payload('in').$ref, type: 'object', required: ['n'], properties: { n: { type: 'integer' } }, additionalProperties: false },
+    out: { $id: payload('out').$ref, type: 'object', required: ['a', 'b'], properties: { a: text, b: { type: 'array', items: text } },
+      additionalProperties: false } } }))
+  const lock = { lockVersion: '1.0.0', entry: 'org.example.frozen', resources: [{ alias: 'org.example.frozen', id, retrieval: id, dialect,
+    version: '1.0.0', imports: [], integrity: 'sha256-' + createHash('sha256').update(bytes).digest('hex') }] }
+  const given = { lock, catalog: [], catalogIntegrity: catalogDigest([]), sources: new Map([[id, bytes]]) }
+  const doc = version => JSON.stringify({ schemaVersion: version, id: 'https://example.org/workflows/frozen/1',
+    provides: { contract: 'https://contracts.example.org/frozen/1', operation: 'run', interaction: 'requestReply', permissions: [],
+      cancellation: 'cooperative', effects: 'none', idempotency: 'natural', input: payload('in'), output: payload('out'), errors: {} },
+    requires: {}, start: 'end', steps: { end: { return: { object: {
+      a: { choose: { when: literal(true), then: literal('x'), else: from('/input/n') } }, b: { array: [from('/input/n')] } } } } } })
+  for (const version of ['1.0.0', '1.1.0']) assert.deepEqual(compile(doc(version), given).diagnostics, [
+    { status: 'runtime', location: '/steps/end/return/object/a/choose', code: 'TYPE_MISMATCH' },
+    { status: 'runtime', location: '/steps/end/return/object/b/array', code: 'CHECK_SCHEMA' }], version)
+  assert.throws(() => compile(doc('1.2.0'), given), { code: 'WRONG_FIELDS', pointer: '/steps/end/return/object' })
+})
+
 test('values from several edges are errors only if none of them can fit', () => {
   const read = pointer => compile(JSON.stringify(document(changed('call', s => {
     s.end = { route: from(pointer), cases: { success: 'done' }, else: 'done' }

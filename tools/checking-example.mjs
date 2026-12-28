@@ -21,6 +21,8 @@ const list = items => ({ type: 'array', items })
 const open = (properties, required = Object.keys(properties)) => ({ type: 'object', required, properties })
 const closed = (...args) => ({ ...open(...args), additionalProperties: false })
 const labels = { type: 'string', enum: ['refund', 'question'] }
+const pick = (yes, no, when = '/flag') => ({ choose: { when: from(when), then: yes, else: no } })
+const flags = closed({ flag: { type: 'boolean' }, s: text, n: integer, o: closed({ a: text }), w: closed({ a: integer }) })
 
 // Schemas that share others or contain themselves.
 const local = name => ({ $ref: '#/$defs/' + name })
@@ -231,7 +233,27 @@ const pairs = {
   'literal object without a field': [{}, closed({ a: text }), literal({})],
   'literal list': [{}, list(text), literal(['x', 'y'])],
   'literal empty list': [{}, list(text), literal([])],
-  'list of literals': [{}, list(text), { array: [literal(1)] }]
+  'list of literals': [{}, list(text), { array: [literal(1)] }],
+  // A value that a binding builds is compared part by part, at every depth.
+  'list with one wrong entry': [closed({ a: integer, b: text }), list(text), { array: [from('/b'), from('/a'), literal('x')] }],
+  'list for a target with a limit': [{}, { ...list(text), minItems: 1 }, { array: [literal(1)] }],
+  'list for a target without items': [{}, { type: 'array' }, { array: [literal(1)] }],
+  'choose in a field': [flags, closed({ a: text }), { object: { a: pick(from('/s'), from('/n')) } }],
+  'choose in a field, both branches wrong': [flags, closed({ a: text }), { object: { a: pick(from('/n'), from('/n')) } }],
+  'choose two levels down': [flags, closed({ o: closed({ a: text }) }), { object: { o: { object: { a: pick(from('/s'), from('/n')) } } } }],
+  'choose between literals in a field': [flags, closed({ a: text }), { object: { a: pick(literal('x'), literal(1)) } }],
+  'choose between whole objects in a field': [flags, closed({ o: closed({ a: text }) }), { object: { o: pick(from('/o'), from('/w')) } }],
+  'choose between objects that are built, in a field': [flags, closed({ o: closed({ a: text }) }),
+    { object: { o: pick({ object: { a: from('/s') } }, { object: { a: from('/n'), b: from('/s') } }) } }],
+  'choose inside a branch of a choose, in a field': [flags, closed({ a: text }),
+    { object: { a: pick(pick(from('/s'), from('/n')), from('/s')) } }],
+  'choose in an entry of a list': [flags, list(text), { array: [pick(from('/s'), from('/n'))] }],
+  'choose in a field of an entry of a list': [flags, list(closed({ a: text })), { array: [{ object: { a: pick(from('/n'), from('/s')) } }] }],
+  // The list of a `project` may be empty, so rule 3 keeps one finding.
+  'choose in the body of a project': [closed({ rows: list(flags) }), list(text),
+    { project: { source: from('/rows'), body: pick(from('/item/s'), from('/item/n'), '/item/flag') } }],
+  'choose in a field for a target that is not compared by field': [flags, { ...closed({ a: text }), minProperties: 1 },
+    { object: { a: pick(from('/s'), from('/n')) } }]
 }
 // The items that `combine` reads from the input of an aggregate.
 const combines = {
@@ -276,6 +298,11 @@ const wrong = {
   'error without an edge': [change('call', s => { delete s.go.error }), 'MISSING_ERROR_EDGE', '/steps/go'],
   'two wrong fields': [change('call', s => { s.go.input.object = { order: from('/input/amount'), amount: from('/input/order') } }),
     'WRONG_FIELDS', input + '/object'],
+  'wrong branch of a choose in a field': [change('call', s => {
+    s.go.input.object.amount = { choose: { when: literal(true), then: from('/input/amount'), else: from('/input/order') } } }),
+    'TYPE_MISMATCH', input + '/object/amount/choose/else/from'],
+  'wrong entry of a list': [change('collect', s => { s.go.input = { array: [from('/input/items/0'), literal(1)] } }),
+    'TYPE_MISMATCH', input + '/array/1/value'],
   'three wrong fields': [change('call', s => {
     s.go.input.object = { order: from('/input/amount'), note: literal('x'), amount: from('/input/total') } }), 'WRONG_FIELDS', input + '/object'],
   'wrong fields in two steps': [change('call', s => {

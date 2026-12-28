@@ -4231,11 +4231,1197 @@
           }
         ]
       },
+      "status": "incompatible",
+      "findings": [
+        {
+          "status": "incompatible",
+          "location": "/binding/array/0/value",
+          "code": "TYPE_MISMATCH",
+          "expected": [
+            "string"
+          ],
+          "found": [
+            "integer"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "list with one wrong entry",
+      "source": {
+        "type": "object",
+        "required": [
+          "a",
+          "b"
+        ],
+        "properties": {
+          "a": {
+            "type": "integer"
+          },
+          "b": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "target": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "binding": {
+        "array": [
+          {
+            "from": "/b"
+          },
+          {
+            "from": "/a"
+          },
+          {
+            "value": "x"
+          }
+        ]
+      },
+      "status": "incompatible",
+      "findings": [
+        {
+          "status": "incompatible",
+          "location": "/binding/array/1/from",
+          "code": "TYPE_MISMATCH",
+          "expected": [
+            "string"
+          ],
+          "found": [
+            "integer"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "list for a target with a limit",
+      "source": {},
+      "target": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "minItems": 1
+      },
+      "binding": {
+        "array": [
+          {
+            "value": 1
+          }
+        ]
+      },
       "status": "runtime",
       "findings": [
         {
           "status": "runtime",
           "location": "/binding/array",
+          "code": "CHECK_SCHEMA"
+        }
+      ]
+    },
+    {
+      "name": "list for a target without items",
+      "source": {},
+      "target": {
+        "type": "array"
+      },
+      "binding": {
+        "array": [
+          {
+            "value": 1
+          }
+        ]
+      },
+      "status": "proven",
+      "findings": []
+    },
+    {
+      "name": "choose in a field",
+      "source": {
+        "type": "object",
+        "required": [
+          "flag",
+          "s",
+          "n",
+          "o",
+          "w"
+        ],
+        "properties": {
+          "flag": {
+            "type": "boolean"
+          },
+          "s": {
+            "type": "string"
+          },
+          "n": {
+            "type": "integer"
+          },
+          "o": {
+            "type": "object",
+            "required": [
+              "a"
+            ],
+            "properties": {
+              "a": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          },
+          "w": {
+            "type": "object",
+            "required": [
+              "a"
+            ],
+            "properties": {
+              "a": {
+                "type": "integer"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "target": {
+        "type": "object",
+        "required": [
+          "a"
+        ],
+        "properties": {
+          "a": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "binding": {
+        "object": {
+          "a": {
+            "choose": {
+              "when": {
+                "from": "/flag"
+              },
+              "then": {
+                "from": "/s"
+              },
+              "else": {
+                "from": "/n"
+              }
+            }
+          }
+        }
+      },
+      "status": "incompatible",
+      "findings": [
+        {
+          "status": "incompatible",
+          "location": "/binding/object/a/choose/else/from",
+          "code": "TYPE_MISMATCH",
+          "expected": [
+            "string"
+          ],
+          "found": [
+            "integer"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "choose in a field, both branches wrong",
+      "source": {
+        "type": "object",
+        "required": [
+          "flag",
+          "s",
+          "n",
+          "o",
+          "w"
+        ],
+        "properties": {
+          "flag": {
+            "type": "boolean"
+          },
+          "s": {
+            "type": "string"
+          },
+          "n": {
+            "type": "integer"
+          },
+          "o": {
+            "type": "object",
+            "required": [
+              "a"
+            ],
+            "properties": {
+              "a": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          },
+          "w": {
+            "type": "object",
+            "required": [
+              "a"
+            ],
+            "properties": {
+              "a": {
+                "type": "integer"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "target": {
+        "type": "object",
+        "required": [
+          "a"
+        ],
+        "properties": {
+          "a": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "binding": {
+        "object": {
+          "a": {
+            "choose": {
+              "when": {
+                "from": "/flag"
+              },
+              "then": {
+                "from": "/n"
+              },
+              "else": {
+                "from": "/n"
+              }
+            }
+          }
+        }
+      },
+      "status": "incompatible",
+      "findings": [
+        {
+          "status": "incompatible",
+          "location": "/binding/object/a/choose/else/from",
+          "code": "TYPE_MISMATCH",
+          "expected": [
+            "string"
+          ],
+          "found": [
+            "integer"
+          ]
+        },
+        {
+          "status": "incompatible",
+          "location": "/binding/object/a/choose/then/from",
+          "code": "TYPE_MISMATCH",
+          "expected": [
+            "string"
+          ],
+          "found": [
+            "integer"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "choose two levels down",
+      "source": {
+        "type": "object",
+        "required": [
+          "flag",
+          "s",
+          "n",
+          "o",
+          "w"
+        ],
+        "properties": {
+          "flag": {
+            "type": "boolean"
+          },
+          "s": {
+            "type": "string"
+          },
+          "n": {
+            "type": "integer"
+          },
+          "o": {
+            "type": "object",
+            "required": [
+              "a"
+            ],
+            "properties": {
+              "a": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          },
+          "w": {
+            "type": "object",
+            "required": [
+              "a"
+            ],
+            "properties": {
+              "a": {
+                "type": "integer"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "target": {
+        "type": "object",
+        "required": [
+          "o"
+        ],
+        "properties": {
+          "o": {
+            "type": "object",
+            "required": [
+              "a"
+            ],
+            "properties": {
+              "a": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "binding": {
+        "object": {
+          "o": {
+            "object": {
+              "a": {
+                "choose": {
+                  "when": {
+                    "from": "/flag"
+                  },
+                  "then": {
+                    "from": "/s"
+                  },
+                  "else": {
+                    "from": "/n"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "status": "incompatible",
+      "findings": [
+        {
+          "status": "incompatible",
+          "location": "/binding/object/o/object/a/choose/else/from",
+          "code": "TYPE_MISMATCH",
+          "expected": [
+            "string"
+          ],
+          "found": [
+            "integer"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "choose between literals in a field",
+      "source": {
+        "type": "object",
+        "required": [
+          "flag",
+          "s",
+          "n",
+          "o",
+          "w"
+        ],
+        "properties": {
+          "flag": {
+            "type": "boolean"
+          },
+          "s": {
+            "type": "string"
+          },
+          "n": {
+            "type": "integer"
+          },
+          "o": {
+            "type": "object",
+            "required": [
+              "a"
+            ],
+            "properties": {
+              "a": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          },
+          "w": {
+            "type": "object",
+            "required": [
+              "a"
+            ],
+            "properties": {
+              "a": {
+                "type": "integer"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "target": {
+        "type": "object",
+        "required": [
+          "a"
+        ],
+        "properties": {
+          "a": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "binding": {
+        "object": {
+          "a": {
+            "choose": {
+              "when": {
+                "from": "/flag"
+              },
+              "then": {
+                "value": "x"
+              },
+              "else": {
+                "value": 1
+              }
+            }
+          }
+        }
+      },
+      "status": "incompatible",
+      "findings": [
+        {
+          "status": "incompatible",
+          "location": "/binding/object/a/choose/else/value",
+          "code": "TYPE_MISMATCH",
+          "expected": [
+            "string"
+          ],
+          "found": [
+            "integer"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "choose between whole objects in a field",
+      "source": {
+        "type": "object",
+        "required": [
+          "flag",
+          "s",
+          "n",
+          "o",
+          "w"
+        ],
+        "properties": {
+          "flag": {
+            "type": "boolean"
+          },
+          "s": {
+            "type": "string"
+          },
+          "n": {
+            "type": "integer"
+          },
+          "o": {
+            "type": "object",
+            "required": [
+              "a"
+            ],
+            "properties": {
+              "a": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          },
+          "w": {
+            "type": "object",
+            "required": [
+              "a"
+            ],
+            "properties": {
+              "a": {
+                "type": "integer"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "target": {
+        "type": "object",
+        "required": [
+          "o"
+        ],
+        "properties": {
+          "o": {
+            "type": "object",
+            "required": [
+              "a"
+            ],
+            "properties": {
+              "a": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "binding": {
+        "object": {
+          "o": {
+            "choose": {
+              "when": {
+                "from": "/flag"
+              },
+              "then": {
+                "from": "/o"
+              },
+              "else": {
+                "from": "/w"
+              }
+            }
+          }
+        }
+      },
+      "status": "incompatible",
+      "findings": [
+        {
+          "status": "incompatible",
+          "location": "/binding/object/o/choose/else/from",
+          "path": "/a",
+          "code": "TYPE_MISMATCH",
+          "expected": [
+            "string"
+          ],
+          "found": [
+            "integer"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "choose between objects that are built, in a field",
+      "source": {
+        "type": "object",
+        "required": [
+          "flag",
+          "s",
+          "n",
+          "o",
+          "w"
+        ],
+        "properties": {
+          "flag": {
+            "type": "boolean"
+          },
+          "s": {
+            "type": "string"
+          },
+          "n": {
+            "type": "integer"
+          },
+          "o": {
+            "type": "object",
+            "required": [
+              "a"
+            ],
+            "properties": {
+              "a": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          },
+          "w": {
+            "type": "object",
+            "required": [
+              "a"
+            ],
+            "properties": {
+              "a": {
+                "type": "integer"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "target": {
+        "type": "object",
+        "required": [
+          "o"
+        ],
+        "properties": {
+          "o": {
+            "type": "object",
+            "required": [
+              "a"
+            ],
+            "properties": {
+              "a": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "binding": {
+        "object": {
+          "o": {
+            "choose": {
+              "when": {
+                "from": "/flag"
+              },
+              "then": {
+                "object": {
+                  "a": {
+                    "from": "/s"
+                  }
+                }
+              },
+              "else": {
+                "object": {
+                  "a": {
+                    "from": "/n"
+                  },
+                  "b": {
+                    "from": "/s"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "status": "incompatible",
+      "findings": [
+        {
+          "status": "incompatible",
+          "location": "/binding/object/o/choose/else/object",
+          "code": "EXTRA_PROPERTY",
+          "expected": [
+            "a"
+          ],
+          "found": [
+            "b"
+          ]
+        },
+        {
+          "status": "incompatible",
+          "location": "/binding/object/o/choose/else/object/a/from",
+          "code": "TYPE_MISMATCH",
+          "expected": [
+            "string"
+          ],
+          "found": [
+            "integer"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "choose inside a branch of a choose, in a field",
+      "source": {
+        "type": "object",
+        "required": [
+          "flag",
+          "s",
+          "n",
+          "o",
+          "w"
+        ],
+        "properties": {
+          "flag": {
+            "type": "boolean"
+          },
+          "s": {
+            "type": "string"
+          },
+          "n": {
+            "type": "integer"
+          },
+          "o": {
+            "type": "object",
+            "required": [
+              "a"
+            ],
+            "properties": {
+              "a": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          },
+          "w": {
+            "type": "object",
+            "required": [
+              "a"
+            ],
+            "properties": {
+              "a": {
+                "type": "integer"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "target": {
+        "type": "object",
+        "required": [
+          "a"
+        ],
+        "properties": {
+          "a": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "binding": {
+        "object": {
+          "a": {
+            "choose": {
+              "when": {
+                "from": "/flag"
+              },
+              "then": {
+                "choose": {
+                  "when": {
+                    "from": "/flag"
+                  },
+                  "then": {
+                    "from": "/s"
+                  },
+                  "else": {
+                    "from": "/n"
+                  }
+                }
+              },
+              "else": {
+                "from": "/s"
+              }
+            }
+          }
+        }
+      },
+      "status": "incompatible",
+      "findings": [
+        {
+          "status": "incompatible",
+          "location": "/binding/object/a/choose/then/choose/else/from",
+          "code": "TYPE_MISMATCH",
+          "expected": [
+            "string"
+          ],
+          "found": [
+            "integer"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "choose in an entry of a list",
+      "source": {
+        "type": "object",
+        "required": [
+          "flag",
+          "s",
+          "n",
+          "o",
+          "w"
+        ],
+        "properties": {
+          "flag": {
+            "type": "boolean"
+          },
+          "s": {
+            "type": "string"
+          },
+          "n": {
+            "type": "integer"
+          },
+          "o": {
+            "type": "object",
+            "required": [
+              "a"
+            ],
+            "properties": {
+              "a": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          },
+          "w": {
+            "type": "object",
+            "required": [
+              "a"
+            ],
+            "properties": {
+              "a": {
+                "type": "integer"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "target": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "binding": {
+        "array": [
+          {
+            "choose": {
+              "when": {
+                "from": "/flag"
+              },
+              "then": {
+                "from": "/s"
+              },
+              "else": {
+                "from": "/n"
+              }
+            }
+          }
+        ]
+      },
+      "status": "incompatible",
+      "findings": [
+        {
+          "status": "incompatible",
+          "location": "/binding/array/0/choose/else/from",
+          "code": "TYPE_MISMATCH",
+          "expected": [
+            "string"
+          ],
+          "found": [
+            "integer"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "choose in a field of an entry of a list",
+      "source": {
+        "type": "object",
+        "required": [
+          "flag",
+          "s",
+          "n",
+          "o",
+          "w"
+        ],
+        "properties": {
+          "flag": {
+            "type": "boolean"
+          },
+          "s": {
+            "type": "string"
+          },
+          "n": {
+            "type": "integer"
+          },
+          "o": {
+            "type": "object",
+            "required": [
+              "a"
+            ],
+            "properties": {
+              "a": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          },
+          "w": {
+            "type": "object",
+            "required": [
+              "a"
+            ],
+            "properties": {
+              "a": {
+                "type": "integer"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "target": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "a"
+          ],
+          "properties": {
+            "a": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "binding": {
+        "array": [
+          {
+            "object": {
+              "a": {
+                "choose": {
+                  "when": {
+                    "from": "/flag"
+                  },
+                  "then": {
+                    "from": "/n"
+                  },
+                  "else": {
+                    "from": "/s"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "status": "incompatible",
+      "findings": [
+        {
+          "status": "incompatible",
+          "location": "/binding/array/0/object/a/choose/then/from",
+          "code": "TYPE_MISMATCH",
+          "expected": [
+            "string"
+          ],
+          "found": [
+            "integer"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "choose in the body of a project",
+      "source": {
+        "type": "object",
+        "required": [
+          "rows"
+        ],
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "flag",
+                "s",
+                "n",
+                "o",
+                "w"
+              ],
+              "properties": {
+                "flag": {
+                  "type": "boolean"
+                },
+                "s": {
+                  "type": "string"
+                },
+                "n": {
+                  "type": "integer"
+                },
+                "o": {
+                  "type": "object",
+                  "required": [
+                    "a"
+                  ],
+                  "properties": {
+                    "a": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "w": {
+                  "type": "object",
+                  "required": [
+                    "a"
+                  ],
+                  "properties": {
+                    "a": {
+                      "type": "integer"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "target": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "binding": {
+        "project": {
+          "source": {
+            "from": "/rows"
+          },
+          "body": {
+            "choose": {
+              "when": {
+                "from": "/item/flag"
+              },
+              "then": {
+                "from": "/item/s"
+              },
+              "else": {
+                "from": "/item/n"
+              }
+            }
+          }
+        }
+      },
+      "status": "runtime",
+      "findings": [
+        {
+          "status": "runtime",
+          "location": "/binding/project",
+          "code": "CHECK_ITEMS"
+        }
+      ]
+    },
+    {
+      "name": "choose in a field for a target that is not compared by field",
+      "source": {
+        "type": "object",
+        "required": [
+          "flag",
+          "s",
+          "n",
+          "o",
+          "w"
+        ],
+        "properties": {
+          "flag": {
+            "type": "boolean"
+          },
+          "s": {
+            "type": "string"
+          },
+          "n": {
+            "type": "integer"
+          },
+          "o": {
+            "type": "object",
+            "required": [
+              "a"
+            ],
+            "properties": {
+              "a": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          },
+          "w": {
+            "type": "object",
+            "required": [
+              "a"
+            ],
+            "properties": {
+              "a": {
+                "type": "integer"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      },
+      "target": {
+        "type": "object",
+        "required": [
+          "a"
+        ],
+        "properties": {
+          "a": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "minProperties": 1
+      },
+      "binding": {
+        "object": {
+          "a": {
+            "choose": {
+              "when": {
+                "from": "/flag"
+              },
+              "then": {
+                "from": "/s"
+              },
+              "else": {
+                "from": "/n"
+              }
+            }
+          }
+        }
+      },
+      "status": "runtime",
+      "findings": [
+        {
+          "status": "runtime",
+          "location": "/binding/object",
           "code": "CHECK_SCHEMA"
         }
       ]
@@ -5070,6 +6256,179 @@
           "code": "TYPE_MISMATCH",
           "expected": [
             "string"
+          ],
+          "found": [
+            "integer"
+          ]
+        }
+      ]
+    },
+    "wrong branch of a choose in a field": {
+      "document": {
+        "schemaVersion": "1.2.0",
+        "id": "https://example.org/workflows/support/1",
+        "provides": {
+          "contract": "https://contracts.example.org/support/service/1",
+          "operation": "handle",
+          "input": {
+            "$ref": "https://schemas.example.org/support/request/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/support/result/1"
+          },
+          "errors": {
+            "unresolved": {
+              "$ref": "https://schemas.example.org/support/unresolved/1"
+            }
+          },
+          "interaction": "requestReply",
+          "permissions": [],
+          "cancellation": "cooperative",
+          "effects": "write",
+          "idempotency": "keyed"
+        },
+        "requires": {
+          "payments": {
+            "contract": "https://contracts.example.org/support/payments/1",
+            "operation": "refund"
+          }
+        },
+        "start": "go",
+        "steps": {
+          "go": {
+            "call": "payments",
+            "input": {
+              "object": {
+                "order": {
+                  "from": "/input/order"
+                },
+                "amount": {
+                  "choose": {
+                    "when": {
+                      "value": true
+                    },
+                    "then": {
+                      "from": "/input/amount"
+                    },
+                    "else": {
+                      "from": "/input/order"
+                    }
+                  }
+                }
+              }
+            },
+            "success": "end",
+            "error": "end",
+            "fault": "end"
+          },
+          "end": {
+            "return": {
+              "object": {
+                "result": {
+                  "value": "outcome"
+                },
+                "detail": {
+                  "from": "/steps/go/outcome"
+                }
+              }
+            }
+          }
+        }
+      },
+      "error": "TYPE_MISMATCH",
+      "pointer": "/steps/go/input/object/amount/choose/else/from",
+      "findings": [
+        {
+          "status": "incompatible",
+          "location": "/steps/go/input/object/amount/choose/else/from",
+          "code": "TYPE_MISMATCH",
+          "expected": [
+            "integer"
+          ],
+          "found": [
+            "string"
+          ]
+        }
+      ]
+    },
+    "wrong entry of a list": {
+      "document": {
+        "schemaVersion": "1.2.0",
+        "id": "https://example.org/workflows/support/1",
+        "provides": {
+          "contract": "https://contracts.example.org/support/service/1",
+          "operation": "handle",
+          "input": {
+            "$ref": "https://schemas.example.org/support/request/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/support/result/1"
+          },
+          "errors": {
+            "unresolved": {
+              "$ref": "https://schemas.example.org/support/unresolved/1"
+            }
+          },
+          "interaction": "requestReply",
+          "permissions": [],
+          "cancellation": "cooperative",
+          "effects": "write",
+          "idempotency": "keyed"
+        },
+        "requires": {
+          "inspect": {
+            "contract": "https://contracts.example.org/support/desk/1",
+            "operation": "inspect"
+          }
+        },
+        "start": "go",
+        "steps": {
+          "go": {
+            "call": "inspect",
+            "input": {
+              "array": [
+                {
+                  "from": "/input/items/0"
+                },
+                {
+                  "value": 1
+                }
+              ]
+            },
+            "map": {
+              "item": {
+                "$ref": "https://schemas.example.org/support/item/1"
+              },
+              "join": "collect",
+              "maxConcurrency": 2
+            },
+            "success": "end",
+            "error": "end",
+            "fault": "end"
+          },
+          "end": {
+            "return": {
+              "object": {
+                "result": {
+                  "value": "outcome"
+                },
+                "detail": {
+                  "from": "/steps/go/outcome"
+                }
+              }
+            }
+          }
+        }
+      },
+      "error": "TYPE_MISMATCH",
+      "pointer": "/steps/go/input/array/1/value",
+      "findings": [
+        {
+          "status": "incompatible",
+          "location": "/steps/go/input/array/1/value",
+          "code": "TYPE_MISMATCH",
+          "expected": [
+            "object"
           ],
           "found": [
             "integer"
