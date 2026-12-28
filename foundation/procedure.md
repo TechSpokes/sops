@@ -1,6 +1,6 @@
 # Procedure
 
-Status: draft. Not locked. Only the outside is defined.
+Status: draft. Not locked.
 
 A procedure is a workflow that a unit does.
 
@@ -24,9 +24,9 @@ A procedure tells, from outside, what it reads and what it writes.
 | `reads` | The places in the context the procedure reads |
 | `writes` | The places in the context the procedure writes |
 
-Neither key is written on the procedure. Both are derived from the operations
-of the procedure. What an operation reads and what it writes is written on the
-operation.
+Neither key is written on the procedure. Both are derived from the steps of
+the procedure. What a step reads and what it writes is written on the
+[step](step.md).
 
 A place is a [JSON Pointer](https://www.rfc-editor.org/rfc/rfc6901) into the
 context. The `schema` of the context defines the shape of what is at a place.
@@ -40,17 +40,17 @@ A procedure does not declare its errors. Any procedure can return one.
 An outcome of the business is not an error. It is written in the context, and
 the procedure returns the context.
 
-## Procedure and operation
+## Procedure, step and operation
 
-A procedure is the workflow. An operation is a step inside it.
+A procedure is the workflow. A [step](step.md) is a slot in it. An operation
+is the implementation hooked on a step.
 
 | | Procedure | Operation |
 | --- | --- | --- |
-| What goes in | The context, entirely | An input |
-| What comes out | The context, entirely, or an error | An output, or an error |
-| What it reads and writes | Derived from its operations | Written on it |
+| What goes in | The context, entirely | The data a step passes |
+| What comes out | The context, entirely, or an error | The data the step expects, or it fails |
 
-The operation is not defined in this document yet.
+A loop is a step that goes to an earlier step.
 
 ## Example
 
@@ -62,7 +62,7 @@ name: Count down
 definition: Reduces a number by one until it reaches zero.
 ```
 
-What the procedure provides, derived from its operations:
+What the procedure provides, derived from its steps:
 
 ```yaml
 reads:
@@ -74,9 +74,7 @@ writes:
 
 ## Not settled
 
-- The inside of a procedure: its operations, how one leads to the next, loops
-  and forks.
-- How what the operations read and write combines into what the procedure
-  provides.
+- Where a procedure starts and how it ends.
+- How what the steps read and write combines into what the procedure provides.
 - Whether anything is written outside `/data`.
 - What the inherited `schema` means for a procedure.
