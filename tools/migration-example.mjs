@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { fixture } from './advanced-example.mjs'
 import { advancedReplay } from './advanced.mjs'
-import { deployment as started, hostTree, slotBindings } from './children-example.mjs'
+import { admitDeployment, deployment as started, hostTree, slotBindings } from './children-example.mjs'
 import { startedBy } from './children.mjs'
 import { childExecution } from './history.mjs'
 import { auditMigrations, checkMigration, migrate } from './migrate.mjs'
@@ -455,6 +455,15 @@ function treeVectors() {
       }) },
     ...rebindings
   ]
+  // The deployment of a move is admitted like one for a new run. Each of
+  // these is the plan of the run and the workflow for each slot.
+  const admissions = Object.entries({
+    'workflow that provides what the slot requires': ['orders', { review: 'review reworded' }],
+    'workflow of another contract': ['orders', { review: 'orders told' }],
+    'the workflow itself': ['orders', { review: 'orders' }],
+    'workflow for a slot that the plan has not': ['two reviews', { desk: 'review' }]
+  }).map(([name, [plan, slots]]) => ({ name, plan, workflows: slots,
+    reasons: admitDeployment(plans[plan], Object.fromEntries(Object.entries(slots).map(([slot, child]) => [slot, plans[child]]))) }))
   // What each deployment binds, for every slot of the plans here. The
   // revisions are labels. One stands for the deployment of each plan that
   // is used with it.
@@ -477,7 +486,7 @@ function treeVectors() {
     }
     if (found !== error) throw Error(name + ': ' + found)
   }
-  return { plans, cases, trees: { deployments, runs, delivery, headers, refused } }
+  return { plans, cases, trees: { deployments, admissions, runs, delivery, headers, refused } }
 }
 
 // A map in progress, moved from 1.1.0 to 1.2.0. Join failures are

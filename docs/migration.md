@@ -172,12 +172,28 @@ the old plan went to.
 
 ## The move
 
-1. Check the committed history at its current version.
-2. Append `migrated` with `from`, `to`, the new `deployment` revision and the
+1. Admit the deployment of the move as for a new run. It has passed
+   [preparation](package.md#several-workflows) and
+   [provider admission](provider-bindings.md#admission-protocol), and one
+   of its workflows has the plan `to`. Otherwise the move is refused with
+   `DEPLOYMENT_REFUSED` and `reasons`, the code of every refusal there.
+   Examples are `WRONG_PORT` for a slot with a workflow of another
+   contract, `CYCLE`, and `PLAN_MISMATCH` for a deployment that holds
+   another plan for the workflow.
+2. Check the committed history at its current version, with what both
+   deployments bind.
+3. Append `migrated` with `from`, `to`, the new `deployment` revision and the
    `proof` digest, only if the version is still the same. Otherwise check
    again. In the same commit store `{ revision, deployment }` as `current` in
    the trusted admission.
-3. Continue with the new plan and deployment.
+4. Continue with the new plan and deployment.
+
+The first step is the gate of every new run. Without it a move could put a
+deployment in force that no run may start under. A workflow of another
+contract in a slot would be started as a child and do its work, and its
+caller could not take the result. The check does not repeat this step,
+because it reads no package. An auditor who has the deployments can admit
+each one again.
 
 Replay compares `current` with the last `migrated` event, and rejects the old
 plan with `WRONG_PLAN`. A run can move more than once. A 1.0.0 history
@@ -197,8 +213,11 @@ revision is another one. This is how a correction in a called workflow
 reaches a parent that is running. The new deployment binds the slot to the
 corrected workflow, and every child that starts from then on is that one.
 
+- The deployment is admitted first, as for any move.
 - `CLOSED`, `CANCELLED` and `SAME_PLAN` apply as for any move.
-- Nothing of the plan can differ, so the move is then allowed.
+- Nothing of the plan can differ, so the check allows it, unless an
+  [open call to a provider](#open-calls-to-a-provider) would get another
+  binding.
 - The proof has the same fields, with `from` equal to `to`.
 - The `migrated` event records the new deployment, `current` names it, and
   the [audit](#audit) repeats the check as for any move.
@@ -246,6 +265,16 @@ it is.
 
 A correction that needs both runs is two moves, each with its own check, in
 either order.
+
+**Chains of calls.** Preparation allows no cycle and at most 8 workflows in
+a chain of calls. That holds within one deployment. A move admits its
+deployment and looks at no other run, so it holds for each deployment and
+not for a tree of runs. A child keeps the deployment that it was admitted
+with, and its own children start under the deployment in force for it. A
+chain of runs can so pass through several deployments. It can be longer
+than 8 and come back to a workflow, once for each move. It still ends,
+because every deployment ends its own chains and only a move joins two of
+them.
 
 ## Audit
 
@@ -300,10 +329,16 @@ The checks of their moves are among the cases.
 | `call claimed for a workflow and not started, slot bound to a provider after the move` | The parent. The attempt is refused and the next claim is an ordinary call |
 
 `deployments` says what each deployment binds to every slot: a workflow by
-its plan revision, or a provider by a name. Every run passes the audit,
-also with these bindings. `headers` has the `parent` headers that do and do
-not make a run the child of `delivery`, a call that was claimed after a
-move. `refused` holds records that a replay or the audit refuses, as
-`check` says, with the code in `error`. Two of them moved while a call to a
-provider was uncertain. The audit needs the bindings to refuse them.
+its plan revision, or a provider by a name. The deployment revisions of the
+vectors are labels. Each is the digest of a name and not of a package, and
+stands for the deployment of every plan that is used with it. `admissions`
+has deployments as the plan of a run and the workflow of each slot, with
+the reasons that refuse them at the first step of the move.
+
+Every run passes the audit, also with these bindings. `headers` has the
+`parent` headers that do and do not make a run the child of `delivery`, a
+call that was claimed after a move. `refused` holds records that a replay
+or the audit refuses, as `check` says, with the code in `error`. Two of
+them moved while a call to a provider was uncertain. The audit needs the
+bindings to refuse them.
 Regenerate the file with `node tools/migration-example.mjs`.

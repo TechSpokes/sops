@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { coffee, fixture } from '../tools/advanced-example.mjs'
-import { deployment as started, hostTree, slotBindings } from '../tools/children-example.mjs'
+import { admitDeployment, deployment as started, hostTree, slotBindings } from '../tools/children-example.mjs'
 import { childOutcome, startedBy } from '../tools/children.mjs'
 import { advancedReplay } from '../tools/advanced.mjs'
 import { appendReceipt, childExecution, replayHistory } from '../tools/history.mjs'
@@ -475,6 +475,44 @@ test('an open call to a provider keeps its binding in a move', () => {
     { reason: 'BINDING_CHANGED', effects: [sent.effect] })
   assert.throws(() => tree.lookup(sent), { message: 'NO_CHILD' })
   assert.equal(tree.move(committed.plans.orders, digest('other'), {}, { payments: 'payments two' }).allowed, true)
+})
+
+test('the deployment of a move is admitted as for a new run, before the check', () => {
+  const bundle = name => committed.plans[name]
+  const { admissions } = committed.trees
+  assert.deepEqual(admissions.map(({ name, reasons }) => [name, reasons]), [
+    ['workflow that provides what the slot requires', []],
+    ['workflow of another contract', ['WRONG_PORT review']],
+    ['the workflow itself', ['CYCLE review', 'WRONG_PORT review']],
+    ['workflow for a slot that the plan has not', ['UNKNOWN_SLOT desk']]])
+  for (const { name, plan, workflows, reasons } of admissions)
+    assert.deepEqual(admitDeployment(bundle(plan), Object.fromEntries(Object.entries(workflows).map(([slot, child]) => [slot, bundle(child)]))), reasons, name)
+  // A workflow provides exactly what the slot requires, as a composition
+  // says it for a package.
+  const slot = bundle('orders').plan.nodes.find(node => node.slot === 'review').operation
+  assert.deepEqual(bundle('review').plan.provides, slot)
+  assert.notDeepEqual(bundle('orders told').plan.provides, slot)
+
+  // The move stops there with every reason. Nothing is checked or recorded.
+  const large = { order: 'A1', amount: 300 }
+  const tree = hostTree(bundle('orders'), large, { workflows: { review: bundle('review') }, sources })
+  const call = tree.parent.claim()
+  const before = structuredClone(tree.parent.history)
+  assert.deepEqual(tree.move(bundle('orders'), digest('unfit'), { review: bundle('orders') }),
+    { allowed: false, divergence: { reason: 'DEPLOYMENT_REFUSED', reasons: ['CYCLE review', 'WRONG_PORT review'] } })
+  assert.deepEqual(tree.move(bundle('orders told'), digest('unfit'), { review: bundle('orders') }).divergence,
+    { reason: 'DEPLOYMENT_REFUSED', reasons: ['WRONG_PORT review'] })
+  assert.deepEqual([tree.parent.history, tree.parent.admission.current], [before, undefined])
+  // The check alone allows that move, because it reads no package. So a
+  // move without the first step starts a child of another contract.
+  const { history, admission, payloads } = tree.parent
+  assert.equal(checkMigration(history, admission, bundle('orders'), bundle('orders'), { payloads, sources, deployment: digest('unfit') }).allowed, true)
+  // The refusal comes before the check, also where the check would refuse.
+  assert.deepEqual(tree.move(bundle('orders'), started, { review: bundle('orders') }).divergence.reason, 'DEPLOYMENT_REFUSED')
+  // A deployment holds one plan for the workflow of the run.
+  assert.equal(tree.move(bundle('orders told'), digest('told'), { review: bundle('review reworded') }).allowed, true)
+  assert.deepEqual(tree.move(bundle('orders'), digest('told')).divergence, { reason: 'DEPLOYMENT_REFUSED', reasons: ['PLAN_MISMATCH'] })
+  assert.equal(tree.start(call).admission.revision, bundle('review reworded').revision)
 })
 
 test('the synthetic host starts what the deployment in force binds, and keeps a child that exists', () => {

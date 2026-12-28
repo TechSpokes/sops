@@ -12404,6 +12404,47 @@
         }
       }
     },
+    "admissions": [
+      {
+        "name": "workflow that provides what the slot requires",
+        "plan": "orders",
+        "workflows": {
+          "review": "review reworded"
+        },
+        "reasons": []
+      },
+      {
+        "name": "workflow of another contract",
+        "plan": "orders",
+        "workflows": {
+          "review": "orders told"
+        },
+        "reasons": [
+          "WRONG_PORT review"
+        ]
+      },
+      {
+        "name": "the workflow itself",
+        "plan": "orders",
+        "workflows": {
+          "review": "orders"
+        },
+        "reasons": [
+          "CYCLE review",
+          "WRONG_PORT review"
+        ]
+      },
+      {
+        "name": "workflow for a slot that the plan has not",
+        "plan": "two reviews",
+        "workflows": {
+          "desk": "review"
+        },
+        "reasons": [
+          "UNKNOWN_SLOT desk"
+        ]
+      }
+    ],
     "runs": {
       "parent moved while its child runs": {
         "parent": {

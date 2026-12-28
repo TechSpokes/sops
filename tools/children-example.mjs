@@ -4,6 +4,7 @@ import { fixture } from './advanced-example.mjs'
 import { childAdmission, childOutcome, startedBy, wrongChild } from './children.mjs'
 import { checkMigration, migrate } from './migrate.mjs'
 import { digest } from './plan.mjs'
+import { isDeepStrictEqual } from 'node:util'
 
 export const deployment = digest('orders deployment')
 
@@ -16,6 +17,20 @@ export function slotBindings({ plan }, workflows, providers = {}) {
     .filter(({ slot, operation }) => slot && operation.effects !== 'pure').map(({ slot }) => slot)
   return Object.fromEntries([...new Set(slots)].sort().map(slot =>
     [slot, workflows[slot] ? { workflow: workflows[slot].revision } : { provider: providers[slot] ?? slot }]))
+}
+
+// Why a deployment of this host cannot run a plan, as preparation would
+// say it for a package. A workflow must provide exactly what its slot
+// requires, and no workflow calls itself. Children here call providers
+// only, so no longer chain can arise.
+export function admitDeployment({ plan, revision }, workflows) {
+  const calls = plan.nodes.flatMap(node => node.parallel ? Object.values(node.parallel) : [node]).filter(({ slot }) => slot)
+  return Object.entries(workflows).flatMap(([slot, child]) => {
+    const call = calls.find(call => call.slot === slot && call.operation.effects !== 'pure')
+    if (!call) return ['UNKNOWN_SLOT ' + slot]
+    return [...(child.revision === revision ? ['CYCLE ' + slot] : []),
+      ...(isDeepStrictEqual(child.plan.provides, call.operation) ? [] : ['WRONG_PORT ' + slot])]
+  }).sort()
 }
 
 // `workflows` maps each slot that is bound to a workflow to its bundle, and
@@ -94,17 +109,23 @@ export function hostTree(bundle, input, { workflows, providers, sources, executi
     parent.append({ kind: 'cancelRequested' })
     for (const run of new Set(calls.map(childOf))) if (run?.read().status === 'pending') run.append({ kind: 'cancelRequested' })
   }
-  // Move the parent to another plan, another deployment or both, if the
-  // check allows it. `workflows` and `providers` are what the new
-  // deployment binds. Without them the bindings stay. The check is given
-  // what both deployments bind, so an open call to a provider keeps its
-  // binding. A started child is kept as it is. A child that is admitted
-  // from now on is what the new deployment binds. Returns the verdict.
+  // Move the parent to another plan, another deployment or both.
+  // `workflows` and `providers` are what the new deployment binds. Without
+  // them the bindings stay. The deployment is admitted first, as for a new
+  // run, and a refusal there refuses the move with every reason. Then the
+  // check decides. It is given what both deployments bind, so an open call
+  // to a provider keeps its binding. A started child is kept as it is. A
+  // child that is admitted from now on is what the new deployment binds.
+  // Returns the verdict.
   function move(to, next, workflows, providers) {
     const { history, admission, payloads } = parent
     const current = deployments.get(admission.current?.deployment ?? admission.deployment)
     workflows ??= deployments.get(next)?.workflows ?? current.workflows
     providers ??= deployments.get(next)?.providers ?? current.providers
+    // A deployment holds one plan for this workflow.
+    const reasons = [...(deployments.has(next) && deployments.get(next).bundle.revision !== to.revision ? ['PLAN_MISMATCH'] : []),
+      ...admitDeployment(to, workflows)]
+    if (reasons.length) return { allowed: false, divergence: { reason: 'DEPLOYMENT_REFUSED', reasons } }
     const bindings = { from: slotBindings(current.bundle, current.workflows, current.providers), to: slotBindings(to, workflows, providers) }
     const verdict = checkMigration(history, admission, current.bundle, to, { payloads, sources, deployment: next, bindings })
     if (verdict.allowed) {

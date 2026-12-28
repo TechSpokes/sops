@@ -107,7 +107,8 @@ children and one [composition](../examples/orders/composition.json). The
 [binding](provider-bindings.md) of a child slot is
 `{ slot, operation, workflow }`, where `workflow` is the plan revision of the
 child. Its contract must equal what the child provides. Preparation rejects
-cycles and more than 8 workflows in a chain of calls.
+cycles and more than 8 workflows in a chain of calls. A
+[move](migration.md#the-move) to another deployment passes the same gate.
 
 Provisional, to be confirmed by the maintainers: a child runs under the
 grants that the deployment gives to the permissions its contract declares.
