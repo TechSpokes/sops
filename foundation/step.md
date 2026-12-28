@@ -69,6 +69,16 @@ Either step may write what came back, at the places it declares in `writes`.
 A step that routes can write the landing point it was sent to. The context
 then says where the run went.
 
+## The error exit
+
+A step takes the error exit when the system did not work:
+
+- its operation fails;
+- what comes back does not match `expects`;
+- what comes back to a step that routes is not one of its `redirects`.
+
+The error states what is wrong: what came back and what was allowed.
+
 ## Each
 
 A step may call its operation once per item of a list.
@@ -136,8 +146,6 @@ process:
 - How an operation is hooked on a step.
 - Whether a procedure called by a step runs on its own context, started from
   what the step passes.
-- What happens when what comes back does not match `expects`, or is not one of
-  the `redirects`.
 - Whether a step that routes writes `expects`, since it is its `redirects`.
 - A step that names no error exit.
 - Different operations at the same time, waiting for all of them.
