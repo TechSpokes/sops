@@ -15,9 +15,12 @@ function tokens(pointer, location) {
   return pointer.split('/').slice(1).map(t => t.replaceAll('~1', '/').replaceAll('~0', '~'))
 }
 
-function read(pointer, context, path, fail = problem) {
+// With `lost`, a read through something without a value has no value and
+// is not reported again.
+function read(pointer, context, path, fail = problem, lost = false) {
   let current = context
   for (const token of tokens(pointer, path)) {
+    if (lost && current === undefined) return
     if (current === null || typeof current !== 'object' ||
         (Array.isArray(current) && !/^(0|[1-9][0-9]*)$/.test(token)) ||
         !Object.hasOwn(current, token)) return fail('MISSING_VALUE', path)
@@ -69,25 +72,28 @@ export function bindingTree(binding, location = '/binding') {
 // Reports each value read from the caller's own scope. Reads inside a project
 // body follow from the reported source and captures. The first wrong field
 // ends the evaluation. With a list in `wrong` the binding is read to its end
-// instead: each wrong field is listed once with its pointer and code, and it
-// has no value. Nothing is read below a condition or a source without one.
+// instead: each wrong field is listed once with its location and code, and
+// it has no value. A value with a wrong field in it has no value either,
+// and a read of it or below it is not a further wrong field. Nothing is
+// read below a condition or a source without a value.
 export function readBinding(binding, context, location = '/binding', onRead = () => {}, wrong) {
-  function fail(code, pointer) {
-    if (!wrong) problem(code, pointer)
-    if (!wrong.some(field => field.pointer === pointer && field.code === code)) wrong.push({ pointer, code })
+  function fail(code, location) {
+    if (!wrong) problem(code, location)
+    if (!wrong.some(field => field.location === location && field.code === code)) wrong.push({ location, code })
   }
+  const whole = value => wrong && Object.values(value).includes(undefined) ? undefined : value
   function evaluate(node, scope) {
     const run = child => evaluate(child, scope)
     const fields = () => Object.fromEntries(node.fields.map(([k,v]) => [k, run(v)]))
     switch (node.kind) {
       case 'from': {
-        const value = read(node.value, scope, node.at, fail)
+        const value = read(node.value, scope, node.at, fail, wrong !== undefined)
         if (scope === context && value !== undefined) onRead(node.value, value)
         return value
       }
       case 'value': return structuredClone(node.value)
-      case 'array': return node.entries.map(run)
-      case 'object': return fields()
+      case 'array': return whole(node.entries.map(run))
+      case 'object': return whole(fields())
       case 'choose': {
         const condition = run(node.when)
         if (condition === undefined) return
@@ -99,7 +105,7 @@ export function readBinding(binding, context, location = '/binding', onRead = ()
         const list = Array.isArray(source)
         if (source !== undefined && !list) fail('EXPECTED_ARRAY', node.source.at)
         const capture = fields()
-        return list ? source.map((item, index) => evaluate(node.body, { item, index, capture })) : undefined
+        return list ? whole(source.map((item, index) => evaluate(node.body, { item, index, capture }))) : undefined
       }
     }
   }

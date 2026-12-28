@@ -37,7 +37,7 @@ function uri(value, base) {
 }
 
 // Visit schema positions only. Data in examples, const and default can contain $id.
-export function* children(node) {
+function* children(node) {
   for (const key of ['$defs', 'properties', 'patternProperties', 'dependentSchemas']) {
     yield* Object.values(node[key] ?? {})
   }

@@ -32,6 +32,8 @@ completed, so tighten the schema where you can.
 The check never stops at the first wrong field. Since 1.2.0 the compile error
 carries every `incompatible` finding of the document in `findings`. Each has
 its location, code, line and column, and what was expected and found there.
+A wrong field inside a value that a binding reads whole also has `path`, a
+JSON Pointer from that value to the field.
 
 - One finding keeps its own code and location.
 - Several findings have the code `WRONG_FIELDS`. Its location is the
@@ -44,8 +46,21 @@ TYPE_MISMATCH /steps/go/input/object/amount/from at flow.yaml:9:24, expected int
 TYPE_MISMATCH /steps/go/input/object/order/from at flow.yaml:8:23, expected string, found integer
 ```
 
+A binding that gives the whole input as one value names the same two
+fields.
+
+```text
+2 fields are wrong
+TYPE_MISMATCH /steps/go/input/value at flow.yaml:7:14, field /amount, expected integer, found string
+TYPE_MISMATCH /steps/go/input/value at flow.yaml:7:14, field /order, expected string, found integer
+```
+
 `check.mjs` prints this list and exits with status 1. Workflows of 1.0.0 and
-1.1.0 are frozen. They still compile and only list their findings.
+1.1.0 are frozen. They still compile and only list their findings, in the
+form they always had: one entry of `status`, `location` and `code` for each
+location and code, in the order the bindings are read. A
+[run](outcomes.md#evaluation-faults) names its wrong fields in `findings`
+with `location` and `code` as well.
 
 | Code | `expected` | `found` |
 | --- | --- | --- |
@@ -65,6 +80,45 @@ implementation must apply them as written. A stricter or a cleverer check
 would accept different documents. Whatever the rules do not call
 `incompatible` compiles, and is listed as `runtime` unless it is proven.
 
+**Schemas that cannot be used.** A 1.2.0 workflow uses the payloads of its
+plan: the input, output and errors of the workflow, of every operation it
+calls and of each status operation, and the schemas of a `wait` reply, an
+aggregate state and a map item. It also uses every schema these lead to by
+a step. A step leads from a schema to one that it names with `$ref` or
+holds under a keyword. A definition under `$defs` is used only if a
+reference names it. The compiler refuses the workflow before it compares a
+binding, and a run before its first step, by the first row that applies.
+Each error names everything of its kind.
+
+| Code | What is refused | Names |
+| --- | --- | --- |
+| `INVALID_SCHEMA` | A resource of the lock that is no schema of JSON Schema 2020-12 | The resource |
+| `UNKNOWN_KEYWORD` | A word in a used schema that is no keyword of that draft, such as `minimun` | Each word at its place |
+| `SCHEMA_CYCLE` | A used schema that returns to itself without a step into a property or an item | Each schema of the circle |
+| `SCHEMA_DEPTH` | A way down from a payload of more than 64 steps | Each such payload |
+| `INVALID_SCHEMA` | A payload that cannot be prepared, such as a `pattern` that is no expression | The payload |
+
+A place is the `$id` of the nearest resource and a JSON Pointer from there.
+A schema returns to itself if steps through `$ref`, `allOf`, `anyOf`,
+`oneOf`, `not`, `if`, `then`, `else` and `dependentSchemas` alone lead back
+to it, as in `a: { anyOf: [{ type: string }, { $ref: a }] }`. No value can
+be checked against such a schema to its end. A type that contains itself in
+a property or an item is legal. For the depth, schemas that lead back to
+each other count together: a way down that enters them takes a step for
+each one.
+
+All of this is a property of the lock and the plan, measured without
+comparing anything. So the same document gets the same answer every time,
+whatever was checked before, and an implementation never depends on how
+deep its own stack is. Workflows of 1.0.0 and 1.1.0 keep the lock reader
+and the validator of their version.
+
+A keyword of the draft that these rules do not read is never an error.
+`minimum` without `type`, or `minLength` next to a `$ref`, makes a schema
+unknown and nothing more. The run then checks the value against the whole
+schema. It validates with every keyword of the draft wherever it stands,
+and `format` says nothing about a value. So whatever compiles can run.
+
 **Reading a schema.** Follow `$ref` to any resource, anchor or JSON Pointer in
 the lock until a schema without `$ref` remains. Annotations may stand next to
 a `$ref`. With other keywords beside it the schema counts as unknown, and so
@@ -78,16 +132,20 @@ an integer is a number. A source with `anyOf` or `oneOf` is compared once for
 each alternative. A finding is `incompatible` only if every alternative has
 one that is.
 
-A keyword that these rules do not name is never an error. `minimum` without
-`type`, or `minLength` next to a `$ref`, makes a schema unknown and nothing
-more, whatever a schema library says about such a schema.
+Two schemas are the same only if they are the same place: one position in
+one resource of the lock, after following references that stand alone.
+Equal text at two places is two schemas, whatever the order of its keys.
+This decides rule 1 below, and it decides when several alternatives are
+one.
 
-**Findings.** A place has one finding for each code. `incompatible` wins over
+**Findings.** A finding belongs to a location in the document. Inside a
+value that a binding reads whole it also has a `path` to the field. A
+location and path have one finding for each code. `incompatible` wins over
 `runtime`, and findings of the same status name together what is wrong
-there. Read the fields of an object, the captures of a `project` and the
-names in `required` in [canonical key order](plans.md), whatever order the
-document has. Every list of findings is ordered by location, key by key in
-that order with a place before the places inside it, and then by code.
+there. The order in which a document or a schema lists its keys has no
+influence. Every list of findings is ordered by location in
+[canonical key order](plans.md), key by key with a place before the places
+inside it, then by path in the same order, and then by code.
 
 **Reading a path.** Start from the [scope of the
 step](outcomes.md#scope-of-a-step), where every object is closed. Take the
@@ -95,6 +153,8 @@ first rule that applies to the next key.
 
 1. With `anyOf` or `oneOf` read each alternative. The key cannot exist if it
    cannot exist in any of them. It is optional if it cannot exist in some.
+   Its value has the schema of each alternative where it can exist, and the
+   same schema counts once.
 2. A key in `properties` exists if the types include `object`. It is optional
    unless `required` names it and `object` is the only type.
 3. Without any type the key is unknown.
@@ -102,9 +162,10 @@ first rule that applies to the next key.
    closed or the types do not include `object`.
 5. Otherwise the key is unknown. This covers every index into a list.
 
-Nothing further is checked below a key that is unknown or cannot exist.
-Alternatives that lead back to themselves say nothing about a key, so it is
-unknown.
+Nothing further is checked below a key that is unknown or cannot exist. A
+schema that takes more than 64 steps in a row at one value, or that returns
+to itself there, says nothing about a key, so it is unknown. A 1.2.0
+workflow cannot use such a schema at all.
 
 `item` in a `project` body or in the `combine` of an aggregate is described
 by `items` of the list, after following `$ref`. Nothing describes it if the
@@ -113,10 +174,11 @@ reference that cannot be read.
 
 **Comparing with the target.** Take the first rule that applies.
 
-1. The same schema on both sides is proven, whatever its keywords. Two
-   references are the same schema if they lead to one place in the lock.
-   Reading a schema decides that, so a keyword beside one of them or a
-   reference outside the lock prevents it.
+1. The same schema on both sides is proven, whatever its keywords. That
+   means the same place and never equal text. Two references are the same
+   schema if they lead to one place in the lock. Reading a schema decides
+   that, so a keyword beside one of them or a reference outside the lock
+   prevents it.
 2. A target of `false` or without a common type is a `TYPE_MISMATCH`.
 3. Two lists are compared by `items`. In this rule and the next, `type` must
    be exactly the string `array` or `object` on both sides. Any finding
@@ -133,18 +195,43 @@ reference that cannot be read.
 
 A finding inside a field that the source may leave out is always `runtime`.
 
+**A value that is read whole.** Rule 4 gives each finding about the value at
+a key the path of that key: `/amount` for the field `amount`, and
+`/order/amount` one object further out. A missing or an extra field is a
+finding of the object that should hold it. Rule 3 keeps one `CHECK_ITEMS`
+at the list and no paths into it. In an object binding each field has its
+own location in the document instead, and a path starts below it.
+
+A wrong field is a field of one pair of schemas. Two fields with the same
+schema, such as `price` and `tax`, are two wrong fields. If the value holds
+one pair at several places, such as an address for billing and for
+shipping, its wrong field is one finding at each location: with the
+strongest status it has at any of those places, at the first of them in
+canonical order.
+
 **Shared schemas and schemas that contain themselves.** A pair of schemas is
 the source and the target after following their references. It has one
-result wherever it is reached, so an implementation may remember it. No
-count limits the work, because a count depends on how the schemas are
-walked.
+result wherever it is reached. A pair leads to the pairs that the rules
+compare inside it: each alternative of its source with its target, the
+items of two lists, and the values at each key of two objects. It also
+leads to whatever those pairs lead to. Two pairs lead to each other if
+each leads to the other, and a pair can lead to itself. Pairs that lead to
+each other form a circle, such as two trees with `left` and `right`.
 
-Pairs that lead to each other form a circle, such as two trees with `left`
-and `right`. Inside a pair of a circle, the pairs of that circle are not
-compared, itself included. Each counts as unknown there, which is
-`CHECK_SCHEMA`, and is checked at run time. The pair keeps its other
-findings. This holds whichever pair is reached first, so the order of the
-work has no influence.
+Inside a pair of a circle, every pair of that circle counts as unknown,
+itself included. That is `CHECK_SCHEMA`, and the run checks it. A pair
+outside the circle is compared in full, and the pair keeps its other
+findings. So the result of a pair depends on the lock alone, and never on
+which pair is asked first or on what was asked before.
+
+Take `P`, `Q` and `R`, where each holds the next in a field and `R` holds
+`P`, and only `Q` has a field of the wrong type. A binding to `Q` is
+rejected for that field. A binding to `P` or `R` compiles with
+`CHECK_SCHEMA`, because `Q` is not compared inside them. A schema outside
+the circle with a field of `Q` is rejected.
+
+The work is one reading and one comparison for each pair, however many
+ways lead through shared schemas.
 
 A literal has exactly the fields and values that are written. An object in a
 binding is closed, all its fields are required, and each is compared at its
@@ -170,13 +257,16 @@ own location. Both branches of a `choose` must fit.
 following `$ref`, has a string `const`, an `enum` of strings only, or
 `anyOf` or `oneOf` in which every alternative is a known set. A case outside
 the set is an `UNKNOWN_CASE`. Without `else`, a set that is not known or not
-covered is an `INCOMPLETE_ROUTE`. Alternatives that lead back to themselves
-are not a known set.
+covered is an `INCOMPLETE_ROUTE`. A schema that takes more than 64 steps in
+a row at one value, or that returns to itself there, is not a known set.
 
 [checking.json](../conformance/checking.json) has a case for each rule in
 `bindings`, `combines` and `sets`, the scope after each kind of step, and a
-rejected document for each code with every finding. The codes for contracts
-are in [writes.json](../conformance/writes.json) and
+rejected document for each code with every finding. Each case in `bindings`
+has the same result on a checker of its own and after any other case.
+`schemas` has a workflow for each schema that is refused, and for schemas
+that compile and run. The codes for contracts are in
+[writes.json](../conformance/writes.json) and
 [checks.json](../conformance/checks.json). Regenerate it with
 `node tools/checking-example.mjs`.
 

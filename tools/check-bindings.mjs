@@ -11,11 +11,13 @@ const boolean = { type: 'boolean' }
 const string = { type: 'string' }
 
 // The caller has verified the locked bytes. Findings name the authored field. `incompatible` can never succeed,
-// `runtime` depends on the data. `covered` names routes that never take `else`. The list is complete and in
-// the order of docs/checking.md, by location.
+// `runtime` depends on the data. `covered` names routes that never take `else`. For a 1.2.0 plan the list is
+// complete and in the order of docs/checking.md, by location. For a 1.0 or 1.1 plan it keeps the form it
+// had: a status, a location and a code, in the order the plan is read.
 export function checkBindings(plan, { lock, sources }) {
   const graph = planGraph(plan)
   const check = prepare(lock, { lock, sources })
+  const exact = !['1.0.0','1.1.0'].includes(plan.schemaVersion)
   const scopes = stepTypes(plan, graph)
   const findings = []
   const covered = []
@@ -27,8 +29,8 @@ export function checkBindings(plan, { lock, sources }) {
     const scope = scopes.get(node.id)
     const report = (status, location, code) => findings.push({ status, location, code })
     function examine(field, target, binding = bindings[field], env = scope) {
-      const { diagnostics, output } = check(binding, env, target, base + field)
-      findings.push(...diagnostics)
+      const { diagnostics, findings: listed, output } = check(binding, env, target, base + field)
+      findings.push(...(exact ? listed : diagnostics))
       return output
     }
     const { operation, loop, aggregate } = node
@@ -67,7 +69,7 @@ export function checkBindings(plan, { lock, sources }) {
       if (node.else && known?.every(key => cases.includes(key))) covered.push(node.id)
     } else examine('decide', boolean)
   }
-  return { findings: findings.sort(byLocation), covered }
+  return { findings: exact ? findings.sort(byLocation) : findings, covered }
 }
 
 // What `combine` can read: the state so far, one member of the input and its position.

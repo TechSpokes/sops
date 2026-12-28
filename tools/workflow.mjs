@@ -10,9 +10,11 @@ const ajv = new Ajv({ ownProperties: true })
 ajv.addSchema(schema('composition')).addSchema(schema('composition','1.1.0')).addSchema(schema('binding'))
 const formats = new Map(['1.0.0','1.1.0','1.2.0'].map(version => [version, ajv.compile(schema('workflow', version))]))
 
-// One finding in words: its code, its place, and what was expected and found
-// there. `where` adds the line in the source.
-export const describeFinding = ({ code, location, expected, found }, where = '') => code + ' ' + location + where +
+// One finding in words: its code, its place, the field inside a value that
+// is read whole, and what was expected and found there. `where` adds the
+// line in the source.
+export const describeFinding = ({ code, location, path, expected, found }, where = '') => code + ' ' + location + where +
+  (path ? ', field ' + path : '') +
   (expected ? ', expected ' + (expected.join(', ') || 'nothing') + ', found ' + (found.join(', ') || 'nothing') : '')
 
 // Catalog matching and payload validation require a separate locked composition.

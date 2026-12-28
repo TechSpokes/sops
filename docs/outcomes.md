@@ -164,9 +164,9 @@ implementation.
 ## Evaluation faults
 
 An evaluation fault is an error in the workflow itself, found when a step is
-due. The run ends as `terminated` with `{fault: "evaluation", step, code}`.
-Nothing is sent for that step, and the receipts verified before it stay in
-the history.
+due. The run ends as `terminated` with `{fault: "evaluation", step, code}`,
+and with `findings` if fields are wrong. Nothing is sent for that step, and
+the receipts verified before it stay in the history.
 
 | Code | What the step found |
 | --- | --- |
@@ -180,27 +180,36 @@ the history.
 | `WRONG_FIELDS` | Several wrong fields in the bindings of one step |
 | `MISSING_EDGE` | A result for which the plan has no edge |
 
-**Several wrong fields.** A step of a 1.2.0 plan reads all its bindings to
-the end. A field is wrong if its read fails with `MISSING_VALUE`, its
-`choose` condition with `EXPECTED_BOOLEAN` or its `project` source with
-`EXPECTED_ARRAY`. Nothing below such a condition or source is read. One
-wrong field ends the run with its own code, as before. Several end it with
-one fault that lists them all.
+**Wrong fields.** A step of a 1.2.0 plan reads all its bindings to the end.
+A field is wrong if its read fails with `MISSING_VALUE`, its `choose`
+condition with `EXPECTED_BOOLEAN` or its `project` source with
+`EXPECTED_ARRAY`. The fault names every wrong field in `findings`. One wrong
+field ends the run with its own code. Several end it with `WRONG_FIELDS`.
 
 ```json
-{ "fault": "evaluation", "step": "end", "code": "WRONG_FIELDS", "fields": [
-  { "pointer": "/steps/end/return/object/a/from", "code": "MISSING_VALUE" },
-  { "pointer": "/steps/end/return/object/b/from", "code": "MISSING_VALUE" } ] }
+{ "fault": "evaluation", "step": "end", "code": "WRONG_FIELDS", "findings": [
+  { "location": "/steps/end/return/object/a/from", "code": "MISSING_VALUE" },
+  { "location": "/steps/end/return/object/b/from", "code": "MISSING_VALUE" } ] }
 ```
 
-A `pointer` is the location in the source document, as in a
-[compile finding](checking.md#every-wrong-field). Each pointer and code
-appears once. The list is ordered by pointer in canonical key order with a
-place before the places inside it, and then by code. The bindings of a step
-are its input, the inputs of all parallel members, the seed of an aggregate,
-a decision, a key, a subject, a result and a payload. A `combine` binding
-and a loop condition are each settled alone. The other codes report one
-value and stay as they are.
+A wrong field has no value. A value with a wrong field in it has no value
+either. That holds for an object or a list with such a field, for a capture,
+and for the result of a `project` whose body has one. A read of a value
+without one, or of anything below it, is not a further wrong field. Nothing
+is read below a condition that has no value. A `project` whose source has
+none still reads its captures, but not its body. So every implementation
+writes the same list.
+
+`findings` and `location` mean the same as in a
+[compile finding](checking.md#every-wrong-field). A `location` is the place
+in the source document. A finding of a run has no status and names no types,
+because the values are in the history. Each location and code appears once.
+The list is ordered by location in canonical key order with a place before
+the places inside it, and then by code. The bindings of a step are its
+input, the inputs of all parallel members, the seed of an aggregate, a
+decision, a key, a subject, a result and a payload. A `combine` binding and
+a loop condition are each settled alone. The other codes report one value of
+the step and have no list.
 
 **No edge for the result.** The compiler rejects a step that lacks an edge
 for something that can happen, with `INCOMPLETE_ROUTE` or

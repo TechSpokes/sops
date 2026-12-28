@@ -6,6 +6,7 @@ import { isDeepStrictEqual } from 'node:util'
 import { escape, readBinding } from './bindings.mjs'
 import { flattenOne, reduceOrdered } from './aggregate.mjs'
 import { resolve } from './offline-resources.mjs'
+import { usableSchemas } from './locked-schemas.mjs'
 import { replayHistory } from './history.mjs'
 import { digest } from './plan.mjs'
 import { comparePointers, perLock } from './canonical.mjs'
@@ -83,14 +84,15 @@ function businessKey({ businessKey:pointer }, input) {
 export function advancedReplay({ plan, revision }, sources) {
   if (!['1.0.0','1.1.0','1.2.0'].includes(plan.schemaVersion) || digest(plan) !== revision) throw Error('WRONG_PLAN')
   plan = structuredClone(plan)
-  const schemas = lockedSchemas(plan.lock,sources)
+  const positional = !['1.0.0','1.1.0'].includes(plan.schemaVersion)
+  // A 1.2.0 plan runs only with schemas that can be used, see `usableSchemas`.
+  const schemas = positional ? usableSchemas(plan,sources) : lockedSchemas(plan.lock,sources)
   function checked(ref, value, code = 'INVALID_PAYLOAD') {
     if (!ref || !schemas.validate(ref.$ref, value)) throw Error(code)
     return value
   }
   const nodes = new Map(plan.nodes.map(n => [n.id,n]))
   for (const operation of plan.nodes.flatMap(operations)) if (operation.effects === 'pure') verifyCheck(operation,plan.lock)
-  const positional = !['1.0.0','1.1.0'].includes(plan.schemaVersion)
   // Since 1.2.0 a step reads its bindings to the end and names every wrong
   // field, and a result without an edge is a fault of the workflow. Earlier
   // plans keep the first wrong field and the internal error.
@@ -122,12 +124,11 @@ export function advancedReplay({ plan, revision }, sources) {
     const at = field => '/steps/' + id + '/' + field
     const bind = (b, field) => readBinding(b, { input, steps, ...(entry && { entry }) },
       ...(thorough ? [at(field), onRead, wrong] : [undefined, onRead]))
-    // Call this when every binding of the step is read. One wrong field keeps
-    // its own code. Several end the run together, in the order of findings.
+    // Call this when every binding of the step is read. The wrong fields end
+    // the run together, in the order of findings. One keeps its own code.
     function settled(value) {
-      const fields = wrong.splice(0).sort((a,b) => comparePointers(a.pointer,b.pointer) || (a.code < b.code ? -1 : 1))
-      if (fields.length === 1) throw Error(fields[0].code)
-      if (fields.length) throw Object.assign(Error('WRONG_FIELDS'), { fields })
+      const findings = wrong.splice(0).sort((a,b) => comparePointers(a.location,b.location) || (a.code < b.code ? -1 : 1))
+      if (findings.length) throw Object.assign(Error(findings.length > 1 ? 'WRONG_FIELDS' : findings[0].code), { findings })
       return value
     }
     // A binding with a scope of its own is read and settled alone.
@@ -365,7 +366,7 @@ export function advancedReplay({ plan, revision }, sources) {
         // A bad downstream binding cannot erase an already verified receipt.
         const code = error.code ?? error.message
         if (!evaluationErrors.has(code)) throw error
-        return finish(id,position,'terminated',{ fault:'evaluation', step:id, code, ...(error.fields && { fields:error.fields }) })
+        return finish(id,position,'terminated',{ fault:'evaluation', step:id, code, ...(error.findings && { findings:error.findings }) })
       }
       if (result.status) return structuredClone(result)
       const { itemPath = [], edge, target = node[edge], output, ...data } = result

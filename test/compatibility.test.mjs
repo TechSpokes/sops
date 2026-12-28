@@ -91,7 +91,7 @@ test('both conditional returns must satisfy the target even when one is not sele
   const result = check(binding, source, str, '/steps/finish/binding')
   assert.equal(result.status, 'incompatible')
   assert.deepEqual(result.diagnostics, [{ code: 'TYPE_MISMATCH', status: 'incompatible',
-    location: '/steps/finish/binding/choose/else/value', expected: ['string'], found: ['null'] }])
+    location: '/steps/finish/binding/choose/else/value' }])
   assert.equal(check(binding, source, { type: ['string','null'] }).status, 'proven')
   binding.choose.else = from('/missing')
   assert.equal(readBinding(binding, { ok: true }), 'ready')

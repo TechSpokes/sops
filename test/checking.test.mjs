@@ -1,8 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { exampleReports, inspect, render, renderRejection } from '../tools/check.mjs'
-import { compile, compilePlan } from '../tools/plan.mjs'
+import { checker } from '../tools/compatibility.mjs'
+import { catalogDigest, compile, compilePlan } from '../tools/plan.mjs'
 import { endings, renderEndings } from '../tools/endings.mjs'
 import { lint } from '../tools/lint.mjs'
 import { planExample } from '../tools/plan-example.mjs'
@@ -53,8 +55,9 @@ test('bindings that can never succeed are errors with a source line', () => {
 const exact = checking()
 const binding = Object.fromEntries(exact.bindings.map(vector => [vector.name, vector]))
 // The findings of one vector in words, in the order of the file.
-const found = name => binding[name].diagnostics.map(d => [d.status, d.code, ...(d.expected ?? []), ...(d.found ? ['not', ...d.found] : [])].join(' '))
-const places = name => binding[name].diagnostics.filter(d => d.status === 'incompatible').map(d => d.location.slice('/binding/'.length))
+const found = name => binding[name].findings.map(d => [d.status, d.code, ...(d.path ? ['at', d.path] : []),
+  ...(d.expected ?? []), ...(d.found ? ['not', ...d.found] : [])].join(' '))
+const places = name => binding[name].findings.filter(d => d.status === 'incompatible').map(d => d.location.slice('/binding/'.length))
 
 test('every wrong field of a binding is reported, never the first alone', () => {
   const input = '/steps/go/input/object'
@@ -85,7 +88,29 @@ test('every wrong field of a binding is reported, never the first alone', () => 
     ['two wrong fields', input, ['TYPE_MISMATCH', 'TYPE_MISMATCH']],
     ['three wrong fields', input, ['EXTRA_PROPERTY', 'MISSING_PATH', 'TYPE_MISMATCH']],
     ['wrong fields in two steps', '/steps', ['TYPE_MISMATCH', 'TYPE_MISMATCH']],
-    ['wrong field and missing edge', '/steps/go', ['MISSING_ERROR_EDGE', 'TYPE_MISMATCH']]])
+    ['wrong field and missing edge', '/steps/go', ['MISSING_ERROR_EDGE', 'TYPE_MISMATCH']],
+    ['two wrong fields in a value that is read whole', '/steps/go/input/value', ['TYPE_MISMATCH', 'TYPE_MISMATCH']],
+    ['input and seed of an aggregate', '/steps/go', ['TYPE_MISMATCH', 'TYPE_MISMATCH']],
+    ['wrong fields in four steps', '/steps', ['TYPE_MISMATCH', 'EXTRA_PROPERTY', 'TYPE_MISMATCH', 'TYPE_MISMATCH', 'INCOMPLETE_ROUTE',
+      'TYPE_MISMATCH', 'TYPE_MISMATCH']]])
+  // The findings of a document are in one order, whatever order it names
+  // its steps and fields in: by location, a place before the places inside
+  // it, and then by code.
+  assert.deepEqual(rejections['wrong fields in four steps'].findings.map(f => f.location.slice('/steps/'.length)),
+    ['b/return/object/result/value', 'first/input/object', 'first/input/object/amount/from', 'first/input/object/order/from',
+      'handler/route', 'handler/route/value', 'second/input/object/message/from'])
+  assert.deepEqual(Object.keys(rejections['wrong fields in four steps'].document.steps), ['first', 'second', 'done', 'handler', 'a', 'b'])
+  // Both bindings of an aggregate are read before the step is refused.
+  assert.deepEqual(rejections['input and seed of an aggregate'].findings.map(f => f.location),
+    ['/steps/go/aggregate/seed/value', '/steps/go/input/from'])
+  // A value that is given whole names each field by its path.
+  assert.deepEqual(rejections['two wrong fields in a value that is read whole'].findings.map(f => [f.location, f.path, ...f.expected, ...f.found]),
+    [['/steps/go/input/value', '/amount', 'integer', 'string'], ['/steps/go/input/value', '/order', 'string', 'integer']])
+  assert.throws(() => build(rejections['two wrong fields in a value that is read whole'].document.steps), error => {
+    assert.equal(renderRejection(error), '2 fields are wrong\n' + error.findings.map(f => 'TYPE_MISMATCH ' + f.location + ' at ' +
+      error.file + ':' + f.line + ':' + f.col + ', field ' + f.path + ', expected ' + f.expected + ', found ' + f.found + '\n').join(''))
+    return true
+  })
   assert.ok(Object.values(rejections).every(({ error, findings }) => (findings.length > 1) === (error === 'WRONG_FIELDS')))
   // Keys in canonical order: numbers by value, then the other keys.
   assert.deepEqual(places('two wrong fields'), ['object/a/from', 'object/b/from'])
@@ -93,15 +118,22 @@ test('every wrong field of a binding is reported, never the first alone', () => 
   assert.deepEqual(found('missing, extra and wrong fields'), ['incompatible EXTRA_PROPERTY a b c not y z',
     'incompatible MISSING_PROPERTY b c not a y z', 'incompatible TYPE_MISMATCH string not integer'])
   assert.deepEqual(found('two missing fields'), ['incompatible MISSING_PROPERTY a b not c'])
+  // Names are joined within one status only. The field that is extra for
+  // certain is named, the one that may be absent is not.
+  assert.deepEqual(found('extra field for certain and another perhaps'), ['incompatible EXTRA_PROPERTY a not x'])
+  assert.deepEqual(found('missing field for certain in one alternative, perhaps in the other'),
+    ['incompatible MISSING_PROPERTY at /o b c not a b', 'runtime OPTIONAL_PROPERTY at /o'])
 })
 
 test('a wrong field that is certain wins over one that is only possible', () => {
-  const certain = ['incompatible TYPE_MISMATCH string not integer']
-  assert.deepEqual(found('wrong required field and wrong optional field'), certain)
-  assert.deepEqual(found('wrong optional field and wrong required field'), certain)
+  const wrong = (status, field) => status + ' TYPE_MISMATCH at /' + field + ' string not integer'
+  // Each field is listed with its own status.
+  assert.deepEqual(found('wrong required field and wrong optional field'), [wrong('incompatible', 'a'), wrong('runtime', 'z')])
+  assert.deepEqual(found('wrong optional field and wrong required field'), [wrong('runtime', 'a'), wrong('incompatible', 'z')])
+  // One field that two alternatives hold is listed once, with the stronger status.
   assert.deepEqual(found('wrong for certain in one alternative, perhaps in the other'),
-    ['incompatible EXTRA_PROPERTY a not x', ...certain])
-  assert.deepEqual(found('optional field of another type'), ['runtime TYPE_MISMATCH string not integer'])
+    ['incompatible EXTRA_PROPERTY a not x', wrong('incompatible', 'a')])
+  assert.deepEqual(found('optional field of another type'), [wrong('runtime', 'a')])
 })
 
 test('a pair of schemas has one result, and a pair inside itself is left to the run', () => {
@@ -111,20 +143,181 @@ test('a pair of schemas has one result, and a pair inside itself is left to the 
     assert.deepEqual(found(name), unknown, name)
   // Shared schemas are compared however often they are used.
   assert.deepEqual(found('schema shared over 16 levels'), [])
-  assert.deepEqual(found('wrong field after a schema shared over 16 levels'), ['incompatible TYPE_MISMATCH string not integer'])
+  const wrong = field => 'incompatible TYPE_MISMATCH at /' + field + ' string not integer'
+  const left = field => 'runtime CHECK_SCHEMA at /' + field
+  assert.deepEqual(found('wrong field after a schema shared over 16 levels'), [wrong('z')])
   assert.deepEqual(found('path through alternatives shared over 16 levels'), [])
   // Types that contain themselves keep their own findings.
   assert.deepEqual(found('list of itself'), ['runtime CHECK_ITEMS'])
-  assert.deepEqual(found('two types that contain themselves'), unknown)
-  const both = [...unknown, 'incompatible TYPE_MISMATCH string not integer']
-  for (const name of ['wrong field in a type that contains itself', 'wrong field beside a type that contains itself',
-    'types that contain each other', 'types that contain each other, the other first', 'types that contain each other in two fields'])
-    assert.deepEqual(found(name), both, name)
-  assert.deepEqual(found('the other of two types that contain each other'), unknown)
+  assert.deepEqual(found('two types that contain themselves'), [left('left'), left('right')])
+  assert.deepEqual(found('wrong field in a type that contains itself'), [left('left'), left('right'), wrong('value')])
+  assert.deepEqual(found('wrong field beside a type that contains itself'), [wrong('n'), left('t/left'), left('t/right')])
+  assert.deepEqual(found('types that contain each other'), [left('even'), wrong('n')])
+  assert.deepEqual(found('types that contain each other, the other first'), [left('a/odd'), left('b/even'), wrong('b/n')])
+  assert.deepEqual(found('types that contain each other in two fields'), [left('a/even'), wrong('a/n'), left('b/odd')])
+  assert.deepEqual(found('the other of two types that contain each other'), [left('odd')])
   assert.deepEqual(found('path through alternatives that return to themselves'), ['runtime CHECK_PATH'])
   const members = Object.fromEntries(exact.sets.map(({ name, members }) => [name, members]))
   assert.equal(members['alternative that returns to itself'], null)
   assert.deepEqual(members['alternatives shared over 16 levels'], ['refund', 'question'])
+})
+
+// A lock of one resource with these definitions, each a payload by its name.
+const dialect = 'https://json-schema.org/draft/2020-12/schema'
+const named = name => ({ $ref: 'https://schemas.example.org/test/' + name + '/1' })
+function lockOf(defs) {
+  const id = 'https://schemas.example.org/test/all/1'
+  const bytes = Buffer.from(JSON.stringify({ $schema: dialect, $id: id,
+    $defs: Object.fromEntries(Object.entries(defs).map(([name, schema]) => [name, { $id: named(name).$ref, ...schema }])) }))
+  return { catalog: [], catalogIntegrity: catalogDigest([]), sources: new Map([[id, bytes]]),
+    lock: { lockVersion: '1.0.0', entry: 'org.example.test', resources: [{ alias: 'org.example.test', id, retrieval: id, dialect,
+      version: '1.0.0', imports: [], integrity: 'sha256-' + createHash('sha256').update(bytes).digest('hex') }] } }
+}
+// A workflow that returns its input.
+const passing = (input, output, schemaVersion = '1.2.0') => JSON.stringify({ schemaVersion, id: 'https://example.org/workflows/test/1',
+  provides: { contract: 'https://contracts.example.org/test/1', operation: 'pass', interaction: 'requestReply', permissions: [],
+    cancellation: 'cooperative', effects: 'none', idempotency: 'natural', input, output, errors: {} },
+  requires: {}, start: 'end', steps: { end: { return: from('/input') } } })
+const sides = { lock: exact.lock, sources: new Map([[exact.lock.resources[0].id, Buffer.from(exact.resource)]]) }
+const ask = (check, { binding, source, target }) => {
+  const { status, findings } = check(binding, source, target)
+  return { status, findings }
+}
+
+test('each vector has the same result on a fresh checker and after any other question', () => {
+  const stored = exact.bindings.map(({ status, findings }) => ({ status, findings }))
+  assert.deepEqual(exact.bindings.map(vector => ask(checker(sides), vector)), stored)
+  // One checker for all, in the order of the file and against it.
+  for (const order of [exact.bindings, exact.bindings.toReversed()]) {
+    const one = checker(sides)
+    assert.deepEqual(order.map(vector => ask(one, vector)), order.map(({ status, findings }) => ({ status, findings })))
+  }
+})
+
+test('a circle is the same wherever it is entered, and only its wrong member is rejected', () => {
+  const unknown = field => 'runtime CHECK_SCHEMA at /' + field
+  const wrong = field => 'incompatible TYPE_MISMATCH at /' + field + ' string not integer'
+  // The second pair is inside the first twice. Its wrong field is not a
+  // finding of the first, whichever of them is asked.
+  assert.deepEqual(found('circle of two whose second pair is reached twice'), [unknown('x'), unknown('y')])
+  assert.deepEqual(found('the second pair of a circle of two'), [unknown('back'), wrong('n')])
+  assert.deepEqual(found('circle of three, asked at the first'), [unknown('next')])
+  assert.deepEqual(found('circle of three, asked at the second'), [wrong('n'), unknown('next')])
+  assert.deepEqual(found('circle of three, asked at the third'), [unknown('next')])
+  // A pair outside the circle compares the member it holds.
+  assert.deepEqual(found('pair outside a circle that leads into it'), [wrong('in/n'), unknown('in/next')])
+  assert.deepEqual(['first', 'second', 'third'].map(member => binding['circle of three, asked at the ' + member].status),
+    ['runtime', 'incompatible', 'runtime'])
+})
+
+test('a wrong field inside a value that is read whole is named with its path', () => {
+  const wrong = (field, expected = 'string', found = 'integer') => 'incompatible TYPE_MISMATCH at /' + field + ' ' + expected + ' not ' + found
+  assert.deepEqual(found('two wrong fields in a value that is read whole'), [wrong('amount'), wrong('paid', 'null', 'boolean')])
+  assert.deepEqual(found('wrong field two levels inside a value'), [wrong('a/b/c')])
+  assert.deepEqual(found('missing and extra fields inside a value'),
+    ['incompatible EXTRA_PROPERTY at /o a b not z', 'incompatible MISSING_PROPERTY at /o b not a z'])
+  assert.deepEqual(binding['wrong fields inside a value and beside it'].findings.map(f => f.location + ' ' + (f.path ?? '')),
+    ['/binding/object/x/from ', '/binding/object/y/from /a'])
+  // Two fields of one schema are two fields.
+  assert.deepEqual(found('two fields of one schema, both wrong'), [wrong('price'), wrong('tax')])
+  // One field of a schema that the value holds twice is one field, named at
+  // the first place where it is certain.
+  assert.deepEqual(found('schema with a wrong field at two places of a value'), [wrong('billing/zip')])
+  assert.deepEqual(found('schema with a wrong field at the places 10 and 2'), [wrong('2/zip')])
+  assert.deepEqual(found('schema with a wrong field, certain at the second place only'), [wrong('shipping/zip')])
+  assert.deepEqual(binding['schema with a wrong field at two places of two bindings'].findings.map(f => f.location + ' ' + f.path),
+    ['/binding/object/x/from /zip', '/binding/object/y/from /zip'])
+  assert.deepEqual(binding['wrong field below a schema shared over 16 levels'].findings.map(f => f.path),
+    ['/' + Array(16).fill('a').join('/'), '/' + Array(15).fill('a').join('/') + '/b'])
+  assert.deepEqual(found('reference that cannot be read inside a value'), ['runtime CHECK_SCHEMA at /o/a',
+    'incompatible UNLOCKED_SCHEMA at /o/b not https://schemas.example.org/checking/1#/$defs/none'])
+})
+
+test('alternatives are one only if they are the same place', () => {
+  assert.equal(binding['alternatives that are the same place'].status, 'proven')
+  // Equal text at two places is two schemas, in whatever order the keys are.
+  for (const name of ['alternatives with equal text at two places', 'alternatives that differ only in the order of their keys'])
+    assert.deepEqual(found(name), ['runtime CHECK_SCHEMA'], name)
+})
+
+test('the work is bounded by the schemas and not by the ways through them', () => {
+  const started = performance.now()
+  for (const name of ['path through alternatives that share each other over 24 levels', 'wrong field below a schema shared over 16 levels',
+    'schema shared over 16 levels', 'path through alternatives shared over 16 levels'])
+    assert.deepEqual(ask(checker(sides), binding[name]).findings, binding[name].findings, name)
+  assert.ok(performance.now() - started < 2000)
+  assert.deepEqual(found('path through alternatives that share each other over 24 levels'), ['runtime TYPE_MISMATCH string not integer'])
+  // A row of 64 steps at one value is read, and a longer one is unknown.
+  assert.deepEqual(found('path through 64 steps in a row'), ['incompatible MISSING_PATH /o/a not'])
+  assert.deepEqual(found('path through 65 steps in a row'), ['runtime CHECK_PATH'])
+  const members = Object.fromEntries(exact.sets.map(({ name, members }) => [name, members]))
+  assert.deepEqual([members['64 steps in a row'], members['65 steps in a row']], [['a'], null])
+})
+
+test('a schema that cannot be used is refused before the comparison, each time alike', () => {
+  const schemas = Object.fromEntries(exact.schemas.map(vector => [vector.name, vector]))
+  const refused = Object.values(schemas).filter(vector => vector.error).map(({ name, error, names }) => [name, error, names.length])
+  assert.deepEqual(refused, [['words that are no keywords', 'UNKNOWN_KEYWORD', 2], ['word that is no keyword, in the source alone', 'UNKNOWN_KEYWORD', 2],
+    ['alternative that returns to itself', 'SCHEMA_CYCLE', 2], ['references that return to each other', 'SCHEMA_CYCLE', 2],
+    ['schema that holds all of itself', 'SCHEMA_CYCLE', 2], ['65 steps on the way down', 'SCHEMA_DEPTH', 1],
+    ['65 steps in a row at one value', 'SCHEMA_DEPTH', 1], ['circle of 66 schemas', 'SCHEMA_DEPTH', 1]])
+  assert.deepEqual(schemas['words that are no keywords'].names, ['https://schemas.example.org/checking/1#/$defs/typo/properties/n/minimun',
+    'https://schemas.example.org/checking/1#/$defs/typo/titel'])
+  for (const name of ['64 steps on the way down', '64 steps in a row at one value', 'circle of 64 schemas',
+    'type that contains itself in a field']) assert.deepEqual(schemas[name].findings, [], name)
+
+  // 2,500 objects inside each other, with a last field of another type.
+  const chain = (name, last) => Object.fromEntries(Array.from({ length: 2500 }, (_, i) =>
+    [name + i, { type: 'object', properties: { next: i < 2499 ? named(name + (i + 1)) : last }, required: ['next'], additionalProperties: false }]))
+  const deep = lockOf({ ...chain('s', { type: 'integer' }), ...chain('t', { type: 'string' }) })
+  const text = passing(named('s0'), named('t0'))
+  const verdicts = [1, 2, 3].map(() => {
+    try {
+      return compile(text, deep).diagnostics
+    } catch ({ code, names }) {
+      return [code, names]
+    }
+  })
+  const both = ['https://schemas.example.org/test/s0/1', 'https://schemas.example.org/test/t0/1']
+  assert.deepEqual(verdicts, [['SCHEMA_DEPTH', both], ['SCHEMA_DEPTH', both], ['SCHEMA_DEPTH', both]])
+  // The frozen versions only list. The comparison ends at any depth and
+  // finds the wrong field at the bottom every time.
+  for (const version of ['1.0.0', '1.1.0']) for (const round of [1, 2]) {
+    const { diagnostics } = compile(passing(named('s0'), named('t0'), version), deep)
+    assert.deepEqual(diagnostics, [{ status: 'incompatible', location: '/steps/end/return/from', code: 'TYPE_MISMATCH' }], version + ' ' + round)
+  }
+})
+
+test('whatever compiles can run, and a word that is no keyword is refused', () => {
+  const schemas = Object.fromEntries(exact.schemas.map(vector => [vector.name, vector]))
+  const unknown = [{ status: 'runtime', location: '/steps/end/return/from', code: 'CHECK_SCHEMA' }]
+  const fault = { fault: 'evaluation', step: 'end', code: 'INVALID_BINDING_RESULT' }
+  // A keyword that the rules do not read is checked by the run.
+  assert.deepEqual(schemas['limit without a type'].findings, unknown)
+  assert.deepEqual(schemas['limit without a type'].runs.map(run => [run.input, run.status]), [[1, 'returned'], [-1, 'terminated']])
+  assert.equal(schemas['limit without a type'].runs[1].value.code, fault.code)
+  assert.deepEqual(schemas['limit beside a reference'].findings, unknown)
+  assert.deepEqual(schemas['limit beside a reference'].runs.map(run => run.status), ['returned', 'terminated'])
+  // What the type check leaves to the run ends it with every wrong field.
+  const ends = name => schemas[name].runs.map(({ status, value }) => status === 'returned' ? status :
+    value.code + ' ' + value.findings.map(f => f.location.split('/').slice(3).join('/')).join(' '))
+  assert.deepEqual(ends('input and seed of an aggregate, both absent'), ['WRONG_FIELDS aggregate/seed/from input/from', 'returned'])
+  assert.deepEqual(ends('capture with a wrong field in it, read beside that field'),
+    ['MISSING_VALUE return/project/capture/k/object/gone/from', 'MISSING_VALUE return/project/body/object/more/from', 'returned'])
+  // The word is refused wherever its schema sits, on either side.
+  const word = { type: 'integer', frobnicate: 1 }
+  const places = { root: word, definition: { $ref: '#/$defs/n', $defs: { n: word } },
+    property: { type: 'object', properties: { n: word } }, items: { type: 'array', items: word }, alternative: { anyOf: [word] } }
+  for (const [place, schema] of Object.entries(places)) for (const side of ['odd', 'plain']) {
+    const deps = lockOf({ odd: schema, plain: {} })
+    assert.throws(() => compile(passing(named(side), named(side === 'odd' ? 'plain' : 'odd')), deps),
+      error => error.code === 'UNKNOWN_KEYWORD' && error.names.length === 1 && error.names[0].endsWith('/frobnicate'), place)
+  }
+  // A definition that no payload uses is not read.
+  assert.deepEqual(compile(passing(named('plain'), named('plain')), lockOf({ odd: { $defs: { unused: word } }, plain: {} })).diagnostics, [])
+  // A resource that is no schema of the draft is refused with a code too.
+  assert.throws(() => compile(passing(named('plain'), named('plain')), lockOf({ odd: { type: 'strng' }, plain: {} })),
+    { code: 'INVALID_SCHEMA', names: ['https://schemas.example.org/test/all/1'] })
 })
 
 test('only the same schema proves itself, and a keyword beside a reference is unknown', () => {
@@ -140,10 +333,10 @@ test('only the same schema proves itself, and a keyword beside a reference is un
 test('combine reads the items of a list behind a reference', () => {
   const combine = Object.fromEntries(exact.combines.map(vector => [vector.name, vector]))
   assert.equal(combine['items behind a reference'].status, 'proven')
-  assert.deepEqual(combine['field that no item has'].diagnostics, [{ status: 'incompatible', location: '/binding/from',
+  assert.deepEqual(combine['field that no item has'].findings, [{ status: 'incompatible', location: '/binding/from',
     code: 'MISSING_PATH', expected: ['/item/name'], found: ['id'] }])
   for (const name of ['items behind alternatives', 'items by position', 'list without items'])
-    assert.deepEqual(combine[name].diagnostics.map(d => d.code), ['CHECK_PATH'], name)
+    assert.deepEqual(combine[name].findings.map(d => d.code), ['CHECK_PATH'], name)
 })
 
 test('frozen versions still compile and only list the same problem', () => {
@@ -153,7 +346,7 @@ test('frozen versions still compile and only list the same problem', () => {
   const { bundle, diagnostics } = compile(text, planExample())
   assert.equal(compilePlan(text, planExample()).revision, bundle.revision)
   assert.deepEqual(diagnostics.filter(d => d.status === 'incompatible'),
-    [{ status: 'incompatible', location: '/steps/route/decide/value', code: 'TYPE_MISMATCH', expected: ['boolean'], found: ['string'] }])
+    [{ status: 'incompatible', location: '/steps/route/decide/value', code: 'TYPE_MISMATCH' }])
 })
 
 test('values from several edges are errors only if none of them can fit', () => {

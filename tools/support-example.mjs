@@ -97,6 +97,12 @@ export const documents = {
   manyReads: { end: show('read', object({ b: item(1), a: item(0), 10: item(2), 2: from('/input/order') })) },
   wrongKinds: { end: show('read', object({ c: item(5), b: { project: { source: item(0), capture: { k: item(6) }, body: from('/item') } },
     a: { choose: { when: item(0), then: literal(1), else: item(7) } } })) },
+  // A capture with a wrong field in it, one that is absent, and a body that
+  // reads them whole, beside the wrong field and below it.
+  wrongInside: { end: show('read', { project: { source: from('/input/items'),
+    capture: { k: object({ gone: from('/input/items/5'), here: from('/input/order') }), lost: from('/input/items/6') },
+    body: object({ all: from('/capture/k'), here: from('/capture/k/here'), below: from('/capture/k/gone/id'),
+      beyond: from('/capture/lost/id'), id: from('/item/id') }) } }) },
   wrongMembers: { go: { parallel: { b: { call: 'triage', input: object({ message: item(9) }) },
     a: { call: 'payments', input: object({ order: item(8), amount: from('/input/amount') }) } }, join: 'requireAll', maxConcurrency: 2,
   ...all(['success', 'error', 'fault'], 'end') }, end: outcome('go') }
@@ -213,6 +219,8 @@ const scripts = {
   'wrong-fields-none': ['manyReads', () => {}],
   'wrong-fields-of-each-kind': ['wrongKinds', () => {}],
   'wrong-fields-in-two-members': ['wrongMembers', () => {}],
+  'wrong-fields-in-captures': ['wrongInside', () => {}],
+  'wrong-field-in-one-capture': ['wrongInside', () => {}, { ...input, items: Array.from({ length: 6 }, (_, id) => ({ id })) }],
   'no-edge-for-a-route': ['routeWithoutElse', h => h.answer({ label: 'question' })],
   'no-edge-for-an-error': ['callWithoutError', h => h.answer(reason('expired'), declared('declined'))]
 }

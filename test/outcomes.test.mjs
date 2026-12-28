@@ -52,19 +52,26 @@ function before(name) {
 
 test('a step that reads several wrong fields ends the run with every one of them', () => {
   const value = name => runs[name].expected.value
-  const missing = key => ({ pointer: '/steps/end/return/object/detail/object/' + key + '/from', code: 'MISSING_VALUE' })
+  const missing = key => ({ location: '/steps/end/return/object/detail/object/' + key + '/from', code: 'MISSING_VALUE' })
   // The document names b, a, 10. The list is in canonical key order.
   assert.deepEqual(value('wrong-fields-three'), { fault: 'evaluation', step: 'end', code: 'WRONG_FIELDS',
-    fields: ['10', 'a', 'b'].map(missing) })
-  assert.deepEqual(value('wrong-fields-two').fields, ['10', 'b'].map(missing))
-  // One wrong field keeps its own code, and the reads after it are recorded.
-  assert.deepEqual(value('wrong-field-one'), { fault: 'evaluation', step: 'end', code: 'MISSING_VALUE' })
+    findings: ['10', 'a', 'b'].map(missing) })
+  assert.deepEqual(value('wrong-fields-two').findings, ['10', 'b'].map(missing))
+  // One wrong field keeps its own code and is named as well, and the reads
+  // after it are recorded.
+  assert.deepEqual(value('wrong-field-one'), { fault: 'evaluation', step: 'end', code: 'MISSING_VALUE', findings: [missing('10')] })
   assert.match(runs['wrong-field-one'].trace, /^end -> terminated \/input\/order=\S+ \/input\/items\/0\/id=\S+ \/input\/items\/1\/id=\S+\n$/)
   assert.equal(runs['wrong-fields-none'].expected.status, 'returned')
-  assert.deepEqual(value('wrong-fields-of-each-kind').fields.map(({ pointer, code }) => code + ' ' + pointer.split('/detail/object/')[1]),
+  assert.deepEqual(value('wrong-fields-of-each-kind').findings.map(({ location, code }) => code + ' ' + location.split('/detail/object/')[1]),
     ['EXPECTED_BOOLEAN a/choose/when/from', 'MISSING_VALUE b/project/capture/k/from', 'EXPECTED_ARRAY b/project/source/from', 'MISSING_VALUE c/from'])
-  assert.deepEqual(value('wrong-fields-in-two-members').fields.map(field => field.pointer),
+  assert.deepEqual(value('wrong-fields-in-two-members').findings.map(field => field.location),
     ['/steps/go/parallel/a/input/object/order/from', '/steps/go/parallel/b/input/object/message/from'])
+  // A capture with a wrong field in it has no value. The body reads it
+  // whole, beside the wrong field and below it, and adds nothing to the list.
+  const capture = '/steps/end/return/object/detail/project/capture/'
+  assert.deepEqual(value('wrong-fields-in-captures').findings.map(field => field.location), [capture + 'k/object/gone/from', capture + 'lost/from'])
+  assert.deepEqual(value('wrong-field-in-one-capture'), { fault: 'evaluation', step: 'end', code: 'MISSING_VALUE',
+    findings: [{ location: capture + 'lost/from', code: 'MISSING_VALUE' }] })
   assert.deepEqual(before('wrong-fields-three').value, value('wrong-fields-three'))
   // Plans of earlier versions stop at the first wrong field and report it alone.
   for (const version of ['1.0.0', '1.1.0'])

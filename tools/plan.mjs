@@ -7,6 +7,7 @@ export { digest }
 import { readFileSync } from 'node:fs'
 import Ajv from 'ajv/dist/2020.js'
 import { resolvePackage, validator } from './offline-resources.mjs'
+import { usableSchemas } from './locked-schemas.mjs'
 
 // Since 1.2.0 both decision forms compile to one node that selects by key.
 const selection = step => step.decide
@@ -62,7 +63,11 @@ export const compilePlan = (source, deps, file) => compile(source, deps, file, f
 export function compile(source, { catalog, catalogIntegrity, lock, sources }, file, listed = true) {
   const { plan, sourceMap, requires, fail } = project(source, file)
   const { identities } = resolvePackage(lock, sources)
-  validator(lock, sources)
+  const strict = !['1.0.0','1.1.0'].includes(plan.schemaVersion)
+  // Earlier versions compile the lock from its entry and keep what a strict
+  // library says about it. Since 1.2.0 the schemas a plan uses are checked
+  // instead, wherever they stand. See `usableSchemas`.
+  if (!strict) validator(lock, sources)
   const operations = new Map()
   function checkPayloads(op) {
     for (const payload of [op.input, op.output, ...Object.values(op.errors)]) {
@@ -70,7 +75,6 @@ export function compile(source, { catalog, catalogIntegrity, lock, sources }, fi
     }
   }
   checkPayloads(plan.provides)
-  const strict = !['1.0.0','1.1.0'].includes(plan.schemaVersion)
   const port = strict ? currentPort : frozenPort
   for (const op of catalog) {
     if (!port(op) || operations.has(key(op))) throw Error('INVALID_CATALOG')
@@ -103,6 +107,7 @@ export function compile(source, { catalog, catalogIntegrity, lock, sources }, fi
   const result = ordered({ plan, sourceMap, revision: digest(plan) })
   const valid = ajv.getSchema('https://example.org/sops/plan/' + plan.schemaVersion)
   if (!valid(result)) throw Error(ajv.errorsText(valid.errors))
+  if (strict) usableSchemas(result.plan, sources)
   const diagnostics = strict || listed ? checkBindings(result.plan, { lock, sources }).findings : []
   const wrong = strict ? diagnostics.filter(d => d.status === 'incompatible') : []
   if (wrong.length) fail(wrong.length > 1 ? 'WRONG_FIELDS' : wrong[0].code, holder(wrong.map(d => d.location)), undefined, wrong)

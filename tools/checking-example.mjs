@@ -3,8 +3,10 @@
 import { createHash } from 'node:crypto'
 import { writeFileSync } from 'node:fs'
 import { combineScope } from './check-bindings.mjs'
+import { fixture } from './advanced-example.mjs'
+import { digest } from './canonical.mjs'
 import { checker } from './compatibility.mjs'
-import { compilePlan } from './plan.mjs'
+import { catalogDigest, compile, compilePlan } from './plan.mjs'
 import { planGraph } from './step-shape.mjs'
 import { stepTypes } from './step-types.mjs'
 import { deps, document, documents } from './support-example.mjs'
@@ -26,6 +28,14 @@ const local = name => ({ $ref: '#/$defs/' + name })
 const row = (name, make, last) => Object.fromEntries(Array.from({ length: 17 }, (_, i) =>
   [name + i, i < 16 ? make(local(name + (i + 1))) : last]))
 const node = (name, value) => closed({ value, left: local(name), right: local(name) }, ['value'])
+// Two rows of alternatives. Each name offers the next of both rows, 24 times
+// over, so the ways through them double with every level.
+const lattice = Object.fromEntries(Array.from({ length: 25 }, (_, i) => [
+  ['fork' + i, i < 24 ? { anyOf: [local('fork' + (i + 1)), local('turn' + (i + 1))] } : closed({ a: text })],
+  ['turn' + i, i < 24 ? { anyOf: [local('turn' + (i + 1)), local('fork' + (i + 1))] } : closed({ a: integer })]]).flat())
+// Objects that hold the next one, `length` names deep, and then `last`.
+const chain = (name, length, last) => Object.fromEntries(Array.from({ length }, (_, i) =>
+  [name + i, closed({ next: i < length - 1 ? local(name + (i + 1)) : last })]))
 const shapes = {
   ...row('share', next => closed({ a: next, b: next }), integer),
   ...row('split', next => closed({ a: next, b: next }), { type: 'number' }),
@@ -40,11 +50,47 @@ const shapes = {
   first: closed({ n: text, even: local('second') }, ['n']), second: closed({ odd: local('first') }),
   either: { anyOf: [local('either'), closed({ a: text })] }, echo: { anyOf: [{ const: 'a' }, local('echo')] },
   // Keywords that a strict schema library refuses in these places.
-  limit: { minimum: 0 }, short: { $ref: '#/$defs/text', minLength: 1 }
+  limit: { minimum: 0 }, short: { $ref: '#/$defs/text', minLength: 1 },
+  // A circle of two whose second pair is reached twice, a circle of three,
+  // and a schema outside that leads into it. The second name of each pair of
+  // rows has a field of another type.
+  ping: closed({ x: local('pong'), y: local('pong') }), pong: closed({ back: local('ping'), n: integer }),
+  tick: closed({ x: local('tock'), y: local('tock') }), tock: closed({ back: local('tick'), n: text }),
+  rock: closed({ next: local('paper') }), paper: closed({ next: local('shears'), n: integer }), shears: closed({ next: local('rock') }),
+  gold: closed({ next: local('silver') }), silver: closed({ next: local('bronze'), n: text }), bronze: closed({ next: local('gold') }),
+  door: closed({ in: local('paper') }), gate: closed({ in: local('silver') }),
+  ...lattice,
+  // The same shared row with a last schema of another type.
+  ...row('spoil', next => closed({ a: next, b: next }), text),
+  // A schema with a field of another type, to use at several places.
+  stay: closed({ zip: integer }), stop: closed({ zip: text }),
+  // Equal text at two places, and the same keywords in another order.
+  brief: { type: 'string', maxLength: 5 },
+  twice: { anyOf: [closed({ v: local('brief') }), closed({ v: local('brief') })] },
+  twins: { anyOf: [closed({ v: { type: 'string', maxLength: 5 } }), closed({ v: { type: 'string', maxLength: 5 } })] },
+  mixed: { anyOf: [closed({ v: { maxLength: 5, type: 'string' } }), closed({ v: { type: 'string', maxLength: 5 } })] },
+  any: {},
+  // Words that are no keywords.
+  typo: { type: 'object', properties: { n: { type: 'integer', minimun: 0 } }, titel: 'x' },
+  // 64 steps on the way down from the payload that names the first, then
+  // 65. A reference is a step, and so is a property.
+  ...chain('deep', 32, integer), ...chain('steep', 32, closed({ last: integer })),
+  // 65 steps in a row at one value from a reference to the first, and 64
+  // from a reference to `almost`.
+  ...Object.fromEntries(Array.from({ length: 33 }, (_, i) => ['wide' + i, i < 32 ? { anyOf: [local('wide' + (i + 1))] } : { const: 'a' }])),
+  almost: local('wide1'),
+  // 32 objects that hold each other in a circle of 64 schemas, and 33.
+  ...Object.fromEntries(Array.from({ length: 32 }, (_, i) => ['wheel' + i, closed({ next: local('wheel' + (i + 1) % 32) }, [])])),
+  ...Object.fromEntries(Array.from({ length: 33 }, (_, i) => ['round' + i, closed({ next: local('round' + (i + 1) % 33) }, [])])),
+  always: { allOf: [local('always')] }
 }
 
+// Schemas of this lock that a workflow can name as a payload.
+const payload = name => ({ $ref: 'https://schemas.example.org/checking/' + name + '/1' })
+const payloads = Object.fromEntries(['item', 'text', 'limit', 'short', 'tree', 'deep0', 'wheel0', 'typo', 'echo', 'there', 'always',
+  'steep0', 'wide0', 'almost', 'any', 'round0'].map(name => [name + 'Payload', { $id: payload(name).$ref, $ref: id + '#/$defs/' + name }]))
 export const resource = JSON.stringify({ $schema: dialect, $id: id, $defs: {
-  text, labels, again: { $ref: '#/$defs/labels' }, item: { $anchor: 'item', ...integer },
+  ...payloads, text, labels, again: { $ref: '#/$defs/labels' }, item: { $anchor: 'item', ...integer },
   order: { $id: 'https://schemas.example.org/checking/order/1', ...closed({ id: { $ref: id + '#/$defs/text' } }) },
   orders: list({ $ref: 'https://schemas.example.org/checking/order/1' }), ...shapes } })
 export const lock = { lockVersion: '1.0.0', entry: 'org.example.checking', resources: [{ alias: 'org.example.checking', id,
@@ -82,6 +128,37 @@ const pairs = {
   'wrong field after a schema shared over 16 levels': [closed({ a: ref('/$defs/share0'), z: integer }), closed({ a: ref('/$defs/split0'), z: text })],
   'path through alternatives that return to themselves': [ref('/$defs/either'), text, from('/a')],
   'path through alternatives shared over 16 levels': [ref('/$defs/pick0'), text, from('/a')],
+  'path through alternatives that share each other over 24 levels': [ref('/$defs/fork0'), text, from('/a')],
+  'path through 64 steps in a row': [closed({ o: ref('/$defs/almost') }), text, from('/o/a')],
+  'path through 65 steps in a row': [closed({ o: ref('/$defs/wide0') }), text, from('/o/a')],
+  'reference that cannot be read inside a value': [closed({ o: closed({ a: text, b: text }) }),
+    closed({ o: closed({ a: { $ref: id + '#/$defs/text', minLength: 1 }, b: ref('/$defs/none') }) })],
+  'circle of two whose second pair is reached twice': [ref('/$defs/ping'), ref('/$defs/tick')],
+  'the second pair of a circle of two': [ref('/$defs/pong'), ref('/$defs/tock')],
+  'circle of three, asked at the first': [ref('/$defs/rock'), ref('/$defs/gold')],
+  'circle of three, asked at the second': [ref('/$defs/paper'), ref('/$defs/silver')],
+  'circle of three, asked at the third': [ref('/$defs/shears'), ref('/$defs/bronze')],
+  'pair outside a circle that leads into it': [ref('/$defs/door'), ref('/$defs/gate')],
+  'two wrong fields in a value that is read whole': [
+    closed({ order: closed({ amount: integer, paid: { type: 'boolean' }, note: text }) }),
+    closed({ amount: text, paid: { type: 'null' }, note: text }), from('/order')],
+  'wrong field two levels inside a value': [closed({ a: closed({ b: closed({ c: integer }) }) }), closed({ a: closed({ b: closed({ c: text }) }) })],
+  'missing and extra fields inside a value': [closed({ o: closed({ a: text, z: text }) }), closed({ o: closed({ a: text, b: text }) })],
+  'wrong fields inside a value and beside it': [closed({ n: integer, o: closed({ a: integer }) }), closed({ x: text, y: closed({ a: text }) }),
+    { object: { x: from('/n'), y: from('/o') } }],
+  'two fields of one schema, both wrong': [closed({ price: ref('item'), tax: ref('item') }), closed({ price: ref('/$defs/text'), tax: ref('/$defs/text') })],
+  'schema with a wrong field at two places of a value': [closed({ shipping: ref('/$defs/stay'), billing: ref('/$defs/stay') }),
+    closed({ shipping: ref('/$defs/stop'), billing: ref('/$defs/stop') })],
+  'schema with a wrong field at the places 10 and 2': [closed({ 10: ref('/$defs/stay'), 2: ref('/$defs/stay') }),
+    closed({ 10: ref('/$defs/stop'), 2: ref('/$defs/stop') })],
+  'schema with a wrong field, certain at the second place only': [closed({ billing: ref('/$defs/stay'), shipping: ref('/$defs/stay') }, ['shipping']),
+    closed({ billing: ref('/$defs/stop'), shipping: ref('/$defs/stop') }, [])],
+  'schema with a wrong field at two places of two bindings': [closed({ a: ref('/$defs/stay'), b: ref('/$defs/stay') }),
+    closed({ x: ref('/$defs/stop'), y: ref('/$defs/stop') }), { object: { x: from('/a'), y: from('/b') } }],
+  'wrong field below a schema shared over 16 levels': [ref('/$defs/share0'), ref('/$defs/spoil0')],
+  'alternatives that are the same place': [ref('/$defs/twice'), ref('/$defs/brief'), from('/v')],
+  'alternatives with equal text at two places': [ref('/$defs/twins'), ref('/$defs/twins/anyOf/0/properties/v'), from('/v')],
+  'alternatives that differ only in the order of their keys': [ref('/$defs/mixed'), ref('/$defs/mixed/anyOf/0/properties/v'), from('/v')],
   'limit without a type in the source': [ref('/$defs/limit'), integer],
   'limit without a type in the target': [integer, ref('/$defs/limit')],
   'limit beside a reference in the source': [ref('/$defs/short'), text],
@@ -139,6 +216,9 @@ const pairs = {
     { object: { c: from('/m'), 10: from('/n'), 2: literal(null) } }],
   'missing, extra and wrong fields': [closed({ n: integer }), closed({ c: text, b: text, a: text }),
     { object: { z: from('/n'), y: from('/n'), a: from('/n') } }],
+  'extra field for certain and another perhaps': [closed({ a: text, x: text, y: text }, ['a', 'x']), closed({ a: text })],
+  'missing field for certain in one alternative, perhaps in the other': [
+    closed({ o: { anyOf: [closed({ a: text }), closed({ a: text, b: text }, ['a'])] } }), closed({ o: closed({ a: text, b: text, c: text }) })],
   'two missing fields': [closed({ c: text }), open({ b: text, a: text })],
   'wrong required field and wrong optional field': [closed({ a: integer, z: integer }, ['a']), open({ z: text, a: text }, [])],
   'wrong optional field and wrong required field': [closed({ a: integer, z: integer }, ['z']), open({ z: text, a: text }, [])],
@@ -165,6 +245,7 @@ const combines = {
 const sets = {
   enum: labels, constant: { const: 'a' }, 'one reference': ref('/$defs/labels'), 'two references': ref('/$defs/again'),
   'alternative that returns to itself': ref('/$defs/echo'), 'alternatives shared over 16 levels': ref('/$defs/kind0'),
+  '64 steps in a row': ref('/$defs/almost'), '65 steps in a row': ref('/$defs/wide0'),
   'anyOf of constants': { anyOf: [{ const: 'a' }, { const: 'b' }] }, 'oneOf of constants': { oneOf: [{ const: 'a' }, { const: 'b' }] },
   'nested alternatives': { anyOf: [{ oneOf: [{ const: 'a' }, labels] }, { const: 'b' }] },
   text, 'one open alternative': { anyOf: [{ const: 'a' }, text] }, 'enum with a number': { enum: ['a', 1] }, 'number constant': { const: 1 }
@@ -204,15 +285,77 @@ const wrong = {
   'wrong field and missing edge': [change('call', s => {
     delete s.go.error
     s.go.input.object.amount = from('/input/order')
-  }), 'WRONG_FIELDS', '/steps/go']
+  }), 'WRONG_FIELDS', '/steps/go'],
+  'two wrong fields in a value that is read whole': [change('call', s => { s.go.input = literal({ order: 1, amount: 'x' }) }),
+    'WRONG_FIELDS', input + '/value'],
+  'input and seed of an aggregate': [change('aggregate', s => {
+    s.go.input = from('/input/order')
+    s.go.aggregate.seed = literal(1)
+  }), 'WRONG_FIELDS', '/steps/go'],
+  // The document names the steps first, second, handler and b in this order.
+  'wrong fields in four steps': [change('sharedHandler', s => {
+    s.first.input.object = { order: from('/input/amount'), note: literal('x'), amount: from('/input/order') }
+    s.second.input.object.message = from('/input/amount')
+    s.handler.route = literal(1)
+    s.b.return.object.result = literal(1)
+  }), 'WRONG_FIELDS', '/steps']
+}
+
+// A workflow that returns its input, to use one schema of this lock as the
+// target of a binding. The third entry lists inputs to run it with.
+const through = (input, output, steps = { end: { return: from('/input') } }) => ({ schemaVersion: '1.2.0',
+  id: 'https://example.org/workflows/checking/1',
+  provides: { contract: 'https://contracts.example.org/checking/1', operation: 'pass', interaction: 'requestReply', permissions: [],
+    cancellation: 'cooperative', effects: 'none', idempotency: 'natural', input, output, errors: {} },
+  requires: {}, start: Object.keys(steps)[0], steps })
+const used = {
+  'limit without a type': [payload('item'), payload('limit'), [1, -1]],
+  'limit beside a reference': [payload('text'), payload('short'), ['a', '']],
+  'type that contains itself in a field': [payload('tree'), payload('tree'), [{ value: 1, left: { value: 2 } }]],
+  // Nothing describes the input, so the run finds what is absent.
+  'input and seed of an aggregate, both absent': [payload('any'), payload('any'), [{}, { list: [1, 2], seed: 0 }], {
+    sum: { input: from('/input/list'), aggregate: { state: payload('any'), seed: from('/input/seed'), combine: from('/item') }, success: 'end' },
+    end: { return: from('/steps/sum/output') } }],
+  // The capture has no value in the first run, so the read below its other
+  // field finds nothing. In the second run that read is the wrong field.
+  'capture with a wrong field in it, read beside that field': [payload('any'), payload('any'),
+    [{ rows: [1], here: {} }, { rows: [1], here: {}, gone: 1 }, { rows: [1], here: { more: 2 }, gone: 1 }], {
+      end: { return: { project: { source: from('/input/rows'),
+        capture: { k: { object: { gone: from('/input/gone'), here: from('/input/here') } } },
+        body: { object: { more: from('/capture/k/here/more'), item: from('/item') } } } } } }],
+  '64 steps on the way down': [payload('deep0'), payload('deep0')],
+  '64 steps in a row at one value': [payload('almost'), payload('almost'), ['a']],
+  'circle of 64 schemas': [payload('wheel0'), payload('wheel0'), [{ next: { next: {} } }]],
+  'words that are no keywords': [payload('typo'), payload('typo')],
+  'word that is no keyword, in the source alone': [payload('typo'), payload('tree')],
+  'alternative that returns to itself': [payload('echo'), payload('text')],
+  'references that return to each other': [payload('text'), payload('there')],
+  'schema that holds all of itself': [payload('always'), payload('always')],
+  '65 steps on the way down': [payload('steep0'), payload('steep0')],
+  '65 steps in a row at one value': [payload('wide0'), payload('text')],
+  'circle of 66 schemas': [payload('round0'), payload('round0')]
 }
 
 export function vectors() {
   const sources = new Map([[id, Buffer.from(resource)]])
-  const check = checker({ lock, sources })
+  // Each case is asked on a checker of its own, so none can lean on another.
   const bindings = Object.entries(pairs).map(([name, [source, target, binding = from('')]]) => {
-    const { status, diagnostics } = check(binding, source, target)
-    return { name, source, target, binding, status, diagnostics }
+    const { status, findings } = checker({ lock, sources })(binding, source, target)
+    return { name, source, target, binding, status, findings }
+  })
+  const check = checker({ lock, sources })
+  const schemas = Object.entries(used).map(([name, [input, output, inputs = [], steps]]) => {
+    const doc = through(input, output, steps)
+    try {
+      const { bundle, diagnostics: findings } = compile(JSON.stringify(doc), { catalog: [], catalogIntegrity: catalogDigest([]), lock, sources })
+      return { name, document: doc, findings, runs: inputs.map(input => {
+        const { status, value } = fixture(input, bundle, digest('checking deployment'), { sources }).read()
+        return { input, status, value }
+      }) }
+    } catch ({ code, names }) {
+      if (!names) throw Error(name + ': ' + code)
+      return { name, document: doc, error: code, names }
+    }
   })
   const rejections = Object.fromEntries(Object.entries(wrong).map(([name, [steps, error, pointer]]) => {
     const doc = document(steps)
@@ -227,14 +370,14 @@ export function vectors() {
     throw Error(name + ' was accepted')
   }))
   const locked = deps()
-  return { lock, resource, bindings, rejections,
+  return { lock, resource, bindings, rejections, schemas,
     scopes: scopes.map(([name, step]) => {
       const { plan } = compilePlan(JSON.stringify(document(documents[name])), locked)
       return { plan: name, step, schema: stepTypes(plan, planGraph(plan)).get(step) }
     }),
     combines: Object.entries(combines).map(([name, [input, combine]]) => {
-      const { status, diagnostics } = check(combine, combineScope(check, input, text), text)
-      return { name, input, state: text, combine, status, diagnostics }
+      const { status, findings } = check(combine, combineScope(check, input, text), text)
+      return { name, input, state: text, combine, status, findings }
     }),
     sets: Object.entries(sets).map(([name, schema]) => ({ name, schema, members: check.members(schema) ?? null })) }
 }

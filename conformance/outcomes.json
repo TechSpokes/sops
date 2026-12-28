@@ -2448,6 +2448,108 @@
         }
       }
     },
+    "wrongInside": {
+      "plan": {
+        "catalogIntegrity": "sha256-fcbe13139b243694bc72278afc52b08095d5319f6a42bf522ebf6d03e6ededd5",
+        "lock": {
+          "entry": "org.example.support",
+          "lockVersion": "1.0.0",
+          "resources": [
+            {
+              "alias": "org.example.support",
+              "dialect": "https://json-schema.org/draft/2020-12/schema",
+              "id": "https://schemas.example.org/support/payloads/1",
+              "imports": [],
+              "integrity": "sha256-9de4d92117df6d3ee28a9d6cf324d82f73e9b29d7abcf8677da48c878e025f5b",
+              "retrieval": "https://schemas.example.org/support/payloads/1",
+              "version": "1.0.0"
+            }
+          ]
+        },
+        "nodes": [
+          {
+            "id": "end",
+            "return": {
+              "object": {
+                "detail": {
+                  "project": {
+                    "body": {
+                      "object": {
+                        "all": {
+                          "from": "/capture/k"
+                        },
+                        "below": {
+                          "from": "/capture/k/gone/id"
+                        },
+                        "beyond": {
+                          "from": "/capture/lost/id"
+                        },
+                        "here": {
+                          "from": "/capture/k/here"
+                        },
+                        "id": {
+                          "from": "/item/id"
+                        }
+                      }
+                    },
+                    "capture": {
+                      "k": {
+                        "object": {
+                          "gone": {
+                            "from": "/input/items/5"
+                          },
+                          "here": {
+                            "from": "/input/order"
+                          }
+                        }
+                      },
+                      "lost": {
+                        "from": "/input/items/6"
+                      }
+                    },
+                    "source": {
+                      "from": "/input/items"
+                    }
+                  }
+                },
+                "result": {
+                  "value": "read"
+                }
+              }
+            }
+          }
+        ],
+        "provides": {
+          "cancellation": "cooperative",
+          "contract": "https://contracts.example.org/support/service/1",
+          "effects": "write",
+          "errors": {
+            "unresolved": {
+              "$ref": "https://schemas.example.org/support/unresolved/1"
+            }
+          },
+          "idempotency": "keyed",
+          "input": {
+            "$ref": "https://schemas.example.org/support/request/1"
+          },
+          "interaction": "requestReply",
+          "operation": "handle",
+          "output": {
+            "$ref": "https://schemas.example.org/support/result/1"
+          },
+          "permissions": []
+        },
+        "schemaVersion": "1.2.0",
+        "start": "end",
+        "workflow": "https://example.org/workflows/support/1"
+      },
+      "revision": "sha256-8737def55f25bde6cf48042822820c28d0eea05abce699983c514fb3ec97443c",
+      "sourceMap": {
+        "end": {
+          "pointer": "/steps/end"
+        }
+      }
+    },
     "wrongMembers": {
       "plan": {
         "catalogIntegrity": "sha256-fcbe13139b243694bc72278afc52b08095d5319f6a42bf522ebf6d03e6ededd5",
@@ -6285,7 +6387,7 @@
         "events": [
           {
             "kind": "terminated",
-            "payload": "sha256-cd396b17bd5f9853054bcf1bbfc664e6b7f8a8e4fd3713be9f7b94aefcf98bcd",
+            "payload": "sha256-0bbaf8e060c2260300b60a82e9fbfce92613e39044be92f9edc8961c396263c3",
             "sequence": 1
           }
         ]
@@ -6295,13 +6397,19 @@
         "value": {
           "fault": "evaluation",
           "step": "choose",
-          "code": "MISSING_VALUE"
+          "code": "MISSING_VALUE",
+          "findings": [
+            {
+              "location": "/steps/choose/route/from",
+              "code": "MISSING_VALUE"
+            }
+          ]
         },
         "ready": []
       },
       "payloads": {
         "sha256-5ad7703465035bcbd0056e96c58ab2793e2ee10cc60f48f2802309b943b76e18": "{\"order\":\"A1\",\"amount\":3,\"message\":\"Please help\",\"items\":[]}",
-        "sha256-cd396b17bd5f9853054bcf1bbfc664e6b7f8a8e4fd3713be9f7b94aefcf98bcd": "{\"fault\":\"evaluation\",\"step\":\"choose\",\"code\":\"MISSING_VALUE\"}"
+        "sha256-0bbaf8e060c2260300b60a82e9fbfce92613e39044be92f9edc8961c396263c3": "{\"fault\":\"evaluation\",\"step\":\"choose\",\"code\":\"MISSING_VALUE\",\"findings\":[{\"location\":\"/steps/choose/route/from\",\"code\":\"MISSING_VALUE\"}]}"
       },
       "trace": "go -> success /input/items=sha256-4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945\nchoose -> terminated\n"
     },
@@ -6752,7 +6860,7 @@
         "events": [
           {
             "kind": "terminated",
-            "payload": "sha256-255d0ae8d6d83b24c5f236b56e773dee8a3fece1377aeb4f044a22ec701a06c3",
+            "payload": "sha256-697d776bc97be86af5784a6e4362737383cf1cadeb1871683a9c7059729b6b6f",
             "sequence": 1
           }
         ]
@@ -6763,17 +6871,17 @@
           "fault": "evaluation",
           "step": "end",
           "code": "WRONG_FIELDS",
-          "fields": [
+          "findings": [
             {
-              "pointer": "/steps/end/return/object/detail/object/10/from",
+              "location": "/steps/end/return/object/detail/object/10/from",
               "code": "MISSING_VALUE"
             },
             {
-              "pointer": "/steps/end/return/object/detail/object/a/from",
+              "location": "/steps/end/return/object/detail/object/a/from",
               "code": "MISSING_VALUE"
             },
             {
-              "pointer": "/steps/end/return/object/detail/object/b/from",
+              "location": "/steps/end/return/object/detail/object/b/from",
               "code": "MISSING_VALUE"
             }
           ]
@@ -6782,7 +6890,7 @@
       },
       "payloads": {
         "sha256-5ad7703465035bcbd0056e96c58ab2793e2ee10cc60f48f2802309b943b76e18": "{\"order\":\"A1\",\"amount\":3,\"message\":\"Please help\",\"items\":[]}",
-        "sha256-255d0ae8d6d83b24c5f236b56e773dee8a3fece1377aeb4f044a22ec701a06c3": "{\"fault\":\"evaluation\",\"step\":\"end\",\"code\":\"WRONG_FIELDS\",\"fields\":[{\"pointer\":\"/steps/end/return/object/detail/object/10/from\",\"code\":\"MISSING_VALUE\"},{\"pointer\":\"/steps/end/return/object/detail/object/a/from\",\"code\":\"MISSING_VALUE\"},{\"pointer\":\"/steps/end/return/object/detail/object/b/from\",\"code\":\"MISSING_VALUE\"}]}"
+        "sha256-697d776bc97be86af5784a6e4362737383cf1cadeb1871683a9c7059729b6b6f": "{\"fault\":\"evaluation\",\"step\":\"end\",\"code\":\"WRONG_FIELDS\",\"findings\":[{\"location\":\"/steps/end/return/object/detail/object/10/from\",\"code\":\"MISSING_VALUE\"},{\"location\":\"/steps/end/return/object/detail/object/a/from\",\"code\":\"MISSING_VALUE\"},{\"location\":\"/steps/end/return/object/detail/object/b/from\",\"code\":\"MISSING_VALUE\"}]}"
       },
       "trace": "end -> terminated /input/order=sha256-961ea6171fe18f8c510fc30a17ba90b2dc0cca62fd36a1b8749aad14fe357483\n"
     },
@@ -6797,7 +6905,7 @@
         "events": [
           {
             "kind": "terminated",
-            "payload": "sha256-235e73577ff7580c12522a5dfdf86fa5a7a7ae6afce643b8f29b209d3082231f",
+            "payload": "sha256-e8523ea985eb845222f05db647c8405a90da42b3979e925995fdc2a70fa21a2c",
             "sequence": 1
           }
         ]
@@ -6808,13 +6916,13 @@
           "fault": "evaluation",
           "step": "end",
           "code": "WRONG_FIELDS",
-          "fields": [
+          "findings": [
             {
-              "pointer": "/steps/end/return/object/detail/object/10/from",
+              "location": "/steps/end/return/object/detail/object/10/from",
               "code": "MISSING_VALUE"
             },
             {
-              "pointer": "/steps/end/return/object/detail/object/b/from",
+              "location": "/steps/end/return/object/detail/object/b/from",
               "code": "MISSING_VALUE"
             }
           ]
@@ -6823,7 +6931,7 @@
       },
       "payloads": {
         "sha256-2a9c403952570400d406f0d3b9043f1393f7d7cd945ea4c9ef29958de9e11efc": "{\"order\":\"A1\",\"amount\":3,\"message\":\"Please help\",\"items\":[{\"id\":1}]}",
-        "sha256-235e73577ff7580c12522a5dfdf86fa5a7a7ae6afce643b8f29b209d3082231f": "{\"fault\":\"evaluation\",\"step\":\"end\",\"code\":\"WRONG_FIELDS\",\"fields\":[{\"pointer\":\"/steps/end/return/object/detail/object/10/from\",\"code\":\"MISSING_VALUE\"},{\"pointer\":\"/steps/end/return/object/detail/object/b/from\",\"code\":\"MISSING_VALUE\"}]}"
+        "sha256-e8523ea985eb845222f05db647c8405a90da42b3979e925995fdc2a70fa21a2c": "{\"fault\":\"evaluation\",\"step\":\"end\",\"code\":\"WRONG_FIELDS\",\"findings\":[{\"location\":\"/steps/end/return/object/detail/object/10/from\",\"code\":\"MISSING_VALUE\"},{\"location\":\"/steps/end/return/object/detail/object/b/from\",\"code\":\"MISSING_VALUE\"}]}"
       },
       "trace": "end -> terminated /input/order=sha256-961ea6171fe18f8c510fc30a17ba90b2dc0cca62fd36a1b8749aad14fe357483 /input/items/0/id=sha256-6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b\n"
     },
@@ -6838,7 +6946,7 @@
         "events": [
           {
             "kind": "terminated",
-            "payload": "sha256-2574d185afb4b57e9f0a86272880e0cf985f96f1621f2c21e7a082cf2f2e41d0",
+            "payload": "sha256-a5c29d0d2fa1937920d63a3e387e233c9d888fac21b98f2e3e20d62393866632",
             "sequence": 1
           }
         ]
@@ -6848,13 +6956,19 @@
         "value": {
           "fault": "evaluation",
           "step": "end",
-          "code": "MISSING_VALUE"
+          "code": "MISSING_VALUE",
+          "findings": [
+            {
+              "location": "/steps/end/return/object/detail/object/10/from",
+              "code": "MISSING_VALUE"
+            }
+          ]
         },
         "ready": []
       },
       "payloads": {
         "sha256-1f4c324ae94604e06d5d5b86181e01576af6bbb9fd296cac08ea405ce5dde87f": "{\"order\":\"A1\",\"amount\":3,\"message\":\"Please help\",\"items\":[{\"id\":1},{\"id\":2}]}",
-        "sha256-2574d185afb4b57e9f0a86272880e0cf985f96f1621f2c21e7a082cf2f2e41d0": "{\"fault\":\"evaluation\",\"step\":\"end\",\"code\":\"MISSING_VALUE\"}"
+        "sha256-a5c29d0d2fa1937920d63a3e387e233c9d888fac21b98f2e3e20d62393866632": "{\"fault\":\"evaluation\",\"step\":\"end\",\"code\":\"MISSING_VALUE\",\"findings\":[{\"location\":\"/steps/end/return/object/detail/object/10/from\",\"code\":\"MISSING_VALUE\"}]}"
       },
       "trace": "end -> terminated /input/order=sha256-961ea6171fe18f8c510fc30a17ba90b2dc0cca62fd36a1b8749aad14fe357483 /input/items/0/id=sha256-6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b /input/items/1/id=sha256-d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35\n"
     },
@@ -6904,7 +7018,7 @@
         "events": [
           {
             "kind": "terminated",
-            "payload": "sha256-47286339af542abea41e33f1fddc7d8fddc9fd24d1351a52c464ab43453b899e",
+            "payload": "sha256-87bd03a5e4ab02d511639ee6b68e0fa289ca8d5c257875b45849fa277962f772",
             "sequence": 1
           }
         ]
@@ -6915,21 +7029,21 @@
           "fault": "evaluation",
           "step": "end",
           "code": "WRONG_FIELDS",
-          "fields": [
+          "findings": [
             {
-              "pointer": "/steps/end/return/object/detail/object/a/choose/when/from",
+              "location": "/steps/end/return/object/detail/object/a/choose/when/from",
               "code": "EXPECTED_BOOLEAN"
             },
             {
-              "pointer": "/steps/end/return/object/detail/object/b/project/capture/k/from",
+              "location": "/steps/end/return/object/detail/object/b/project/capture/k/from",
               "code": "MISSING_VALUE"
             },
             {
-              "pointer": "/steps/end/return/object/detail/object/b/project/source/from",
+              "location": "/steps/end/return/object/detail/object/b/project/source/from",
               "code": "EXPECTED_ARRAY"
             },
             {
-              "pointer": "/steps/end/return/object/detail/object/c/from",
+              "location": "/steps/end/return/object/detail/object/c/from",
               "code": "MISSING_VALUE"
             }
           ]
@@ -6938,7 +7052,7 @@
       },
       "payloads": {
         "sha256-149e19ceb934fe2c331162c42f2e7c1f0ce1dfd718c86175c4b314c46e792e5e": "{\"order\":\"A1\",\"amount\":3,\"message\":\"Please help\",\"items\":[{\"id\":1},{\"id\":2},{\"id\":3}]}",
-        "sha256-47286339af542abea41e33f1fddc7d8fddc9fd24d1351a52c464ab43453b899e": "{\"fault\":\"evaluation\",\"step\":\"end\",\"code\":\"WRONG_FIELDS\",\"fields\":[{\"pointer\":\"/steps/end/return/object/detail/object/a/choose/when/from\",\"code\":\"EXPECTED_BOOLEAN\"},{\"pointer\":\"/steps/end/return/object/detail/object/b/project/capture/k/from\",\"code\":\"MISSING_VALUE\"},{\"pointer\":\"/steps/end/return/object/detail/object/b/project/source/from\",\"code\":\"EXPECTED_ARRAY\"},{\"pointer\":\"/steps/end/return/object/detail/object/c/from\",\"code\":\"MISSING_VALUE\"}]}"
+        "sha256-87bd03a5e4ab02d511639ee6b68e0fa289ca8d5c257875b45849fa277962f772": "{\"fault\":\"evaluation\",\"step\":\"end\",\"code\":\"WRONG_FIELDS\",\"findings\":[{\"location\":\"/steps/end/return/object/detail/object/a/choose/when/from\",\"code\":\"EXPECTED_BOOLEAN\"},{\"location\":\"/steps/end/return/object/detail/object/b/project/capture/k/from\",\"code\":\"MISSING_VALUE\"},{\"location\":\"/steps/end/return/object/detail/object/b/project/source/from\",\"code\":\"EXPECTED_ARRAY\"},{\"location\":\"/steps/end/return/object/detail/object/c/from\",\"code\":\"MISSING_VALUE\"}]}"
       },
       "trace": "end -> terminated /input/items/0/id=sha256-6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b /input/items/0/id=sha256-6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b\n"
     },
@@ -6953,7 +7067,7 @@
         "events": [
           {
             "kind": "terminated",
-            "payload": "sha256-d4c96e080b747c35bece834250aff60701623f4f8900b32165bbd0323188a82e",
+            "payload": "sha256-3047e26670745166dc89bde356e9696b7a213970a00486f9edb72dcb32f5aee7",
             "sequence": 1
           }
         ]
@@ -6964,13 +7078,13 @@
           "fault": "evaluation",
           "step": "go",
           "code": "WRONG_FIELDS",
-          "fields": [
+          "findings": [
             {
-              "pointer": "/steps/go/parallel/a/input/object/order/from",
+              "location": "/steps/go/parallel/a/input/object/order/from",
               "code": "MISSING_VALUE"
             },
             {
-              "pointer": "/steps/go/parallel/b/input/object/message/from",
+              "location": "/steps/go/parallel/b/input/object/message/from",
               "code": "MISSING_VALUE"
             }
           ]
@@ -6979,9 +7093,87 @@
       },
       "payloads": {
         "sha256-149e19ceb934fe2c331162c42f2e7c1f0ce1dfd718c86175c4b314c46e792e5e": "{\"order\":\"A1\",\"amount\":3,\"message\":\"Please help\",\"items\":[{\"id\":1},{\"id\":2},{\"id\":3}]}",
-        "sha256-d4c96e080b747c35bece834250aff60701623f4f8900b32165bbd0323188a82e": "{\"fault\":\"evaluation\",\"step\":\"go\",\"code\":\"WRONG_FIELDS\",\"fields\":[{\"pointer\":\"/steps/go/parallel/a/input/object/order/from\",\"code\":\"MISSING_VALUE\"},{\"pointer\":\"/steps/go/parallel/b/input/object/message/from\",\"code\":\"MISSING_VALUE\"}]}"
+        "sha256-3047e26670745166dc89bde356e9696b7a213970a00486f9edb72dcb32f5aee7": "{\"fault\":\"evaluation\",\"step\":\"go\",\"code\":\"WRONG_FIELDS\",\"findings\":[{\"location\":\"/steps/go/parallel/a/input/object/order/from\",\"code\":\"MISSING_VALUE\"},{\"location\":\"/steps/go/parallel/b/input/object/message/from\",\"code\":\"MISSING_VALUE\"}]}"
       },
       "trace": "go -> terminated /input/amount=sha256-4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce\n"
+    },
+    "wrong-fields-in-captures": {
+      "plan": "wrongInside",
+      "history": {
+        "schemaVersion": "1.0.0",
+        "execution": "example",
+        "revision": "sha256-8737def55f25bde6cf48042822820c28d0eea05abce699983c514fb3ec97443c",
+        "input": "sha256-149e19ceb934fe2c331162c42f2e7c1f0ce1dfd718c86175c4b314c46e792e5e",
+        "deployment": "sha256-4458d2eacab103031d10cbd464d8e1e78f69164797db52c7648a9312dbea9e43",
+        "events": [
+          {
+            "kind": "terminated",
+            "payload": "sha256-332211881e37bc1e820372c24544c7120cf66a1c106edfef207430098d2cb650",
+            "sequence": 1
+          }
+        ]
+      },
+      "expected": {
+        "status": "terminated",
+        "value": {
+          "fault": "evaluation",
+          "step": "end",
+          "code": "WRONG_FIELDS",
+          "findings": [
+            {
+              "location": "/steps/end/return/object/detail/project/capture/k/object/gone/from",
+              "code": "MISSING_VALUE"
+            },
+            {
+              "location": "/steps/end/return/object/detail/project/capture/lost/from",
+              "code": "MISSING_VALUE"
+            }
+          ]
+        },
+        "ready": []
+      },
+      "payloads": {
+        "sha256-149e19ceb934fe2c331162c42f2e7c1f0ce1dfd718c86175c4b314c46e792e5e": "{\"order\":\"A1\",\"amount\":3,\"message\":\"Please help\",\"items\":[{\"id\":1},{\"id\":2},{\"id\":3}]}",
+        "sha256-332211881e37bc1e820372c24544c7120cf66a1c106edfef207430098d2cb650": "{\"fault\":\"evaluation\",\"step\":\"end\",\"code\":\"WRONG_FIELDS\",\"findings\":[{\"location\":\"/steps/end/return/object/detail/project/capture/k/object/gone/from\",\"code\":\"MISSING_VALUE\"},{\"location\":\"/steps/end/return/object/detail/project/capture/lost/from\",\"code\":\"MISSING_VALUE\"}]}"
+      },
+      "trace": "end -> terminated /input/items=sha256-d99179347cb13877fc9057e074c6b2146d5a8f04dc0feff8dc14f58e93fad8d8 /input/order=sha256-961ea6171fe18f8c510fc30a17ba90b2dc0cca62fd36a1b8749aad14fe357483\n"
+    },
+    "wrong-field-in-one-capture": {
+      "plan": "wrongInside",
+      "history": {
+        "schemaVersion": "1.0.0",
+        "execution": "example",
+        "revision": "sha256-8737def55f25bde6cf48042822820c28d0eea05abce699983c514fb3ec97443c",
+        "input": "sha256-32bcf5128e3356af7cacdd0428a180df0167e447329e1c663d1d15e6bdd03137",
+        "deployment": "sha256-4458d2eacab103031d10cbd464d8e1e78f69164797db52c7648a9312dbea9e43",
+        "events": [
+          {
+            "kind": "terminated",
+            "payload": "sha256-5da0b10d0e5282bac1e60e4fc42ccbb0cbf65dba65c6aa5e7d327dee707bfff3",
+            "sequence": 1
+          }
+        ]
+      },
+      "expected": {
+        "status": "terminated",
+        "value": {
+          "fault": "evaluation",
+          "step": "end",
+          "code": "MISSING_VALUE",
+          "findings": [
+            {
+              "location": "/steps/end/return/object/detail/project/capture/lost/from",
+              "code": "MISSING_VALUE"
+            }
+          ]
+        },
+        "ready": []
+      },
+      "payloads": {
+        "sha256-32bcf5128e3356af7cacdd0428a180df0167e447329e1c663d1d15e6bdd03137": "{\"order\":\"A1\",\"amount\":3,\"message\":\"Please help\",\"items\":[{\"id\":0},{\"id\":1},{\"id\":2},{\"id\":3},{\"id\":4},{\"id\":5}]}",
+        "sha256-5da0b10d0e5282bac1e60e4fc42ccbb0cbf65dba65c6aa5e7d327dee707bfff3": "{\"fault\":\"evaluation\",\"step\":\"end\",\"code\":\"MISSING_VALUE\",\"findings\":[{\"location\":\"/steps/end/return/object/detail/project/capture/lost/from\",\"code\":\"MISSING_VALUE\"}]}"
+      },
+      "trace": "end -> terminated /input/items=sha256-90bd0820141c4735020ea09c093bbbd0b0f7876ecf05d6968eab7cdd733801f2 /input/items/5=sha256-e8e98768123683faf07ea4586bb803ae43def7f89bf7887be08af614bd910827 /input/order=sha256-961ea6171fe18f8c510fc30a17ba90b2dc0cca62fd36a1b8749aad14fe357483\n"
     },
     "no-edge-for-a-route": {
       "plan": "routeWithoutElse",

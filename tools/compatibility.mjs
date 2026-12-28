@@ -1,6 +1,8 @@
 import { bindingTree, escape } from './bindings.mjs'
 import { comparePointers, inOrder } from './canonical.mjs'
-import { children, resolvePackage } from './offline-resources.mjs'
+import { circles } from './circles.mjs'
+import { deepest, schemaGraph } from './locked-schemas.mjs'
+import { resolvePackage } from './offline-resources.mjs'
 
 const proven = 'proven'
 const runtime = 'runtime'
@@ -29,44 +31,29 @@ const alternatives = schema => schema?.anyOf ?? schema?.oneOf
 
 // A proof uses only a small structural subset. Unknown constraints stay dynamic.
 export function checker(resources) {
-  // Every resource and anchor of the lock. The reader has made each `$id` and
-  // `$ref` absolute.
-  const places = new Map()
-  function index(node, base) {
-    if (!node || typeof node !== 'object') return
-    if ('$id' in node) places.set(base = node.$id, node)
-    if ('$anchor' in node) places.set(base + '#' + node.$anchor, node)
-    for (const child of children(node)) index(child, base)
-  }
   let identities
+  let graph
   if (resources) {
     const pkg = resolvePackage(resources.lock, resources.sources)
     identities = pkg.identities
-    for (const doc of pkg.documents.values()) index(doc)
-  }
-  // The schema one reference names. A pointer starts at its resource.
-  function lookup(resource, fragment) {
-    if (!fragment.startsWith('/')) return places.get(fragment ? resource + '#' + fragment : resource)
-    let node = places.get(resource)
-    for (const key of fragment.split('/').slice(1).map(unescape))
-      node = node && typeof node === 'object' && Object.hasOwn(node, key) ? node[key] : undefined
-    return node
+    graph = schemaGraph(pkg.documents)
   }
 
   // Follow references inside the locked resources to a schema without one. An
   // identity is a resource or an anchor. A pointer may follow a resource. A
-  // chain that returns to itself names no schema.
+  // chain that returns to itself names no schema. Nothing is known of a
+  // schema that cannot be read, so all of them are the one schema `anything`.
   function follow(schema) {
     const seen = new Set()
     while (schema?.$ref !== undefined) {
       const ref = schema.$ref
       const [resource, fragment = ''] = ref.split('#')
-      if (!identities?.has(fragment.startsWith('/') ? resource : ref)) return { target: {}, code: 'UNLOCKED_SCHEMA', ref }
-      if (!alone(schema) || seen.has(ref)) return { target: {}, code: 'CHECK_SCHEMA' }
+      if (!identities?.has(fragment.startsWith('/') ? resource : ref)) return { target: anything, code: 'UNLOCKED_SCHEMA', ref }
+      if (!alone(schema) || seen.has(ref)) return { target: anything, code: 'CHECK_SCHEMA' }
       seen.add(ref)
-      const next = lookup(resource, fragment)
+      const next = graph.lookup(ref)
       if (typeof next !== 'boolean' && (!next || typeof next !== 'object' || Array.isArray(next)))
-        return { target: {}, code: 'UNLOCKED_SCHEMA', ref }
+        return { target: anything, code: 'UNLOCKED_SCHEMA', ref }
       schema = next
     }
     return { target: schema }
@@ -77,36 +64,61 @@ export function checker(resources) {
     return [target, !code ? [] : code === 'UNLOCKED_SCHEMA' ?
       [{ status: incompatible, code, expected: [], found: [ref] }] : [{ status: runtime, code }]]
   }
+  // The place of a schema: what a reference that stands alone names, or the
+  // schema itself. Two schemas are the same only if this is the same.
+  function place(schema) {
+    if (schema?.$ref === undefined || !alone(schema)) return schema
+    const { target, code } = follow(schema)
+    return code ? schema : target
+  }
+  // A schema that takes too many steps in a row at one value, or never ends
+  // there, is not read. It counts as unknown.
+  const tooLong = schema => graph !== undefined && (unions.has(schema) ? schema.anyOf.some(tooLong) : graph.row(schema) > deepest)
 
   // A pair of schemas has one result wherever it is reached, so it is found
-  // once. Pairs that lead to each other form a circle. Inside one of them the
-  // others are not compared: they count as unknown, whichever is reached
-  // first. `open` holds the pairs whose circle is not yet complete, in the
-  // order they were reached, and `first` is the earliest of them a pair leads to.
-  const results = new WeakMap()
-  const open = []
-  let reached = 0
-  let current
-  function once(a, b, run) {
-    if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return run()
-    if (!results.has(a)) results.set(a, new WeakMap())
-    let pair = results.get(a).get(b)
-    if (pair?.findings) return pair.findings
-    if (!pair) {
-      pair = { order: reached, first: reached++ }
-      results.get(a).set(b, pair)
-      open.push(pair)
-      const outer = current
-      current = pair
-      pair.found = run()
-      current = outer
-      if (pair.first === pair.order) {
-        for (const member of open.splice(open.indexOf(pair))) member.findings = member.found
-        return pair.findings
-      }
+  // once and kept. Booleans are schemas too.
+  const pairs = new WeakMap()
+  const atoms = new Map()
+  const key = schema => schema !== null && typeof schema === 'object' ? schema : atoms.get(schema) ?? atoms.set(schema, {}).get(schema)
+  function pairOf(a, b) {
+    if (!pairs.has(key(a))) pairs.set(key(a), new WeakMap())
+    const row = pairs.get(key(a))
+    if (!row.has(key(b))) row.set(key(b), { a, b })
+    return row.get(key(b))
+  }
+  // What a comparison gets for a pair inside it. Outside of `settle` that is
+  // the result of the pair, found first if needed.
+  let result = pair => {
+    if (!pair.findings) settle(pair)
+    return pair.findings
+  }
+  function during(answer, run) {
+    const outer = result
+    result = answer
+    try {
+      return run()
+    } finally {
+      result = outer
     }
-    current.first = Math.min(current.first, pair.first)
-    return unknown
+  }
+  // Find the result of a pair and of every pair it leads to. A first reading
+  // of each pair lists the pairs inside it. Pairs that lead to each other
+  // form a circle, and inside a pair of a circle every pair of that circle
+  // counts as unknown, itself included. A circle is compared after all that
+  // it leads to, so the work is one reading and one comparison for each pair.
+  // Nothing is kept of a pair until its circle is complete.
+  function settle(root) {
+    const inside = pair => {
+      const found = []
+      if (!pair.findings) during(child => (found.push(child), []), () => shapes(pair.a, pair.b))
+      return found
+    }
+    for (const circle of circles([root], inside)) {
+      const members = new Set(circle)
+      const found = circle.map(pair => pair.findings ??
+        during(child => members.has(child) ? unknown : child.findings, () => shapes(pair.a, pair.b)))
+      circle.forEach((pair, i) => { pair.findings = found[i] })
+    }
   }
   // The findings of a comparison. One without a location belongs to the
   // place of the value. `fields` holds the source location of each field of
@@ -117,8 +129,14 @@ export function checker(resources) {
     const out = merge(merge([], notes), others)
     // Rule 1: the same schema on both sides.
     if (from === to && from !== undefined) return out
-    return merge(out, fields ? shapes(from, to, fields) : once(from, to, () => shapes(from, to)))
+    return merge(out, fields ? shapes(from, to, fields) : result(pairOf(from, to)))
   }
+  // A finding of the value at one key. In an object binding it gets the place
+  // of that field in the document. In a value that is read whole it gets its
+  // path inside the value, and a finding about the value at the key belongs
+  // to this field of this pair from now on.
+  const placed = (finding, key, field) => field ? { ...finding, location: finding.location ?? field.at } :
+    finding.origin ? { ...finding, path: '/' + escape(key) + finding.path } : owned({ ...finding, path: '/' + escape(key) })
   function shapes(a, b, fields) {
     const out = []
     if (alternatives(a)) return some(alternatives(a), option => compare(option, b, fields))
@@ -135,26 +153,25 @@ export function checker(resources) {
     } else if (a?.type === 'object' && a.properties && b?.type === 'object' &&
         Object.keys(b).every(k => simple.has(k) || ['properties','required'].includes(k) ||
           (k === 'additionalProperties' && typeof b[k] === 'boolean'))) {
-      // Three passes, each in canonical key order.
       const closed = isClosed(a)
       const present = names(a.properties)
       const allowed = names(b.properties)
-      for (const key of inOrder(b.required ?? [])) {
+      for (const key of b.required ?? []) {
         if (own(a.properties, key) === undefined) add(out, closed ?
           { status: incompatible, code: 'MISSING_PROPERTY', expected: [key], found: present } : { status: runtime, code: 'CHECK_PROPERTY' })
         else if (!a.required?.includes(key)) add(out, { status: runtime, code: 'OPTIONAL_PROPERTY' })
       }
-      for (const key of allowed) {
+      for (const key of Object.keys(b.properties ?? {})) {
         const given = own(a.properties, key)
         if (given !== undefined) {
           const field = fields?.get(key)
           for (const finding of compare(given, b.properties[key], field?.fields))
-            add(out, { ...finding, location: finding.location ?? field?.at }, a.required?.includes(key) ? finding.status : runtime)
+            put(out, placed(finding, key, field), a.required?.includes(key) ? finding.status : runtime)
         } else if (!closed) add(out, { status: runtime, code: 'CHECK_PROPERTY' })
       }
       if (b.additionalProperties === false) {
         if (!closed) add(out, { status: runtime, code: 'CHECK_PROPERTY' })
-        for (const key of present) if (own(b.properties, key) === undefined)
+        for (const key of Object.keys(a.properties)) if (own(b.properties, key) === undefined)
           add(out, { status: a.required?.includes(key) ? incompatible : runtime, code: 'EXTRA_PROPERTY', expected: allowed, found: [key] })
       }
     } else if (Object.keys(b).some(k => !simple.has(k)) ||
@@ -167,15 +184,15 @@ export function checker(resources) {
   function some(options, run) {
     const found = options.map(run)
     const all = found.every(list => list.some(d => d.status === incompatible))
-    return found.flat().reduce((out, finding) => add(out, finding, all ? finding.status : runtime), [])
+    return found.flat().reduce((out, finding) => put(out, finding, all ? finding.status : runtime), [])
   }
 
   function check(binding, source, target, location = '/binding') {
-    const diagnostics = []
-    const report = (status, at, code, expected, found) => add(diagnostics, { status, location: at, code, expected, found })
+    const found = []
+    const report = (status, at, code, expected, names) => add(found, { status, location: at, code, expected, found: names })
     function expand(schema, at) {
       const [target, notes] = read(schema)
-      for (const note of notes) add(diagnostics, { ...note, location: at })
+      for (const note of notes) add(found, { ...note, location: at })
       return target
     }
     // The schema at one key, with whether it can be absent or can never exist.
@@ -183,17 +200,17 @@ export function checker(resources) {
     // to themselves say nothing about the key. `seen` holds what one lookup
     // has read, so a shared schema is read once.
     function descend(shape, part, at, seen = new Map()) {
+      if (tooLong(shape)) return { schema: {}, unknown: true }
       shape = expand(shape, at)
       if (alternatives(shape)) {
-        if (seen.has(shape)) return seen.get(shape) ?? { schema: {}, unknown: true }
-        seen.set(shape, undefined)
-        const options = alternatives(shape).map(option => descend(option, part, at, seen))
-        const present = options.filter(option => !option.never)
-        const found = present.length ? { schema: union(present.map(option => option.schema)),
-          optional: present.length < options.length || present.some(option => option.optional),
-          unknown: present.some(option => option.unknown) } : { never: true, fields: options.flatMap(option => option.fields) }
-        seen.set(shape, found)
-        return found
+        if (!seen.has(shape)) {
+          const options = alternatives(shape).map(option => descend(option, part, at, seen))
+          const present = options.filter(option => !option.never)
+          seen.set(shape, present.length ? { schema: union(present.map(option => option.schema), place),
+            optional: present.length < options.length || present.some(option => option.optional),
+            unknown: present.some(option => option.unknown) } : { never: true, fields: options.flatMap(option => option.fields) })
+        }
+        return seen.get(shape)
       }
       const next = own(shape?.properties, part)
       const known = types(shape)
@@ -204,16 +221,13 @@ export function checker(resources) {
         return { never: true, fields: known.includes('object') ? names(shape.properties) : [] }
       return { schema: {}, unknown: true }
     }
-    // The fields of an object binding or the captures of a projection, in
-    // canonical key order whatever the document says.
-    const sorted = fields => inOrder(fields.map(([key]) => key)).map(key => fields.find(([name]) => name === key))
     function infer(node, env, expected = true) {
       const { at, kind } = node
       if (kind === 'choose') {
         infer(node.when, env, { type: 'boolean' })
         const yes = infer(node.yes, env, expected)
         const no = infer(node.no, env, expected)
-        return union([yes, no])
+        return union([yes, no], place)
       }
       let shape
       if (kind === 'value') shape = literal(node.value)
@@ -232,7 +246,7 @@ export function checker(resources) {
       }
       if (kind === 'project') {
         const collection = expand(infer(node.source, env, { type: 'array' }), at)
-        const captures = Object.fromEntries(sorted(node.fields).map(([k,v]) => [k, infer(v, env)]))
+        const captures = Object.fromEntries(node.fields.map(([k,v]) => [k, infer(v, env)]))
         const body = infer(node.body, record({ item: itemsOf(collection), index: { type: 'integer' }, capture: record(captures) }))
         shape = { type: 'array', items: body }
       }
@@ -240,27 +254,31 @@ export function checker(resources) {
         node.entries.forEach(child => infer(child, env))
         shape = { type: 'array' }
       }
-      if (kind === 'object') shape = record(Object.fromEntries(sorted(node.fields).map(([k,v]) => [k, infer(v, env)])))
-      for (const finding of compare(shape, expected, fieldsOf(node))) add(diagnostics, { ...finding, location: finding.location ?? at })
+      if (kind === 'object') shape = record(Object.fromEntries(node.fields.map(([k,v]) => [k, infer(v, env)])))
+      for (const finding of compare(shape, expected, fieldsOf(node))) put(found, { ...finding, location: finding.location ?? at })
       return shape
     }
     const output = infer(bindingTree(binding, location), source, target)
-    const status = diagnostics.some(d => d.status === incompatible) ? incompatible :
-      diagnostics.length ? runtime : proven
-    return { status, diagnostics: diagnostics.sort(byLocation), output }
+    const findings = listing(found)
+    const status = findings.some(d => d.status === incompatible) ? incompatible : findings.length ? runtime : proven
+    // `diagnostics` is the form of 1.0 and 1.1: one entry for each place and
+    // code, in the order the binding is read. `findings` is the list of
+    // docs/checking.md.
+    return { status, diagnostics: findings.reduce((out, { status, location, code }) => add(out, { status, location, code }), []),
+      findings: findings.sort(byLocation), output }
   }
 
   // Every string a schema admits, or undefined if the set is not closed or
   // not known. Alternatives that lead back to themselves are not known.
   // `seen` holds what one question has read.
   check.members = function members(schema, seen = new Map()) {
+    if (tooLong(schema)) return
     const { target, code } = follow(schema)
     if (code) return
     if (alternatives(target)) {
       if (!seen.has(target)) {
-        seen.set(target, undefined)
         const found = alternatives(target).map(option => members(option, seen))
-        if (found.every(Boolean)) seen.set(target, [...new Set(found.flat())])
+        seen.set(target, found.every(Boolean) ? [...new Set(found.flat())] : undefined)
       }
       return seen.get(target)
     }
@@ -268,23 +286,43 @@ export function checker(resources) {
     return Array.isArray(list) && list.every(value => typeof value === 'string') ? list : undefined
   }
   // The schema of the members of a list, after following references.
-  check.items = schema => itemsOf(follow(schema).target)
+  check.items = schema => itemsOf(follow(union([follow(schema).target], place)).target)
   return check
 }
 
+const anything = {}
 const unknown = [{ status: runtime, code: 'CHECK_SCHEMA' }]
 // A place has one finding for each code. `incompatible` wins over `runtime`.
 // Findings of one status name together everything that is wrong there.
 function add(list, finding, status = finding.status) {
-  const { location, code, expected, found } = finding
-  const known = list.find(d => d.location === location && d.code === code)
+  const { location, path, code, expected, found } = finding
+  const known = list.find(d => !d.origin && d.location === location && d.path === path && d.code === code)
   const names = expected && { expected: inOrder(expected), found: inOrder(found) }
-  if (!known) list.push({ status, location, code, ...names })
+  if (!known) list.push({ status, location, ...(path && { path }), code, ...names })
   else if (known.status === status ? names : status === incompatible) Object.assign(known, { status }, known.status !== status ? names :
     { expected: inOrder([...known.expected, ...expected]), found: inOrder([...known.found, ...found]) })
   return list
 }
-const merge = (list, findings) => findings.reduce((out, finding) => add(out, finding), list)
+// A finding inside a value that is read whole belongs to a field of a pair of
+// schemas, its `origin`. The value can hold that pair at many places, so a
+// list keeps one finding of each status for it: the first place in canonical
+// order.
+const owned = finding => Object.assign(finding, { origin: finding })
+function put(list, finding, status = finding.status) {
+  if (!finding.origin) return add(list, finding, status)
+  const known = list.find(d => d.origin === finding.origin && d.status === status && d.location === finding.location)
+  if (!known) list.push({ ...finding, status })
+  else if (comparePointers(finding.path, known.path) < 0) known.path = finding.path
+  return list
+}
+const merge = (list, findings) => findings.reduce((out, finding) => put(out, finding), list)
+// The findings of one binding. A field of a pair keeps its strongest status
+// alone. Then each place has one finding for each code.
+function listing(found) {
+  const strongest = found.filter(d => !d.origin || d.status === incompatible ||
+    !found.some(e => e.origin === d.origin && e.location === d.location && e.status === incompatible))
+  return strongest.reduce((out, { origin, ...finding }) => add(out, finding), [])
+}
 const fieldsOf = node => node.kind === 'object' ?
   new Map(node.fields.map(([key, child]) => [key, { at: child.at, fields: fieldsOf(child) }])) : undefined
 // The schema of a value written in the document. Every part of it is known.
@@ -301,15 +339,26 @@ function simplified(a, b) {
   const [low, high] = Number.isInteger(a?.const) ? [a.const, a.const] : [a?.minimum, a?.maximum]
   if ((minimum === undefined || low >= minimum) && (maximum === undefined || high <= maximum)) return rest
 }
-// The order of every list of findings: by location in canonical key order,
-// then by code and status.
-export const byLocation = (a, b) =>
-  comparePointers(a.location, b.location) || compare(a.code, b.code) || compare(a.status, b.status)
+// The order of a list of findings: by location in canonical key order, then
+// by the path inside the value, then by code and status.
+export const byLocation = (a, b) => comparePointers(a.location, b.location) ||
+  comparePointers(a.path ?? '', b.path ?? '') || compare(a.code, b.code) || compare(a.status, b.status)
 const compare = (a, b) => a < b ? -1 : a > b ? 1 : 0
-const unescape = key => key.replaceAll('~1', '/').replaceAll('~0', '~')
-export const union = schemas => {
-  const unique = [...new Map(schemas.map(schema => [JSON.stringify(schema), schema])).values()]
-  return unique.length > 1 ? { anyOf: unique } : unique[0] ?? {}
+// One schema for several alternatives. Alternatives are one only if they
+// are the same schema: the same place, never equal text. Without a lock a
+// reference that stands alone is the place it names. A union of unions
+// lists the alternatives of each.
+const unions = new WeakSet()
+const named = schema => schema !== null && typeof schema === 'object' && typeof schema.$ref === 'string' && alone(schema) ?
+  schema.$ref : schema
+export function union(schemas, place = named) {
+  const members = new Map()
+  for (const schema of schemas.flatMap(schema => unions.has(schema) ? schema.anyOf : [schema]))
+    if (!members.has(place(schema))) members.set(place(schema), schema)
+  if (members.size < 2) return members.size ? [...members.values()][0] : {}
+  const all = { anyOf: [...members.values()] }
+  unions.add(all)
+  return all
 }
 
 export function record(properties) {
