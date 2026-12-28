@@ -5,7 +5,12 @@ A unit is a concept that has an outside and an inside.
 A unit is an extension of a [concept](concept.md). It inherits `id`, `name`,
 `definition`, `details` and `schema`.
 
-A unit is a definition. It does not say how many instances of it exist.
+A unit is a node in the system. Its `id` is its address. Its `schema` defines
+the object it is.
+
+A unit is enclosed in exactly one environment.
+
+Two units of the same kind are two units with two ids and the same schema.
 
 ## Terms
 
@@ -85,10 +90,10 @@ procedure.
 
 ```yaml
 depends:
-  - coffee.price-order
-  - procedure: coffee.record-order
-    definition: The cashier asks for the paid order to be recorded and waits for the receipt.
-    details: An order is recorded only after it is paid.
+  - org.example.procedure-a
+  - procedure: org.example.procedure-b
+    definition: How this unit interacts with procedure B.
+    details: Why this unit interacts with procedure B.
 ```
 
 ## Wire
@@ -119,9 +124,9 @@ These keys are taken from the wire's position when they are not written:
 
 ```yaml
 wiring:
-  - procedure: coffee.take-payment
-    unit: coffee.terminal
-    definition: Payments in the shop are collected by the terminal.
+  - procedure: org.example.procedure-a
+    unit: org.example.root.unit-a
+    definition: How procedure A is executed in this environment.
 ```
 
 ## Resolution

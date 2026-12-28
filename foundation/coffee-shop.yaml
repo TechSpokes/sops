@@ -3,7 +3,7 @@ name: Coffee shop
 definition: A shop where customers order, pay for and collect prepared drinks.
 
 units:
-  - id: coffee.customer
+  - id: coffee.shop.customer
     name: Customer
     definition: A person in the shop who wants a drink.
     procedures:
@@ -20,7 +20,7 @@ units:
         definition: The customer shows the receipt at the counter and waits for the drink.
         details: The customer asks only after hearing the order announced.
 
-  - id: coffee.cashier
+  - id: coffee.shop.cashier
     name: Cashier
     definition: The person who takes orders and money.
     procedures:
@@ -39,7 +39,7 @@ units:
         definition: The cashier asks for the paid order to be recorded and waits for the receipt.
         details: An order is recorded only after it is paid. The cashier does not wait for the drink.
 
-  - id: coffee.terminal
+  - id: coffee.shop.terminal
     name: Payment terminal
     definition: The device that takes card payments.
     procedures:
@@ -50,7 +50,7 @@ units:
       - procedure: coffee.take-payment
         definition: The terminal reads the card and answers paid or refused.
 
-  - id: coffee.register
+  - id: coffee.shop.register
     name: Register
     definition: The point-of-sale terminal that prices and records orders.
     procedures:
@@ -73,7 +73,7 @@ units:
         definition: The register sends the numbered order to the barista's station and does not wait.
         details: The cashier must be free for the next customer while the drink is made.
 
-  - id: coffee.receipt-printer
+  - id: coffee.shop.receipt-printer
     name: Receipt printer
     definition: The printer at the till.
     procedures:
@@ -84,7 +84,7 @@ units:
       - procedure: coffee.print-receipt
         definition: The printer prints the receipt and answers when it is printed.
 
-  - id: coffee.ticket-printer
+  - id: coffee.shop.ticket-printer
     name: Ticket printer
     definition: The printer at the barista's station.
     procedures:
@@ -98,7 +98,7 @@ units:
       - procedure: coffee.prepare-drink
         definition: A printed ticket tells the barista to make the drink on it. The printer does not wait.
 
-  - id: coffee.barista
+  - id: coffee.shop.barista
     name: Barista
     definition: The person who makes drinks.
     procedures:
@@ -112,7 +112,7 @@ units:
       - procedure: coffee.stage-drink
         definition: The barista hands the finished drink with its ticket to the counter and does not wait.
 
-  - id: coffee.server
+  - id: coffee.shop.server
     name: Server
     definition: The person at the pickup counter who hands drinks to customers.
     procedures:
@@ -134,32 +134,32 @@ units:
 
 wiring:
   - procedure: coffee.take-order
-    unit: coffee.cashier
+    unit: coffee.shop.cashier
     definition: Orders in the shop are taken by the cashier.
   - procedure: coffee.price-order
-    unit: coffee.register
+    unit: coffee.shop.register
     definition: Orders are priced by the register.
   - procedure: coffee.take-payment
-    unit: coffee.terminal
+    unit: coffee.shop.terminal
     definition: Payments are collected by the terminal.
   - procedure: coffee.record-order
-    unit: coffee.register
+    unit: coffee.shop.register
     definition: Paid orders are recorded by the register.
   - procedure: coffee.print-receipt
-    unit: coffee.receipt-printer
+    unit: coffee.shop.receipt-printer
     definition: Receipts are printed at the till.
   - procedure: coffee.print-ticket
-    unit: coffee.ticket-printer
+    unit: coffee.shop.ticket-printer
     definition: Tickets are printed at the barista's station.
   - procedure: coffee.prepare-drink
-    unit: coffee.barista
+    unit: coffee.shop.barista
     definition: Drinks are made by the barista.
   - procedure: coffee.stage-drink
-    unit: coffee.server
+    unit: coffee.shop.server
     definition: Finished drinks are kept by the server at the pickup counter.
   - procedure: coffee.announce-order
-    unit: coffee.customer
+    unit: coffee.shop.customer
     definition: The call for a staged drink goes to the customer.
   - procedure: coffee.hand-over-drink
-    unit: coffee.server
+    unit: coffee.shop.server
     definition: Drinks are handed over by the server.
