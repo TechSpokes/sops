@@ -7,11 +7,24 @@ import { digest } from './plan.mjs'
 
 export const deployment = digest('orders deployment')
 
-// `workflows` maps each slot that is bound to a workflow to its bundle.
-export function hostTree(bundle, input, { workflows, sources, execution = 'order-A1' }) {
+// What a deployment binds to each slot of a plan: the workflow for the slot,
+// or else a provider. `providers` names the provider of a slot. A slot
+// without a name there has the provider that is called like the slot.
+export function slotBindings({ plan }, workflows, providers = {}) {
+  // A pure check is evaluated in place. Its slot has no binding.
+  const slots = plan.nodes.flatMap(node => node.parallel ? Object.values(node.parallel) : [node])
+    .filter(({ slot, operation }) => slot && operation.effects !== 'pure').map(({ slot }) => slot)
+  return Object.fromEntries([...new Set(slots)].sort().map(slot =>
+    [slot, workflows[slot] ? { workflow: workflows[slot].revision } : { provider: providers[slot] ?? slot }]))
+}
+
+// `workflows` maps each slot that is bound to a workflow to its bundle, and
+// `providers` each other slot to the name of its provider. `deployment` is
+// the revision of the deployment that the run starts under.
+export function hostTree(bundle, input, { workflows, providers, sources, execution = 'order-A1', deployment: first = deployment }) {
   // A deployment pins the plan of the parent and what its slots are bound to.
-  const deployments = new Map([[deployment, { bundle, workflows }]])
-  let parent = fixture(input, bundle, deployment, { sources, execution, children: new Set(Object.keys(workflows)) })
+  const deployments = new Map([[first, { bundle, workflows, providers }]])
+  let parent = fixture(input, bundle, first, { sources, execution, children: new Set(Object.keys(workflows)) })
   const runs = new Map()
   // The plan that each started run is under.
   const plans = new Map()
@@ -63,8 +76,10 @@ export function hostTree(bundle, input, { workflows, sources, execution = 'order
   }
   // An uncertain start is settled by looking for the child. Another run
   // under its ID is not the child, and the call ends at once. The same
-  // commit that finds no run refuses this attempt from now on.
+  // commit that finds no run refuses this attempt from now on. Only a claim
+  // that names a child is settled so: another one was sent to a provider.
   function lookup(delivery) {
+    if (!delivery.child) throw Error('NO_CHILD')
     if (childOf(delivery)) return true
     if (runs.has(delivery.child)) report(delivery)
     else {
@@ -80,17 +95,20 @@ export function hostTree(bundle, input, { workflows, sources, execution = 'order
     for (const run of new Set(calls.map(childOf))) if (run?.read().status === 'pending') run.append({ kind: 'cancelRequested' })
   }
   // Move the parent to another plan, another deployment or both, if the
-  // check allows it. `workflows` is what the new deployment binds. Without
-  // it the bindings stay. A started child is kept as it is. A child that is
-  // admitted from now on is what the new deployment binds. Returns the
-  // verdict.
-  function move(to, next, workflows) {
+  // check allows it. `workflows` and `providers` are what the new
+  // deployment binds. Without them the bindings stay. The check is given
+  // what both deployments bind, so an open call to a provider keeps its
+  // binding. A started child is kept as it is. A child that is admitted
+  // from now on is what the new deployment binds. Returns the verdict.
+  function move(to, next, workflows, providers) {
     const { history, admission, payloads } = parent
     const current = deployments.get(admission.current?.deployment ?? admission.deployment)
-    const verdict = checkMigration(history, admission, current.bundle, to, { payloads, sources, deployment: next })
+    workflows ??= deployments.get(next)?.workflows ?? current.workflows
+    providers ??= deployments.get(next)?.providers ?? current.providers
+    const bindings = { from: slotBindings(current.bundle, current.workflows, current.providers), to: slotBindings(to, workflows, providers) }
+    const verdict = checkMigration(history, admission, current.bundle, to, { payloads, sources, deployment: next, bindings })
     if (verdict.allowed) {
-      workflows ??= deployments.get(next)?.workflows ?? current.workflows
-      deployments.set(next, { bundle: to, workflows })
+      deployments.set(next, { bundle: to, workflows, providers })
       parent = fixture(input, to, next, { sources, children: new Set(Object.keys(workflows)),
         resume: { ...migrate(history, admission, { to: to.revision, deployment: next, proof: verdict.digest }), payloads } })
     }

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { coffee, fixture } from '../tools/advanced-example.mjs'
-import { deployment as started, hostTree } from '../tools/children-example.mjs'
+import { deployment as started, hostTree, slotBindings } from '../tools/children-example.mjs'
 import { childOutcome, startedBy } from '../tools/children.mjs'
 import { advancedReplay } from '../tools/advanced.mjs'
 import { appendReceipt, childExecution, replayHistory } from '../tools/history.mjs'
@@ -225,8 +225,10 @@ const inForce = ({ history, admission }) =>
   Object.values(committed.plans).find(bundle => bundle.revision === (admission.current?.revision ?? history.revision))
 const replayed = run => advancedReplay(inForce(run), sources)(run.history, run.admission, bytes(run.payloads))
 const everyPlan = new Map(Object.values(committed.plans).map(bundle => [bundle.revision, bundle]))
-const audited = ({ history, admission, payloads }) =>
-  auditMigrations(history, admission, { payloads: bytes(payloads), plans: everyPlan, sources: () => sources })
+const audited = ({ history, admission, payloads }, bindings) =>
+  auditMigrations(history, admission, { payloads: bytes(payloads), plans: everyPlan, sources: () => sources, bindings })
+// What a deployment of the trees binds to each slot.
+const bindingsOf = deployment => committed.trees.deployments[deployment]
 // Each claim of a call to a workflow with the deployments that were in
 // force for the parent from then on.
 function claims({ history }) {
@@ -254,6 +256,7 @@ test('runs that call each other move one by one', () => {
     for (const run of [parent, ...children]) {
       assert.deepEqual(replayed(run), run.expected, name)
       audited(run)
+      audited(run, bindingsOf)
       assert.notEqual(run.expected.status, 'pending', name)
     }
     // A child is the workflow that a deployment binds to the slot which
@@ -265,7 +268,7 @@ test('runs that call each other move one by one', () => {
       const { delivery } = first
       assert.equal(delivery.child, childExecution(delivery.effect))
       assert.ok(first.later.includes(child.history.deployment), name)
-      assert.equal(child.history.revision, deployments[child.history.deployment].review, name)
+      assert.deepEqual(deployments[child.history.deployment].review, { workflow: child.history.revision }, name)
       assert.ok(startedBy(delivery, child.history.parent), name)
       assert.deepEqual(child.history.parent, child.admission.parent)
       // The revision is that of the parent's header, also after a move.
@@ -280,9 +283,15 @@ test('runs that call each other move one by one', () => {
   const tree = name => runs[name]
   const revision = name => committed.plans[name].revision
   const current = run => run.admission.current
-  const [first, corrected, provided] = Object.keys(deployments)
+  const [first, corrected, provided, rebound] = Object.keys(deployments)
   assert.equal(first, started)
-  assert.deepEqual(Object.values(deployments), [{ review: revision('review') }, { review: revision('review reworded') }, {}])
+  // Each deployment binds every slot: a workflow by its plan revision, or
+  // a provider by a name.
+  const provider = name => ({ provider: name })
+  const others = { desk: provider('desk'), payments: provider('payments') }
+  assert.deepEqual(Object.values(deployments), [{ ...others, review: { workflow: revision('review') } },
+    { ...others, review: { workflow: revision('review reworded') } }, { ...others, review: provider('review') },
+    { ...others, payments: provider('payments two'), review: { workflow: revision('review') } }])
 
   // The parent moves. The child is not touched and ends under its own plan.
   const up = tree('parent moved while its child runs')
@@ -319,10 +328,10 @@ test('runs that call each other move one by one', () => {
   assert.equal(alone.parent.expected.status, 'returned')
   // A deployment that binds the slot to a provider: the later claim names
   // no child.
-  const provider = tree('slot bound to a provider after the move')
-  assert.equal(current(provider.parent).deployment, provided)
-  assert.deepEqual(provider.parent.history.events.filter(event => event.kind === 'claimed').map(event => 'child' in event.delivery), [true, false])
-  assert.deepEqual([provider.children.length, provider.parent.expected.status], [1, 'returned'])
+  const direct = tree('slot bound to a provider after the move')
+  assert.equal(current(direct.parent).deployment, provided)
+  assert.deepEqual(direct.parent.history.events.filter(event => event.kind === 'claimed').map(event => 'child' in event.delivery), [true, false])
+  assert.deepEqual([direct.children.length, direct.parent.expected.status], [1, 'returned'])
   // The start decides, not the claim: a child that is admitted after the
   // move is what the new deployment binds.
   const late = tree('call claimed before the move and started after it')
@@ -369,9 +378,103 @@ test('after a move the child is still the child, by the revision in the header o
   assert.deepEqual(refused.map(({ name, check, error }) => [name, check, error]), [
     ['move to the same plan under the deployment in force', 'replay', 'WRONG_MIGRATION'],
     ['move of the deployment alone with the proof of another record', 'audit', 'INVALID_PROOF 2'],
-    ['child whose header names the plan that its parent has moved to', 'replay', 'WRONG_CHILD']])
+    ['child whose header names the plan that its parent has moved to', 'replay', 'WRONG_CHILD'],
+    ['uncertain write that the provider of another deployment reports as not started', 'audit', 'BINDING_CHANGED 3'],
+    ['uncertain call to a provider that a lookup of a child settles after its slot got a workflow', 'audit', 'BINDING_CHANGED 3']])
   for (const { name, check: kind, error, ...record } of refused)
-    assert.throws(() => kind === 'audit' ? audited(record) : replayed(record), { message: error }, name)
+    assert.throws(() => kind === 'audit' ? audited(record, bindingsOf) : replayed(record), { message: error }, name)
+})
+
+test('an open call to a provider keeps its binding in a move', () => {
+  const stored = name => committed.cases.find(vector => vector.name === name)
+  const open = name => advancedReplay(committed.plans[stored(name).from], sources)(stored(name).history, stored(name).admission,
+    bytes(stored(name).payloads)).outstanding.map(({ effect }) => effect).sort()
+  // The claim names no child, and the new deployment has another provider
+  // for its slot: in flight, uncertain, and with another plan as well.
+  for (const name of ['uncertain write and a deployment with another provider for it', 'write in flight and a deployment with another provider for it',
+    'uncertain write, another plan and a deployment with another provider for it']) {
+    assert.deepEqual(reason(name), [false, { reason: 'BINDING_CHANGED', effects: open(name) }], name)
+    assert.equal(open(name).length, 1)
+    const { bindings: { from, to }, history } = stored(name)
+    assert.deepEqual([from.payments, to.payments], [{ provider: 'payments' }, { provider: 'payments two' }])
+    assert.equal(history.events.findLast(event => event.kind === 'claimed').delivery.child, undefined)
+  }
+  // A provider and then a workflow are two bindings. Every such call is
+  // named, in the order of the effect IDs.
+  const both = 'two uncertain calls to a provider and a deployment with a workflow for their slot'
+  assert.deepEqual(reason(both), [false, { reason: 'BINDING_CHANGED', effects: open(both) }])
+  assert.equal(open(both).length, 2)
+  assert.deepEqual([stored(both).bindings.from.review, Object.keys(stored(both).bindings.to.review)], [{ provider: 'review' }, ['workflow']])
+  // The same provider for the slot: the binding of another slot may change.
+  const kept = stored('uncertain write and a deployment that keeps its provider')
+  assert.deepEqual([kept.expected.allowed, kept.expected.proof.open, kept.bindings.from.payments, kept.bindings.to.payments],
+    [true, open(kept.name), { provider: 'payments' }, { provider: 'payments' }])
+  assert.notDeepEqual(kept.bindings.from.review, kept.bindings.to.review)
+  // An attempt that is fenced as not started is no open attempt.
+  const fenced = stored('write fenced as not started and a deployment with another provider for it')
+  assert.deepEqual([fenced.expected.allowed, fenced.expected.proof.open, fenced.history.events.map(event => event.kind)],
+    [true, [], ['claimed', 'uncertain', 'fencedNotStarted']])
+
+  // Every case gives its verdict from what it holds. Without the bindings
+  // the check does not apply the rule, and the plans allow each of them.
+  const withBindings = committed.cases.filter(vector => vector.bindings)
+  assert.equal(withBindings.length, 6)
+  for (const { name, from, to, deployment: next, bindings, history, admission, payloads, expected } of withBindings) {
+    const run = { history, admission, payloads: bytes(payloads) }
+    const { allowed, proof, digest: proofDigest, divergence } = check(run, committed.plans[from], committed.plans[to], { deployment: next, bindings })
+    assert.deepEqual(allowed ? { allowed, proof, digest: proofDigest } : { allowed, divergence }, expected, name)
+    assert.equal(check(run, committed.plans[from], committed.plans[to], { deployment: next }).allowed, true, name)
+    // A slot without a binding counts as changed.
+    const { payments, review, ...rest } = bindings.to
+    const unknown = check(run, committed.plans[from], committed.plans[to], { deployment: next, bindings: { from: bindings.from, to: rest } })
+    assert.deepEqual([unknown.allowed, unknown.divergence], expected.proof?.open.length === 0 ? [true, undefined] :
+      [false, { reason: 'BINDING_CHANGED', effects: open(name) }], name)
+  }
+  // The rule comes last: a difference between the plans is reported first.
+  const uncertain = stored('uncertain write and a deployment with another provider for it')
+  const doc = readWorkflow(readFileSync(new URL('../examples/orders/workflow.yaml', import.meta.url), 'utf8'))
+  doc.steps.charge.input = { object: { order: { from: '/input/order' }, amount: { value: 7 } } }
+  const run = { history: uncertain.history, admission: uncertain.admission, payloads: bytes(uncertain.payloads) }
+  assert.deepEqual(check(run, committed.plans.orders, compilePlan(JSON.stringify(doc), locked), { deployment: uncertain.deployment, bindings: uncertain.bindings }).divergence,
+    { step: 'charge', itemPath: [], reason: 'CALLS_CHANGED' })
+
+  // A claim that names a child is no call to a provider: its slot may get
+  // another workflow or a provider while it is open.
+  for (const name of ['same plan and a deployment that binds the slot to a provider', 'same plan and another deployment, with an uncertain start']) {
+    const { from, to, deployment: next, history, admission, payloads, expected } = stored(name)
+    const [last] = history.events.filter(event => event.kind === 'claimed').slice(-1)
+    assert.ok(last.delivery.child, name)
+    const inForce = admission.current?.deployment ?? history.deployment
+    const bindings = { from: slotBindings(committed.plans[from], {}, {}), to: slotBindings(committed.plans[to], {}, { review: 'other' }) }
+    assert.notDeepEqual(bindingsOf(inForce).review, bindingsOf(next).review, name)
+    assert.deepEqual(check({ history, admission, payloads: bytes(payloads) }, committed.plans[from], committed.plans[to], { deployment: next, bindings }),
+      expected, name)
+  }
+
+  // The proof says nothing of the bindings, so replay and an audit without
+  // the deployments accept a record of a move that broke the rule.
+  const [twice, mirrored] = committed.trees.refused.filter(({ error }) => error.startsWith('BINDING_CHANGED'))
+  for (const record of [twice, mirrored]) {
+    assert.doesNotThrow(() => replayed(record))
+    assert.doesNotThrow(() => audited(record))
+    assert.throws(() => audited(record, bindingsOf), { message: 'BINDING_CHANGED 3' })
+  }
+  // The charge went out twice: the provider of the new deployment had
+  // never seen the first attempt.
+  assert.deepEqual(twice.history.events.map(event => event.kind + (event.delivery ? ' ' + event.delivery.attempt : '')),
+    ['claimed 1', 'uncertain 1', 'migrated', 'fencedNotStarted 1', 'claimed 2', 'succeeded 2', 'returned'])
+  // A lookup of a child was taken as evidence for a call to a provider.
+  const fence = mirrored.history.events.find(event => event.kind === 'fencedNotStarted')
+  assert.deepEqual([fence.delivery.child, JSON.parse(mirrored.payloads[fence.evidence]).found], [undefined, false])
+  // The synthetic host does neither: its move is checked with the
+  // bindings, and it looks up a child only for a claim that names one.
+  const tree = hostTree(committed.plans.orders, { order: 'A1', amount: 300 }, { workflows: {}, sources })
+  const sent = tree.parent.claim()
+  tree.parent.append({ kind: 'uncertain', delivery: sent })
+  assert.deepEqual(tree.move(committed.plans.orders, digest('other'), { review: committed.plans.review }).divergence,
+    { reason: 'BINDING_CHANGED', effects: [sent.effect] })
+  assert.throws(() => tree.lookup(sent), { message: 'NO_CHILD' })
+  assert.equal(tree.move(committed.plans.orders, digest('other'), {}, { payments: 'payments two' }).allowed, true)
 })
 
 test('the synthetic host starts what the deployment in force binds, and keeps a child that exists', () => {

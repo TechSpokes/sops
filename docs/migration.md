@@ -18,8 +18,10 @@ Everything it has not reached may change.
 The check is given the record with its trusted admission, both plans with
 their locked resources, and the deployment revision that the move puts in
 force. The deployment in force is `current.deployment` of the admission, or
-`deployment` of the header if the run has not moved. The check only asks
-whether the two deployment revisions are equal. It reads no deployment.
+`deployment` of the header if the run has not moved. The check asks whether
+the two deployment revisions are equal. Of the deployments themselves it
+reads only what they bind to the slots, for
+[open calls to a provider](#open-calls-to-a-provider).
 
 First apply these rules in order. None of them names a step.
 
@@ -56,8 +58,9 @@ The content of a schema is its text in the lock. The check compares texts and
 validates no value with them, so it refuses no keyword. Replay under each
 plan still applies [the rules of that plan](checking.md#exact-rules).
 
-The move is allowed if both lists and the open effect IDs are equal and the
-new plan can replay the record.
+The move is allowed if both lists and the open effect IDs are equal, the
+new plan can replay the record, and every
+[open call to a provider](#open-calls-to-a-provider) keeps its binding.
 
 If the new plan cannot read the record to its end, its list ends with the
 fact of the step where it stops. That fact has no `stopRule` and no
@@ -96,6 +99,37 @@ step with a claim therefore gives `CALLS_CHANGED`. The name of the slot is
 not covered. It says which requirement the member uses, and the operation
 behind it is covered.
 
+### Open calls to a provider
+
+An attempt is settled only under the binding it was sent under. Only the
+provider that got the request knows its effect ID. Another provider
+honestly reports that it never started, and the call would be sent again.
+
+The open attempt of a call is its last claim, until an event settles it or
+fences it as not started. If that claim names no child, the binding of its
+slot must be the same in the deployment in force and in the deployment of
+the move. The binding is the entry of the slot in the
+[binding document](provider-bindings.md), without the name of the slot,
+because a new plan may name the slot differently. Two bindings are the same
+if they are equal member by member.
+
+Otherwise the move is refused with `BINDING_CHANGED` and `effects`, the
+sorted effect IDs of every such call. This holds for a move of any kind,
+not only for one of the deployment alone. Settle those calls under the
+binding in force, then check again.
+
+- A claim that names a [child](children.md) was sent to no provider. The
+  child is looked up, whatever the slot is bound to afterwards.
+- A call that is due and has no claim has no open attempt, and neither has
+  one whose last attempt was fenced. Their binding may change.
+- A wait and an approval have no slot.
+
+The check applies the rule when it is given what both deployments bind: the
+binding in force for each slot of the old plan, and the binding of the move
+for each slot of the new plan. A slot without a binding there counts as
+changed. The host gives both for every move. The rule comes last, so a
+difference between the plans is reported first. The proof stays as it is.
+
 ## The verdict
 
 An allowed move returns a proof and its [digest](plans.md). Store the proof
@@ -122,6 +156,9 @@ old plan that differs, and the first reason that applies to it.
 7. The code of the replay error, if the new plan stops reading the record
    here. For example `INVALID_CLAIM` if fewer calls may now be open.
 
+`BINDING_CHANGED` names no step. It has `effects`, as
+[above](#open-calls-to-a-provider).
+
 A refusal of the journal comes last as well, at the step of the refused
 event and not at the first step of the run. `JOIN_STOPPED` is the verdict
 only if `join` and `calls` of that step are the same in both plans, so that
@@ -146,11 +183,11 @@ Replay compares `current` with the last `migrated` event, and rejects the old
 plan with `WRONG_PLAN`. A run can move more than once. A 1.0.0 history
 continues at 1.1.0, with its earlier events unchanged.
 
-The check compares plans, not deployments. Make sure that the new deployment
-still sends an open call to a provider that knows its effect ID. An open
-call to a workflow whose child has started needs nothing from the new
-deployment, because [that child stays](#runs-that-call-each-other). A child
-that has not started is started by the new deployment.
+An open call to a provider keeps its binding, or
+[the check refuses the move](#open-calls-to-a-provider). An open call to a
+workflow whose child has started needs nothing from the new deployment,
+because [that child stays](#runs-that-call-each-other). A child that has
+not started is started by the new deployment.
 
 ## The deployment alone
 
@@ -218,6 +255,11 @@ it has only one of the plans. An auditor who has all of them can.
 each one again and compares the digest. A move with another proof, or at
 another point of the record, is an `INVALID_PROOF`.
 
+The proof does not cover what a deployment binds. An auditor who has the
+deployments gives what each one binds, and the audit repeats the rule for
+[open calls to a provider](#open-calls-to-a-provider) at every move. A move
+that broke it is a `BINDING_CHANGED`, with the sequence of the event.
+
 ## Identity after a move
 
 The execution ID, the header and every effect ID stay as they are. Effect IDs
@@ -237,7 +279,9 @@ once without. Two records have a claim that only the new plan refuses with
 `JOIN_STOPPED`, once with another join and once with the same. `moved` is a
 run that finished after its move. A case with `deployment` names the
 deployment revision of the move. Without one the deployment stays, so equal
-plans are a `SAME_PLAN`.
+plans are a `SAME_PLAN`. A case with `bindings` gives what both deployments
+bind, in `from` and `to`. Some of them have an open call to a provider
+whose binding changes, in flight, uncertain or fenced.
 
 `trees` has runs that call each other. Each has the finished `parent` and
 its `children`, every run with its admission, history, payloads and result.
@@ -255,9 +299,11 @@ The checks of their moves are among the cases.
 | `call claimed again after the move` | The parent. The first attempt started nothing, the second starts under the new binding |
 | `call claimed for a workflow and not started, slot bound to a provider after the move` | The parent. The attempt is refused and the next claim is an ordinary call |
 
-`deployments` says which workflow each deployment binds to the slot. Every
-run passes the audit. `headers` has the `parent` headers that do and do not
-make a run the child of `delivery`, a call that was claimed after a move.
-`refused` holds records that a replay or the audit refuses, as `check`
-says, with the code in `error`. Regenerate the file with
-`node tools/migration-example.mjs`.
+`deployments` says what each deployment binds to every slot: a workflow by
+its plan revision, or a provider by a name. Every run passes the audit,
+also with these bindings. `headers` has the `parent` headers that do and do
+not make a run the child of `delivery`, a call that was claimed after a
+move. `refused` holds records that a replay or the audit refuses, as
+`check` says, with the code in `error`. Two of them moved while a call to a
+provider was uncertain. The audit needs the bindings to refuse them.
+Regenerate the file with `node tools/migration-example.mjs`.

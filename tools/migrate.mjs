@@ -56,7 +56,8 @@ function refusal(plan, history, admission) {
 }
 
 // Everything that has happened under one plan, in order, and where it waits.
-function observe(bundle, sources, { history, admission, payloads }) {
+// `slots` takes the slot of each open call under this plan.
+function observe(bundle, sources, { history, admission, payloads }, slots) {
   const facts = []
   const schemas = lockedDocuments(bundle.plan.lock, sources)
   const replay = advancedReplay(bundle, sources)
@@ -99,6 +100,7 @@ function observe(bundle, sources, { history, admission, payloads }) {
     }
     const { status, outstanding = [] } = replay(history, admission, payloads, hooks())
     requests(true)
+    for (const { effect, slot } of outstanding) if (slot) slots.set(effect, slot)
     return { status, facts, open: outstanding.map(({ effect }) => effect).sort() }
   } catch (error) {
     requests(false)
@@ -144,9 +146,13 @@ function observations(history, admission) {
 }
 
 // `sources` resolves the lock of each plan. `deployment` is the deployment
-// revision that the move puts in force. Without it the deployment stays. The
-// result holds a proof and its digest, or the first difference.
-export function checkMigration(history, admission, oldPlan, newPlan, { payloads, sources, newSources = sources, deployment }) {
+// revision that the move puts in force. Without it the deployment stays.
+// `bindings` holds what the deployment in force binds to each slot of the
+// old plan in `from`, and what the deployment of the move binds to each
+// slot of the new plan in `to`. With it, an open call that was sent to a
+// provider must keep its binding. The result holds a proof and its digest,
+// or the first difference.
+export function checkMigration(history, admission, oldPlan, newPlan, { payloads, sources, newSources = sources, deployment, bindings }) {
   const refuse = reason => ({ allowed: false, divergence: { reason } })
   // The record itself has to be valid first.
   const { status } = advancedReplay(oldPlan, sources)(history, admission, payloads)
@@ -161,12 +167,25 @@ export function checkMigration(history, admission, oldPlan, newPlan, { payloads,
   const contract = ({ plan }, bytes) => [plan.provides, referenced(lockedDocuments(plan.lock, bytes), plan.provides)]
   if (!isDeepStrictEqual(contract(oldPlan, sources), contract(newPlan, newSources))) return refuse('CONTRACT_CHANGED')
   const stripped = observations(history, admission)
-  const before = observe(oldPlan, sources, { ...stripped, payloads })
+  const [oldSlots, newSlots] = [new Map(), new Map()]
+  const before = observe(oldPlan, sources, { ...stripped, payloads }, oldSlots)
   // Replay the record as if the run had already moved.
   const unused = digest('proposed')
   const moved = migrate(stripped.history, stripped.admission, { to, deployment: deployment ?? unused, proof: unused })
-  const after = observe(newPlan, newSources, { ...moved, payloads })
+  const after = observe(newPlan, newSources, { ...moved, payloads }, newSlots)
   if (!isDeepStrictEqual(before, after)) return { allowed: false, divergence: divergence(before, after) }
+  // An attempt is settled under the binding it was sent under. The open
+  // attempt of a call is its last claim. One that names a child was sent to
+  // no provider: the child is looked up, whatever the slot is bound to.
+  if (bindings) {
+    const sent = effect => !history.events.findLast(event => event.kind === 'claimed' && event.delivery.effect === effect).delivery.child
+    const kept = effect => {
+      const [was, is] = [bindings.from[oldSlots.get(effect)], bindings.to[newSlots.get(effect)]]
+      return was !== undefined && isDeepStrictEqual(was, is)
+    }
+    const effects = before.open.filter(effect => oldSlots.has(effect) && sent(effect) && !kept(effect))
+    if (effects.length) return { allowed: false, divergence: { reason: 'BINDING_CHANGED', effects } }
+  }
   const transitions = before.facts.filter(fact => fact.edge).map(({ step, itemPath, edge, reads }) => ({ step, itemPath, edge, reads }))
   const proof = { from, to, version: history.events.length, transitions, open: before.open }
   return { allowed: true, proof, digest: digest(proof) }
@@ -174,8 +193,10 @@ export function checkMigration(history, admission, oldPlan, newPlan, { payloads,
 
 // Run the check again for every move in a record. Replay trusts the admission
 // for the plan in force, so this is how an auditor finds a move without a valid
-// proof. `plans` and `sources` give both by plan revision.
-export function auditMigrations(history, admission, { payloads, plans, sources }) {
+// proof. `plans` and `sources` give both by plan revision. `bindings` gives
+// what a deployment binds to each slot of a plan, by both revisions. An
+// auditor who has the deployments so repeats the rule for open calls.
+export function auditMigrations(history, admission, { payloads, plans, sources, bindings }) {
   const { headVersion, current, ...original } = admission
   let trusted = original
   for (const [index, event] of history.events.entries()) {
@@ -183,8 +204,11 @@ export function auditMigrations(history, admission, { payloads, plans, sources }
     const { from, to, deployment, proof, sequence } = event
     const [oldPlan, newPlan] = [from, to].map(revision => plans.get(revision))
     if (!oldPlan || !newPlan) throw Error('UNKNOWN_PLAN')
-    const { digest } = checkMigration({ ...history, events: history.events.slice(0, index) }, trusted, oldPlan, newPlan,
-      { payloads, sources: sources(from), newSources: sources(to), deployment })
+    const inForce = trusted.current?.deployment ?? history.deployment
+    const { digest, divergence } = checkMigration({ ...history, events: history.events.slice(0, index) }, trusted, oldPlan, newPlan,
+      { payloads, sources: sources(from), newSources: sources(to), deployment,
+        ...(bindings && { bindings: { from: bindings(inForce, from), to: bindings(deployment, to) } }) })
+    if (divergence?.reason === 'BINDING_CHANGED') throw Error('BINDING_CHANGED ' + sequence)
     if (digest !== proof) throw Error('INVALID_PROOF ' + sequence)
     trusted = { ...original, current: { revision: to, deployment } }
   }

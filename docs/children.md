@@ -75,6 +75,10 @@ it ends, like any other member.
   Then record `fencedNotStarted` with the lookup result as evidence and
   claim again. No person is needed. A late start of a refused attempt
   creates nothing, even if the parent has ended.
+- A lookup of the child settles only a claim that names one. A claim
+  without `child` was sent to a provider, and only that provider can say
+  what became of it. This is why such a call
+  [keeps its binding](migration.md#open-calls-to-a-provider) in a move.
 
 ## Business keys
 
