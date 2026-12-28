@@ -34,10 +34,13 @@ says what goes in, what must come back and where to go next.
 | `reads` | The places in the context the step reads |
 | `writes` | The places in the context the step writes |
 | `redirects` | The landing points of the step |
-| `error` | The error exit of the step |
+| `error` | The error exit of the step. Required |
 
 `redirects` is a plain list. It says where the step may go. It does not say
 when.
+
+Every step names an error exit. Whatever a step calls may fail, and the
+failure is handled in the procedure.
 
 ## The contract with the operation
 
@@ -51,6 +54,11 @@ Both are references to schemas, written like the `schema` of a
 
 A step is written against these two schemas, not against an implementation.
 Any operation that satisfies them can be hooked on the step.
+
+## Where the specification stops
+
+Hooking an operation on a step is the concern of the engine that runs the
+procedure. The specification stops at the contract of the step.
 
 ## Transform or route
 
@@ -100,11 +108,15 @@ The order of the results does not depend on `concurrency`.
 
 The operation of a step can be a procedure. This is how workflows are nested.
 
+A called procedure runs on its own [context](context.md). It receives the
+authority of the caller, and what the step passes as its parameters.
+
 ## Check
 
 | Finding | Reported when |
 | --- | --- |
 | Unknown step | A landing point or an error exit names a step that is not in the procedure |
+| No error exit | A step names no error exit |
 | Unread list | `each` names a place the step does not read |
 
 ## Example
@@ -143,10 +155,10 @@ process:
 
 ## Not settled
 
-- How an operation is hooked on a step.
-- Whether a procedure called by a step runs on its own context, started from
-  what the step passes.
+- How a step names the procedure it calls.
+- What comes back to the step from a called procedure.
+- Where the last error exit of a procedure leads.
+- The address of a step, on which an engine hooks an operation.
 - Whether a step that routes writes `expects`, since it is its `redirects`.
-- A step that names no error exit.
 - Different operations at the same time, waiting for all of them.
 - Whether a step is a concept, and what its id is.

@@ -43,6 +43,15 @@ An error is when the system did not work.
 The cause does not matter. Everything else is not an error: an outcome of the
 business, whatever it is, is written in `data`.
 
+## A called procedure
+
+A procedure called by a [step](step.md) runs on its own context.
+
+| Key | In the context of the called procedure |
+| --- | --- |
+| `authority` | The authority of the caller |
+| `parameters` | What the step passes |
+
 ## Three ids
 
 | Id | Identifies | Where |
@@ -74,4 +83,6 @@ meta:
 - What `data` holds at the start of a run, before any step.
 - What an error holds.
 - Where the context says which steps of the run are open.
+- Whether the id of the run is the same in the context of a called procedure.
+- Which context a called procedure runs on.
 - Whether the names follow the standard: `input` for `parameters`.
