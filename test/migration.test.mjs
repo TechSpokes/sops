@@ -72,7 +72,7 @@ test('each stored case gives its verdict, and there is one for each reason', () 
     // The name of a member and the permission of an approval are part of the request.
     ['parallel other-name', 'CALLS_CHANGED'], ['approval other-permission', 'CALLS_CHANGED'], ['check other-answer', 'OUTCOME_CHANGED'],
     // A move goes to the same schema version or to a later one.
-    ['join without a failure to 1.2.0', 'allowed'], ['join without a failure to 1.1.0', 'EARLIER_VERSION'],
+    ['join without a failure to 1.2.0', 'allowed'], ['join without a failure to 1.1.0', 'UNSUPPORTED_VERSION'],
     ['schema of the open call changed', 'CONTRACT_CHANGED'], ['schema of the caller changed', 'CONTRACT_CHANGED'],
     ['uncertain write and a deployment that keeps its provider', 'allowed'],
     ['uncertain write and a deployment with another provider for it', 'BINDING_CHANGED'],

@@ -125,7 +125,7 @@ export function checkMigration(history, admission, oldPlan, newPlan, { payloads,
   const inForce = admission.current?.deployment ?? history.deployment
   if (from === to && (deployment ?? inForce) === inForce) return refuse('SAME_PLAN')
   // A move never goes to an earlier schema version.
-  if (newPlan.plan.schemaVersion < oldPlan.plan.schemaVersion) return refuse('EARLIER_VERSION')
+  if (newPlan.plan.schemaVersion < oldPlan.plan.schemaVersion) return refuse('UNSUPPORTED_VERSION')
   // The caller of this run relies on its contract, down to the schemas.
   const contract = ({ plan }, bytes) => [plan.provides, referenced(lockedDocuments(plan.lock, bytes), plan.provides)]
   if (!isDeepStrictEqual(contract(oldPlan, sources), contract(newPlan, newSources))) return refuse('CONTRACT_CHANGED')

@@ -4890,7 +4890,7 @@
       "expected": {
         "allowed": false,
         "divergence": {
-          "reason": "EARLIER_VERSION"
+          "reason": "UNSUPPORTED_VERSION"
         }
       }
     },

@@ -29,7 +29,7 @@ First apply these rules in order. None of them names a step.
 | --- | --- |
 | `CLOSED`, `CANCELLED` | The run has ended, or cancellation was requested |
 | `SAME_PLAN` | Both plan revisions are equal, and the deployment of the move is the one in force |
-| `EARLIER_VERSION` | The new plan has an earlier schema version than the plan in force |
+| `UNSUPPORTED_VERSION` | The new plan has an earlier schema version than the plan in force |
 | `CONTRACT_CHANGED` | `provides` differs, or the content of a schema it refers to |
 
 Then drop recorded `transition` events and list the facts of each plan in
@@ -273,7 +273,7 @@ that broke it is a `BINDING_CHANGED`, with the sequence of the event.
 
 Each run of a tree passes replay and this audit by itself. What ties a
 child to its parent is checked with both records. `auditChild` takes the
-history of the parent and the history of the child.
+two runs, each with its history, admission and payloads.
 
 | Code | Meaning |
 | --- | --- |
