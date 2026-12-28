@@ -212,7 +212,16 @@ const scripts = {
   'wrong-field-one': ['manyReads', () => {}, { ...input, items: [{ id: 1 }, { id: 2 }] }],
   'wrong-fields-none': ['manyReads', () => {}],
   'wrong-fields-of-each-kind': ['wrongKinds', () => {}],
-  'wrong-fields-in-two-members': ['wrongMembers', () => {}]
+  'wrong-fields-in-two-members': ['wrongMembers', () => {}],
+  'no-edge-for-a-route': ['routeWithoutElse', h => h.answer({ label: 'question' })],
+  'no-edge-for-an-error': ['callWithoutError', h => h.answer(reason('expired'), declared('declined'))]
+}
+
+// A plan that no compiler gives, because one step lacks an edge.
+function without(bundle, step, edge) {
+  const plan = structuredClone(bundle.plan)
+  delete plan.nodes.find(node => node.id === step)[edge]
+  return { ...bundle, plan, revision: digest(plan) }
 }
 
 export function vectors() {
@@ -220,6 +229,8 @@ export function vectors() {
   const plans = Object.fromEntries(Object.entries(documents).map(([name, steps]) =>
     [name, compilePlan(JSON.stringify(document(steps)), locked)]))
   plans.support = compilePlan(source, locked)
+  plans.routeWithoutElse = without(plans.route, 'choose', 'else')
+  plans.callWithoutError = without(plans.call, 'go', 'error')
   const runs = Object.fromEntries(Object.entries(scripts).map(([name, [plan, script, data]]) => {
     const run = play(plans[plan], script, data)
     const { events, ...admission } = run.history

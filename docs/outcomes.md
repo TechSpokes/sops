@@ -175,6 +175,7 @@ the history.
 | `INVALID_CORRELATION`, `INVALID_BUSINESS_KEY` | A key that is not a string or is empty |
 | `INVALID_BINDING_RESULT` | A value that the schema of its target refuses |
 | `WRONG_FIELDS` | Several wrong fields in the bindings of one step |
+| `MISSING_EDGE` | A result for which the plan has no edge |
 
 **Several wrong fields.** A step of a 1.2.0 plan reads all its bindings to
 the end. A field is wrong if its read fails with `MISSING_VALUE`, its
@@ -198,8 +199,15 @@ a decision, a key, a subject, a result and a payload. A `combine` binding
 and a loop condition are each settled alone. The other codes report one
 value and stay as they are.
 
+**No edge for the result.** The compiler rejects a step that lacks an edge
+for something that can happen, with `INCOMPLETE_ROUTE` or
+`MISSING_ERROR_EDGE`. A plan from another source can still lack one. When a
+step of a 1.2.0 plan gets a result that has no edge, the run ends with
+`MISSING_EDGE` at that step. The step takes no edge, and its own receipt
+stays verified.
+
 Plans of 1.0.0 and 1.1.0 are frozen. They stop at the first wrong field and
-report its code alone.
+report its code alone, and a missing edge remains an internal error there.
 
 ## Several failures in one join
 

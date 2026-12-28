@@ -92,7 +92,8 @@ export function advancedReplay({ plan, revision }, sources) {
   for (const operation of plan.nodes.flatMap(operations)) if (operation.effects === 'pure') verifyCheck(operation,plan.lock)
   const positional = !['1.0.0','1.1.0'].includes(plan.schemaVersion)
   // Since 1.2.0 a step reads its bindings to the end and names every wrong
-  // field. Earlier plans keep the first wrong field.
+  // field, and a result without an edge is a fault of the workflow. Earlier
+  // plans keep the first wrong field and the internal error.
   const thorough = positional
 
   // `onEdge` receives each edge the workflow takes, in order. `pending` tells a
@@ -370,6 +371,8 @@ export function advancedReplay({ plan, revision }, sources) {
       const { itemPath = [], edge, target = node[edge], output, ...data } = result
       if (edge === 'fault' && !target)
         return finish(id,itemPath,'terminated',{ fault:data.classification, code:data.code })
+      // The step took no edge, and what it had verified stays on record.
+      if (thorough && !target) return finish(id,itemPath,'terminated',{ fault:'evaluation', step:id, code:'MISSING_EDGE' })
       const outcome = { edge, ...data }
       if (outcome.value === undefined) delete outcome.value
       steps[id] = { outcome, ...(output !== undefined && { output }) }

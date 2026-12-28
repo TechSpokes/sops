@@ -72,6 +72,18 @@ test('a step that reads several wrong fields ends the run with every one of them
       { fault: 'evaluation', step: 'end', code: 'MISSING_VALUE' })
 })
 
+test('a result without an edge ends the run at that step', () => {
+  for (const [name, step] of [['no-edge-for-a-route', 'choose'], ['no-edge-for-an-error', 'go']]) {
+    assert.deepEqual(runs[name].expected, { status: 'terminated', value: { fault: 'evaluation', step, code: 'MISSING_EDGE' }, ready: [] })
+    assert.deepEqual(before(name), runs[name].expected)
+  }
+  // The step takes no edge, and its reads stay in the trace.
+  assert.match(runs['no-edge-for-a-route'].trace, /\nchoose -> terminated \/steps\/classify\/output\/label=\S+\n$/)
+  // A plan of an earlier version keeps the internal error.
+  const old = host(labelled('callWithoutError', '1.1.0'))
+  assert.throws(() => old.settle(old.claim(), { reason: 'expired' }, { classification: 'declared', code: 'declined' }), /^Error: MISSING_EDGE$/)
+})
+
 test('completion order changes neither the edge nor the result of a join', () => {
   const end = name => runs[name].expected.value
   assert.deepEqual(end('join-same-end-before-third'), end('join-same-end-after-third'))
