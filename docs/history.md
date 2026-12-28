@@ -65,9 +65,11 @@ A run with an open wait or approval ends when it is cancelled, not at the
 deadline of that request.
 
 1. After `cancelRequested` the host closes each open wait and approval with
-   `fencedNotStarted` on its delivery. The evidence is the host's record that
-   it closed the request. A closed attempt takes no signal or decision, and
-   the request is not claimed again.
+   `fencedNotStarted` on its delivery. The evidence is the digest of the
+   host's record that it closed the request. The form of that record is the
+   host's own: a replay requires the digest and reads no record. A closed
+   attempt takes no signal or decision, and the request is not claimed
+   again.
 2. The host then closes the run with `cancelled`. A run is never closed
    while a wait or approval is still claimed.
 3. A signal or decision that is recorded before the fence still settles its

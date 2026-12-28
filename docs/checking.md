@@ -91,11 +91,28 @@ names everything of its kind.
 
 | Code | What is refused | Names |
 | --- | --- | --- |
+| `DIALECT_MISMATCH`, `UNSUPPORTED_DYNAMIC` | A schema in the lock with a `$schema` of another draft, or with `$dynamicRef` or `$dynamicAnchor` | The resource of the first such schema |
+| `UNRESOLVED_REFERENCE` | A `$ref` in the lock to a resource or an anchor that the lock does not have | The first such reference |
 | `INVALID_SCHEMA` | A resource of the lock that is no schema of JSON Schema 2020-12 | The resource |
 | `UNKNOWN_KEYWORD` | A word in a used schema that is no keyword of that draft, such as `minimun` | Each word at its place |
 | `SCHEMA_CYCLE` | A used schema that returns to itself without a step into a property or an item | Each schema of the circle |
 | `SCHEMA_DEPTH` | A way down from a payload of more than 64 steps | Each such payload |
+| `UNRESOLVED_REFERENCE` | A `$ref` in a used schema with a JSON Pointer that leads to nothing | One such reference for each payload |
 | `INVALID_SCHEMA` | A payload that cannot be prepared, such as a `pattern` that is no expression | The payload |
+
+The first two rows are refusals of the
+[lock reader](resources.md#diagnostics-and-limits), after its checks of the
+lock itself. The reader comes first in every version. It reads every schema
+of the lock, used or not, stops at its first problem and names one thing.
+It goes through the resources as the lock imports them, each after the ones
+it imports. In a resource it takes a schema before the schemas that it
+holds, and those in this order: under `$defs`, `properties`,
+`patternProperties` and `dependentSchemas`, then in `prefixItems`, `allOf`,
+`anyOf` and `oneOf`, then `items`, `contains`, `additionalProperties`,
+`propertyNames`, `not`, `if`, `then`, `else`, `unevaluatedItems`,
+`unevaluatedProperties` and `contentSchema`. In one schema it looks at
+`$schema` before the dynamic keywords. It looks up a reference only after
+it has been through all schemas.
 
 A place is the `$id` of the nearest resource and a JSON Pointer from there.
 

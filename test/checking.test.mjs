@@ -523,6 +523,45 @@ test('a run of a 1.2.0 plan uses no value of more than 128 levels, wherever it e
   assert.equal(run('1.2.0', 126).code, 'INVALID_BINDING_RESULT')
 })
 
+test('the lock reader refuses first, in the order of its walk', () => {
+  const other = 'http://json-schema.org/draft-07/schema#'
+  const gone = named('gone')
+  const dynamic = { $dynamicAnchor: 'me' }
+  const refusal = (defs, version = '1.2.0') => {
+    try {
+      compile(passing(named('p'), named('p'), version), lockOf(defs))
+      return 'compiles'
+    } catch ({ message }) {
+      return message.split(' at ')[0].replace(/https:\/\/schemas\.example\.org\/test\//g, '')
+    }
+  }
+  const cases = [
+    // In one schema the dialect comes before the dynamic keywords.
+    ['DIALECT_MISMATCH p/1', { p: { $schema: other, ...dynamic } }],
+    // A schema comes before the schemas it holds, and those in a fixed
+    // order of their keywords, whatever the order of the text.
+    ['UNSUPPORTED_DYNAMIC p/1', { p: { ...dynamic, properties: { a: { $schema: other } } } }],
+    ['DIALECT_MISMATCH q/1', { p: { type: 'object' }, q: { items: dynamic, $defs: { d: { $schema: other } } } }],
+    ['UNSUPPORTED_DYNAMIC q/1', { p: { type: 'object' }, q: { contentSchema: { $schema: other }, not: dynamic } }],
+    ['DIALECT_MISMATCH q/1', { p: { type: 'object' }, q: { allOf: [dynamic], patternProperties: { a: { $schema: other } } } }],
+    // A reference is looked up after all schemas were read, also one in a
+    // definition that nothing uses.
+    ['UNSUPPORTED_DYNAMIC q/1', { p: { properties: { a: gone } }, q: dynamic }],
+    ['UNRESOLVED_REFERENCE gone/1', { p: { type: 'integer', $defs: { unused: gone } } }],
+    ['UNRESOLVED_REFERENCE all/1#nowhere', { p: { properties: { a: { $ref: 'https://schemas.example.org/test/all/1#nowhere' } } } }]
+  ]
+  for (const version of ['1.0.0', '1.1.0', '1.2.0'])
+    assert.deepEqual(cases.map(([, defs]) => refusal(defs, version)), cases.map(([code]) => code), version)
+  // The reader is before the rules of 1.2.0, and a pointer that leads to
+  // nothing comes after them and before a schema that cannot be prepared.
+  const nowhere = { $ref: 'https://schemas.example.org/test/p/1#/$defs/nowhere' }
+  assert.equal(refusal({ p: { minimun: 1, properties: { a: gone } } }), 'UNRESOLVED_REFERENCE gone/1')
+  assert.equal(refusal({ p: { minimun: 1, properties: { a: nowhere } } }), 'UNKNOWN_KEYWORD p/1#/minimun')
+  assert.equal(refusal({ p: { properties: { a: nowhere, b: { type: 'string', pattern: '(' } } } }), 'UNRESOLVED_REFERENCE p/1#/$defs/nowhere')
+  assert.equal(refusal({ p: { properties: { b: { type: 'string', pattern: '(' } } } }), 'INVALID_SCHEMA p/1')
+  assert.equal(refusal({ p: { type: 'integer', $defs: { unused: nowhere } } }), 'compiles')
+})
+
 test('values from several edges are errors only if none of them can fit', () => {
   const read = pointer => compile(JSON.stringify(document(changed('call', s => {
     s.end = { route: from(pointer), cases: { success: 'done' }, else: 'done' }

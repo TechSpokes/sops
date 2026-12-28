@@ -347,6 +347,18 @@ test('a cancelled run closes its open wait with a fence and ends then', () => {
       ['answer after the fence', 'claimed cancelRequested fencedNotStarted succeeded', 'cancelling', 'INVALID_TRANSITION']
     ], kind)
   }
+  // The evidence of the fence is a digest that must be there. Nothing reads
+  // the record behind it, so a replay does not need its bytes.
+  for (const [kind, { runs }] of Object.entries(kinds)) {
+    const { history, payloads, expected } = runs['closed by the cancellation']
+    const fence = history.events.find(event => event.kind === 'fencedNotStarted')
+    assert.match(fence.evidence, /^sha256-[0-9a-f]{64}$/, kind)
+    const { [fence.evidence]: record, ...rest } = payloads
+    assert.ok(record, kind)
+    assert.deepEqual(replay(plans[kind], { history, payloads: rest }), expected, kind)
+    const bare = history.events.map(({ evidence, ...event }) => event.kind === 'fencedNotStarted' ? event : { ...event, ...(evidence && { evidence }) })
+    assert.throws(() => replay(plans[kind], { history: { ...history, events: bare }, payloads }), /^Error: INVALID_HISTORY/, kind)
+  }
   // The published run of 1.1 has an answer after the request and no fence. It stays valid.
   const { history } = load('conformance/advanced.json').cancelled
   assert.deepEqual(history.events.map(event => event.kind), ['claimed', 'cancelRequested', 'succeeded', 'cancelled'])
