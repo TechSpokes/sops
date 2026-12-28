@@ -15,23 +15,21 @@ error.
 It receives the context entirely and returns it entirely. From outside, a
 procedure is a black box. This form is the same for every procedure.
 
-## Keys of a procedure
+## What a procedure provides
 
-Both keys are optional arrays.
+A procedure tells, from outside, what it reads and what it writes.
 
 | Key | Holds |
 | --- | --- |
 | `reads` | The places in the context the procedure reads |
 | `writes` | The places in the context the procedure writes |
 
+Neither key is written on the procedure. Both are derived from the operations
+of the procedure. What an operation reads and what it writes is written on the
+operation.
+
 A place is a [JSON Pointer](https://www.rfc-editor.org/rfc/rfc6901) into the
-context.
-
-A procedure does not repeat the shape of what is at a place. The `schema` of
-the context defines it.
-
-A procedure without these keys is the plain black box: the context goes in and
-the context comes out.
+context. The `schema` of the context defines the shape of what is at a place.
 
 ## Error
 
@@ -50,15 +48,23 @@ A procedure is the workflow. An operation is a step inside it.
 | --- | --- | --- |
 | What goes in | The context, entirely | An input |
 | What comes out | The context, entirely, or an error | An output, or an error |
+| What it reads and writes | Derived from its operations | Written on it |
 
 The operation is not defined in this document yet.
 
 ## Example
 
+What the author writes:
+
 ```yaml
 id: org.example.count-down
 name: Count down
 definition: Reduces a number by one until it reaches zero.
+```
+
+What the procedure provides, derived from its operations:
+
+```yaml
 reads:
   - /parameters/number
   - /data/number
@@ -70,5 +76,7 @@ writes:
 
 - The inside of a procedure: its operations, how one leads to the next, loops
   and forks.
-- Whether a procedure writes only under `/data`.
+- How what the operations read and write combines into what the procedure
+  provides.
+- Whether anything is written outside `/data`.
 - What the inherited `schema` means for a procedure.
