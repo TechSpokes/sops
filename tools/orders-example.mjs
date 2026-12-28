@@ -430,6 +430,20 @@ export function childVectors() {
   const other = taken.occupy(call, large)
   notify(other)
   taken.report(call)
+  // The same when the start is uncertain. The lookup does not find a child.
+  const lost = tree()
+  const unsure = lost.parent.claim()
+  const second = lost.occupy(unsure, large)
+  lost.parent.append({ kind: 'uncertain', delivery: unsure })
+  if (lost.lookup(unsure)) throw Error('CHILD_FOUND')
+  // A parent that is cancelled does not reach the other run.
+  const stopped = tree()
+  const late = stopped.parent.claim()
+  const third = stopped.occupy(late, large)
+  notify(third)
+  stopped.cancel()
+  stopped.report(late)
+  stopped.parent.append({ kind: 'cancelled' })
   // The header that a run under that ID must have, and others it may be found with.
   const { execution, revision, step, itemPath, effect } = call
   const header = { execution, revision, step, itemPath, effect }
@@ -439,7 +453,9 @@ export function childVectors() {
     .map(([name, parent]) => ({ name, ...(parent && { parent }), started: startedBy(call, parent) }))
   return { plans: { parent, child }, compositions: compositions(locked, { orders: parent, review: child }), runs,
     open: { waiting: { parent: open(waiting.parent), children: [open(review)] } },
-    foreign: { delivery: call, headers, runs: { 'run-without-parent': { parent: finished(taken.parent), other: open(other) } } },
+    foreign: { delivery: call, headers, runs: { 'run-without-parent': { parent: finished(taken.parent), other: open(other) },
+      'uncertain-start': { parent: finished(lost.parent), other: open(second) },
+      'cancelled-parent': { parent: finished(stopped.parent), other: open(third) } } },
     cancelledWaits: cancelledWaits(locked, child) }
 }
 

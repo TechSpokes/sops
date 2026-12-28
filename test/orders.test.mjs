@@ -275,6 +275,37 @@ test('a run that the call did not start is not its child', () => {
   // The other run goes on as before.
   assert.deepEqual(replay(children.plans.child, other).outstanding.map(request => request.step), [])
   assert.deepEqual(replay(children.plans.child, other).ready.map(request => request.step), ['ask'])
+  // A lookup after an uncertain start does not take that run for the
+  // child. The call ends in the same way, without a fence.
+  const lost = runs['uncertain-start']
+  assert.deepEqual(lost.parent.history.events.filter(event => event.delivery).map(event => event.kind), ['claimed', 'uncertain', 'failed'])
+  assert.deepEqual(lost.parent.expected.value, { code: 'unavailable', value: { step: 'review', code: 'WRONG_CHILD' } })
+  assert.deepEqual(replay(children.plans.parent, lost.parent), lost.parent.expected)
+  assert.deepEqual(lost.other.history.events.map(event => event.kind), [])
+  // Cancelling the parent does not reach that run. The parent ends as
+  // cancelled once the call has ended, and the other run still waits.
+  const stopped = runs['cancelled-parent']
+  assert.deepEqual(stopped.parent.history.events.map(event => event.kind).filter(kind => kind !== 'transition'),
+    ['claimed', 'cancelRequested', 'failed', 'cancelled'])
+  assert.equal(stopped.parent.expected.status, 'cancelled')
+  assert.deepEqual(replay(children.plans.parent, stopped.parent), stopped.parent.expected)
+  assert.equal(stopped.other.history.events.some(event => event.kind === 'cancelRequested'), false)
+  assert.deepEqual([stopped.other.expected.status, replay(children.plans.child, stopped.other).ready.map(request => request.step)], ['pending', ['ask']])
+  const host = () => hostTree(children.plans.parent, { order: 'A1', amount: 300 }, { workflows: { review: children.plans.child }, sources: locked.sources })
+  for (const act of ['lookup', 'cancel']) {
+    const tree = host()
+    const call = tree.parent.claim()
+    const other = tree.occupy(call, { order: 'A1', amount: 300 })
+    assert.equal(tree[act](call) ?? false, false, act)
+    assert.deepEqual(other.history.events, [], act)
+  }
+  // A child of this parent is found and is cancelled with it.
+  const own = host()
+  const started = own.parent.claim()
+  const child = own.start(started)
+  assert.equal(own.lookup(started), true)
+  own.cancel()
+  assert.equal(child.history.events.at(-1).kind, 'cancelRequested')
   // Without the rule the host would pass on whatever that run ends with.
   const tree = hostTree(children.plans.parent, { order: 'A1', amount: 300 }, { workflows: { review: children.plans.child }, sources: locked.sources })
   const call = tree.parent.claim()

@@ -33,6 +33,12 @@ export function hostTree(bundle, input, { workflows, sources, execution = 'order
     runs.set(delivery.child, fixture(input, workflows[slotOf(delivery.step)], deployment, { sources, execution: delivery.child }))
     return runs.get(delivery.child)
   }
+  // The child of a call: the run under its ID that this call started.
+  // Another run under that ID is not a child of this parent.
+  function childOf(delivery) {
+    const run = runs.get(delivery.child)
+    return run && startedBy(delivery, run.admission.parent) ? run : undefined
+  }
   // Pass the result on. Returns false when the parent has it already. A run
   // that this call did not start ends the call at once.
   function report(delivery) {
@@ -42,19 +48,23 @@ export function hostTree(bundle, input, { workflows, sources, execution = 'order
     const { value, failure } = childOutcome(run.read())
     return parent.settle(delivery, value, failure)
   }
-  // An uncertain start is settled by looking for the child. The same commit
-  // that finds none refuses this attempt from now on.
+  // An uncertain start is settled by looking for the child. Another run
+  // under its ID is not the child, and the call ends at once. The same
+  // commit that finds no run refuses this attempt from now on.
   function lookup(delivery) {
-    const found = runs.has(delivery.child)
-    if (!found) {
+    if (childOf(delivery)) return true
+    if (runs.has(delivery.child)) report(delivery)
+    else {
       refused.set(delivery.child, delivery.attempt)
-      parent.append({ kind: 'fencedNotStarted', delivery, evidence: parent.store({ execution: delivery.child, attempt: delivery.attempt, found }) })
+      parent.append({ kind: 'fencedNotStarted', delivery, evidence: parent.store({ execution: delivery.child, attempt: delivery.attempt, found: false }) })
     }
-    return found
+    return false
   }
+  // Cancellation reaches the children of this parent and no other run.
   function cancel() {
+    const calls = parent.history.events.filter(event => event.kind === 'claimed' && event.delivery.child).map(event => event.delivery)
     parent.append({ kind: 'cancelRequested' })
-    for (const run of runs.values()) if (run.read().status === 'pending') run.append({ kind: 'cancelRequested' })
+    for (const run of new Set(calls.map(childOf))) if (run?.read().status === 'pending') run.append({ kind: 'cancelRequested' })
   }
   return { parent, runs, start, occupy, report, lookup, cancel }
 }

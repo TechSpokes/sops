@@ -33,7 +33,13 @@ effect. A run without the header, or with another one, was not started by
 this call, for example a run that was created under that ID beforehand. The
 parent does not wait for it. The call ends as `failed`, classified
 `permanent`, with the code `WRONG_CHILD`, and the step takes its `fault` edge
-or the run ends without one. The other run is left as it is.
+or the run ends without one. The other run is left as it is: it is not
+looked up as the child, and cancelling the parent does not reach it.
+
+The ID of a child follows from the execution ID of the parent, the plan
+revision, the step and the item path, so it is no secret. A host therefore
+does not let a client choose an execution ID in the form of a child's ID,
+which is `sha256-` and 64 hexadecimal digits.
 
 ## Outcome
 
@@ -55,11 +61,13 @@ it ends, like any other member.
 
 - A claimed call with a child is not uncertain merely because the host
   restarted. Look up the child and wait for it, or deliver its result.
-- If the start itself is uncertain, look up the child ID. If the child exists,
-  adopt it and keep waiting. If it does not, refuse this attempt from now on,
-  in the same commit that found nothing. Then record `fencedNotStarted` with
-  the lookup result as evidence and claim again. No person is needed. A late
-  start of a refused attempt creates nothing, even if the parent has ended.
+- If the start itself is uncertain, look up the child ID. If the child as
+  defined above exists, adopt it and keep waiting. If another run has the
+  ID, the call ends with `WRONG_CHILD` as it does there. If no run has it,
+  refuse this attempt from now on, in the same commit that found nothing.
+  Then record `fencedNotStarted` with the lookup result as evidence and
+  claim again. No person is needed. A late start of a refused attempt
+  creates nothing, even if the parent has ended.
 
 ## Business keys
 
@@ -75,11 +83,11 @@ does not have to provide that operation, because its run can be looked up.
 
 ## Cancel
 
-Cancelling the parent requests cancellation of every open child. The parent
-is closed as `cancelled` only after each child has ended and its result is
-recorded. A child that finished first reports its real result. A child that
-waits for a signal or a decision ends as
-[a cancelled run that waits](history.md#cancel-a-run-that-waits).
+Cancelling the parent requests cancellation of every open child, and of no
+other run that has the ID of one. The parent is closed as `cancelled` only
+after each child has ended and its result is recorded. A child that finished
+first reports its real result. A child that waits for a signal or a decision
+ends as [a cancelled run that waits](history.md#cancel-a-run-that-waits).
 
 ## Deploy together
 
@@ -103,8 +111,10 @@ child or choose a child at run time.
 [children.json](../conformance/children.json) has both histories for each
 outcome, a cancellation during the wait, and an uncertain start that is
 resolved both ways. `foreign` has a parent that finds another run under the
-ID of its child, and the headers that do and do not make a run its child. `compositions` has one that fits the plans and some that
-do not. `open` holds a pair in the middle of the wait, from which
+ID of its child: when the result is due, at the lookup after an uncertain
+start, and when the parent is cancelled. It also has the headers that do and
+do not make a run its child. `compositions` has one that fits the plans and
+some that do not. `open` holds a pair in the middle of the wait, from which
 both sides can be replayed. The functions are in
 [children.mjs](../tools/children.mjs), and a synthetic host in
 [children-example.mjs](../tools/children-example.mjs).
