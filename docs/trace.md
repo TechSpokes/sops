@@ -40,7 +40,9 @@ it holds the reads before the failure.
 A cancellation request overtakes every edge that no earlier event has
 followed. The run did not take these edges, so a trace leaves them out. If an
 answer is the last event before the request, the step that waited for it has
-no entry. Neither has a step whose answer arrives after the request.
+no entry. Neither has a step whose answer arrives after the request. See
+[cancel a run that waits](history.md#cancel-a-run-that-waits) for what the
+host records for an open wait or approval.
 
 Every implementation must read in the same order. Walk the compiled plan in
 its [canonical key order](plans.md), where integer keys come first in

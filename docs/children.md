@@ -77,7 +77,9 @@ does not have to provide that operation, because its run can be looked up.
 
 Cancelling the parent requests cancellation of every open child. The parent
 is closed as `cancelled` only after each child has ended and its result is
-recorded. A child that finished first reports its real result.
+recorded. A child that finished first reports its real result. A child that
+waits for a signal or a decision ends as
+[a cancelled run that waits](history.md#cancel-a-run-that-waits).
 
 ## Deploy together
 
