@@ -2,8 +2,8 @@
 // node tools/types.mjs DEPENDENCIES [OUTPUT.d.ts]
 import { writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
-import { lockedSchemas } from './advanced.mjs'
 import { annotations } from './compatibility.mjs'
+import { lockedDocuments } from './locked-schemas.mjs'
 import { loadDependencies } from './plan-example.mjs'
 import { catalogDigest } from './plan.mjs'
 
@@ -20,7 +20,8 @@ const literal = value => JSON.stringify(value)
 
 export function types({ catalog, catalogIntegrity, lock, sources }) {
   if (catalogDigest(catalog) !== catalogIntegrity) throw Error('CATALOG_DRIFT')
-  const schemas = lockedSchemas(lock, sources)
+  // The text of each schema is enough. No value is checked here.
+  const document = lockedDocuments(lock, sources)
   const taken = new Set(['Answer', 'Call', 'Record', 'Result', 'Promise'])
   const names = new Map()
   const declarations = new Map()
@@ -42,7 +43,8 @@ export function types({ catalog, catalogIntegrity, lock, sources }) {
   function reference(ref) {
     if (!names.has(ref)) {
       names.set(ref, unique(ref))
-      const { schema } = schemas.getSchema(ref)
+      const schema = document(ref)
+      if (schema === undefined) throw Error('UNRESOLVED_REFERENCE ' + ref)
       const body = render(schema, ref + (ref.includes('#') ? '' : '#'))
       declarations.set(ref, '/** ' + ref.replaceAll('*/', '* /') + ' */\nexport type ' + names.get(ref) + ' = ' + body + '\n')
     }

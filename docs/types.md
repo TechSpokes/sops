@@ -41,10 +41,14 @@ handler, because the engine evaluates them.
 
 The types follow `type`, `const`, `enum`, `anyOf`, `oneOf`, `properties`,
 `required`, `additionalProperties`, `items` and references inside the lock.
-Limits such as `minLength` or `minimum` do not change a type. A schema with
-any other keyword becomes `unknown`, and the command lists it on standard
-error with its location. Fields of an open object that are not described are
-`unknown` too.
+Limits such as `minLength`, `minimum` or `format` do not change a type. A
+schema with any other keyword, or with a word that is no keyword, becomes
+`unknown`, and the command lists it on standard error with its location.
+Fields of an open object that are not described are `unknown` too.
+
+The command reads the text of the locked schemas and checks no value, so it
+refuses no keyword. A reference that the lock does not hold is refused with
+`UNRESOLVED_REFERENCE` and the reference.
 
 The types help while writing code and check nothing at run time. The engine
 validates every input and output against the locked schemas.

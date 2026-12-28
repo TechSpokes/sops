@@ -48,6 +48,15 @@ test('the structural subset has an exact type', () => {
   ]) assert.deepEqual([render(schema).type, render(schema).report], [type, []])
 })
 
+test('a keyword that limits no type and a word that is no keyword are read, not refused', () => {
+  // The generator reads the text of a schema. It checks no value.
+  assert.deepEqual([render({ type: 'string', format: 'date' })].map(({ type, report }) => [type, report]), [['string', []]])
+  assert.deepEqual([render({ type: 'string', 'x-note': 1 })].map(({ type, report }) => [type, report]),
+    [['unknown', [{ schema: id + '#', keywords: ['x-note'] }]]])
+  const ref = 'https://schemas.example.org/types/missing/1'
+  assert.throws(() => render({ $ref: ref }), { message: 'UNRESOLVED_REFERENCE ' + ref })
+})
+
 test('anything else is unknown and reported', () => {
   const text = { type: 'string' }
   for (const [schema, type, at, keywords] of [

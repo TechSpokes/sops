@@ -46,6 +46,10 @@ A step that is due but was never claimed is only a position, so its input may
 change. Steps such as `decide` that need no answer count as taken as soon as
 the record determines them.
 
+The content of a schema is its text in the lock. The check compares texts and
+validates no value with them, so it refuses no keyword. Replay under each
+plan still applies [the rules of that plan](checking.md#exact-rules).
+
 The move is allowed if both lists and the open effect IDs are equal and the
 new plan can replay the record.
 

@@ -161,6 +161,13 @@ const prepare = perLock(documents => {
   return { schemas, graph: schemaGraph(documents), usable: new Set() }
 })
 
+// The text of a locked schema by its reference. A tool that reads contracts
+// and checks no value needs no more, so no library refuses a keyword there.
+export function lockedDocuments(lock, sources) {
+  const { graph } = prepare(lock, resolve(lock, sources))
+  return ref => graph.lookup(ref)
+}
+
 // The schemas of a 1.2.0 plan, ready to check values. Refuses a lock with a
 // resource that is no schema of the draft, and a plan that uses a schema
 // with a word that is no keyword, one that never ends, one that is too deep

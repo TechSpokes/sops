@@ -155,7 +155,9 @@ function relocked(bundle) {
   const edits = {
     'schema of the open call changed': defs => { defs.receipt.properties.receipt = { type: 'string', maxLength: 5 } },
     'schema of the caller changed': defs => { defs.confirmation.properties.receipt = { type: 'string', maxLength: 5 } },
-    'unrelated schema changed': defs => { defs.notice.description = 'No longer used by an open call' }
+    'unrelated schema changed': defs => { defs.notice.description = 'No longer used by an open call' },
+    // The check reads the text of a schema, so no keyword is refused here.
+    'format added to the schema of the caller': defs => { defs.confirmation.properties.receipt = { type: 'string', format: 'date' } }
   }
   return Object.entries(edits).map(([name, edit]) => {
     const file = JSON.parse(sources.get(entry.retrieval))

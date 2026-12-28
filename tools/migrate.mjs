@@ -1,19 +1,20 @@
 // Decide whether a running execution can continue under another plan.
 // See docs/migration.md.
 import { isDeepStrictEqual } from 'node:util'
-import { advancedReplay, lockedSchemas, recordedTransition } from './advanced.mjs'
+import { advancedReplay, recordedTransition } from './advanced.mjs'
+import { lockedDocuments } from './locked-schemas.mjs'
 import { digest } from './plan.mjs'
 
 // Every schema that a call refers to, with its content. An open call was sent
 // under the old lock, so its answer must mean the same under the new one.
-function referenced(schemas, call) {
+function referenced(document, call) {
   const found = new Map()
   function visit(node) {
     if (!node || typeof node !== 'object') return
     for (const [key, value] of Object.entries(node)) {
       if (key !== '$ref' || typeof value !== 'string') visit(value)
       else if (!found.has(value)) {
-        const schema = schemas.getSchema(value)?.schema ?? null
+        const schema = document(value) ?? null
         found.set(value, schema)
         visit(schema)
       }
@@ -26,7 +27,7 @@ function referenced(schemas, call) {
 // Everything that has happened under one plan, in order, and where it waits.
 function observe(bundle, sources, { history, admission, payloads }) {
   const facts = []
-  const schemas = lockedSchemas(bundle.plan.lock, sources)
+  const schemas = lockedDocuments(bundle.plan.lock, sources)
   let batch
   // A request holds all that a provider or a person was given. The slot is
   // only the name the author chose. A step without a claim is just a position.
@@ -103,7 +104,7 @@ export function checkMigration(history, admission, oldPlan, newPlan, { payloads,
   const to = newPlan.revision
   if (from === to) return refuse('SAME_PLAN')
   // The caller of this run relies on its contract, down to the schemas.
-  const contract = ({ plan }, bytes) => [plan.provides, referenced(lockedSchemas(plan.lock, bytes), plan.provides)]
+  const contract = ({ plan }, bytes) => [plan.provides, referenced(lockedDocuments(plan.lock, bytes), plan.provides)]
   if (!isDeepStrictEqual(contract(oldPlan, sources), contract(newPlan, newSources))) return refuse('CONTRACT_CHANGED')
   const stripped = observations(history, admission)
   const before = observe(oldPlan, sources, { ...stripped, payloads })
