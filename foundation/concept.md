@@ -8,7 +8,7 @@ apart from everything around it.
 ## What a concept holds
 
 **`id`** identifies the concept. It must be unique among concepts. Ideally it
-is a reverse domain name, such as `org.example.coffee.beverage`. Anyone working
+is a reverse domain name, such as `org.example.invoice`. Anyone working
 with concepts may define their own form of id and their own way of resolving
 it, in whatever type their system needs.
 
@@ -34,23 +34,23 @@ It follows the OpenAPI rules for resolving a reference.
 If the schema is in the same file, the reference is local:
 
 ```yaml
-schema: { $ref: '#/components/schemas/Beverage' }
+schema: { $ref: '#/components/schemas/Invoice' }
 ```
 
 If the schema is in an external file, the reference goes to that file:
 
 ```yaml
-schema: { $ref: 'schemas.yaml#/components/schemas/Beverage' }
+schema: { $ref: 'schemas.yaml#/components/schemas/Invoice' }
 ```
 
 ## Example
 
 ```yaml
-id: org.example.coffee.beverage
-name: Beverage
-definition: A drink the shop prepares and sells to a customer.
+id: org.example.invoice
+name: Invoice
+definition: A request for payment sent to a buyer for goods or services supplied.
 details: |
-  Covers hot and cold drinks. Does not cover food or merchandise.
-  Sizes are small, medium and large.
-schema: { $ref: 'schemas.yaml#/components/schemas/Beverage' }
+  Covers a single request for payment. Does not cover quotes or receipts.
+  An invoice is issued once and is not changed afterwards.
+schema: { $ref: 'schemas.yaml#/components/schemas/Invoice' }
 ```
