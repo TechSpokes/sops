@@ -6,7 +6,7 @@ import { perLock } from './canonical.mjs'
 import { circles } from './circles.mjs'
 import { resolve } from './offline-resources.mjs'
 import { shallow } from './levels.mjs'
-import { small } from './size.mjs'
+import { small, wellFormed } from './size.mjs'
 import { calls } from './step-shape.mjs'
 
 // Every keyword of JSON Schema 2020-12. Any other word in a schema is a
@@ -35,7 +35,7 @@ function* held(node, [lists, singles, maps]) {
     for (const [index, child] of node[key].entries()) yield [key + '/' + index, child]
   for (const key of singles) if (Object.hasOwn(node, key)) yield [key, node[key]]
   for (const key of maps) if (Object.hasOwn(node, key) && isSchema(node[key]))
-    for (const name of Object.keys(node[key])) yield [key + '/' + escape(name), node[key][name]]
+    for (const name of Object.keys(node[key]).sort()) yield [key + '/' + escape(name), node[key][name]]
 }
 const unescape = key => key.replaceAll('~1', '/').replaceAll('~0', '~')
 const most = numbers => numbers.reduce((a, b) => a > b ? a : b, 0)
@@ -125,7 +125,7 @@ export function schemaGraph(documents) {
     const found = { words: [], loops: [], depth: depth(start) }
     for (const node of seen) {
       const at = names.get(node) ?? ref
-      for (const word of Object.keys(node)) if (!keywords.has(word)) found.words.push(at + '/' + escape(word))
+      for (const word of Object.keys(node).sort()) if (!keywords.has(word)) found.words.push(at + '/' + escape(word))
       if (row(node) === Infinity && endless.has(node)) found.loops.push(at)
       for (const child of [...below(node).same, ...below(node).inner]) seen.add(child)
     }
@@ -161,7 +161,7 @@ const prepare = perLock(documents => {
   }
   if (invalid.length) refuse('INVALID_SCHEMA', unique(invalid))
   // No schema is asked about a value that is too large or nested too deep.
-  const checks = { validate: (ref, value) => small(value) && shallow(value) && schemas.validate(ref, value) }
+  const checks = { validate: (ref, value) => small(value) && shallow(value) && wellFormed(value) && schemas.validate(ref, value) }
   return { schemas, checks, graph: schemaGraph(documents), usable: new Set() }
 })
 

@@ -186,6 +186,71 @@ test('an answer that cannot be used ends the attempt by the declared effects', (
 })
 
 const byRevision = new Map(Object.values(children.plans).map(bundle => [bundle.revision, bundle]))
+test('an attempt that no answer of the provider settles is settled by the existing events', () => {
+  const plans = load('conformance/migrations.json').plans
+  const [small, large] = [{ order: 'A1', amount: 30 }, { order: 'A1', amount: 300 }]
+  // `desk` is a write without a status operation, `charge` one with it.
+  const run = (plan, input, script) => {
+    const f = fixture(input, plans[plan], digest('d'), { sources: locked.sources, record: true })
+    const open = f.claim()
+    f.append({ kind: 'uncertain', delivery: open })
+    script(f, open)
+    return [f.read().status, ...f.history.events.slice(-2).map(event => event.kind)]
+  }
+  const note = { note: 'the connection was refused' }
+  const notStarted = { key: 'A1', status: 'notStarted' }
+  // An operator settles a write without a status operation by the event
+  // alone. `evidence` there is read as a status report.
+  assert.deepEqual(run('review', large, (f, open) => f.settle(open, { ticket: 'T1' })), ['pending', 'uncertain', 'succeeded'])
+  assert.throws(() => run('review', large, (f, open) => f.settle(open, { ticket: 'T1' }, undefined, note)), /INVALID_EVIDENCE/)
+  // The account of the host fences a write without a status operation.
+  // With one, the fence needs the report.
+  const fence = evidence => (f, open) => f.append({ kind: 'fencedNotStarted', delivery: open, evidence: f.store(evidence) })
+  assert.deepEqual(run('review', large, fence(note)), ['pending', 'uncertain', 'fencedNotStarted'])
+  assert.throws(() => run('orders', small, fence(note)), /INVALID_EVIDENCE/)
+  assert.deepEqual(run('orders', small, fence(notStarted)), ['pending', 'uncertain', 'fencedNotStarted'])
+  // No attempt left, without a report: the failure has no evidence.
+  assert.deepEqual(run('review', large, (f, open) => f.settle(open, note, { classification: 'transient', code: 'RETRY_EXHAUSTED' })).slice(1),
+    ['uncertain', 'failed'])
+  // The first settlement stands.
+  assert.throws(() => run('review', large, (f, open) => {
+    f.settle(open, { ticket: 'T1' })
+    f.settle(open, { ticket: 'T2' })
+  }), /CONFLICTING_RECEIPT/)
+  // A run that is asked to cancel waits for a write of unknown fate, and
+  // ends once it is fenced or turns out to be done.
+  const cancel = then => (f, open) => {
+    f.append({ kind: 'cancelRequested' })
+    then(f, open)
+  }
+  assert.deepEqual(run('orders', small, cancel(() => {})), ['cancelling', 'uncertain', 'cancelRequested'])
+  assert.throws(() => run('orders', small, cancel(f => f.append({ kind: 'cancelled' }))), /UNRESOLVED/)
+  assert.deepEqual(run('orders', small, cancel((f, open) => {
+    fence(notStarted)(f, open)
+    f.append({ kind: 'cancelled' })
+  })), ['cancelled', 'fencedNotStarted', 'cancelled'])
+  assert.deepEqual(run('orders', small, cancel((f, open) => {
+    f.settle(open, { receipt: 'R1' }, undefined, { key: 'A1', status: 'completed', output: { receipt: 'R1' } })
+    f.append({ kind: 'cancelled' })
+  })), ['cancelled', 'succeeded', 'cancelled'])
+})
+
+test('a text with half of a surrogate pair is refused at the doors of a 1.2.0 plan', () => {
+  const plans = load('conformance/migrations.json').plans
+  const answer = ticket => {
+    const f = fixture({ order: 'A1', amount: 300 }, plans.review, digest('d'), { sources: locked.sources, record: true })
+    f.settle(f.claim(), { ticket })
+    return f.read().status
+  }
+  assert.equal(answer('T\ud83d\ude00'), 'pending')
+  // Such an output fits no schema, so a host records the answer as one
+  // that cannot be used. A history that holds it as an output is refused.
+  assert.throws(() => answer('T\ud83d'), /INVALID_PAYLOAD/)
+  assert.throws(() => answer('\ude00T'), /INVALID_PAYLOAD/)
+  // The input of a run is a door as well.
+  assert.throws(() => fixture({ order: 'A\ud83d', amount: 300 }, plans.review, digest('d'), { sources: locked.sources }).read(), /INVALID_PAYLOAD/)
+})
+
 test('a workflow declares at least the effects of the operations it calls', () => {
   const told = Object.fromEntries(Object.entries(writes.effects).map(([name, { document: doc, error, pointer, findings }]) => {
     // The stored verdict is what the compiler says about the stored document.

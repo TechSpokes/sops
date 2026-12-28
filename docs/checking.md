@@ -87,7 +87,9 @@ calls and of each status operation, and the schemas of a `wait` reply, an
 aggregate state and a map item. It also uses every schema these lead to by
 steps. The compiler refuses the workflow before it compares a binding, and
 a run before its first step, by the first row that applies. Each error
-names everything of its kind.
+names everything of its kind, in the order of a walk that reads the
+members of a map such as `$defs` or `properties` by name, in code units.
+The order of the keys in the file does not count.
 
 | Code | What is refused | Names |
 | --- | --- | --- |
@@ -337,7 +339,9 @@ without a way out. `faults` has runs that end with an
 [evaluation fault](outcomes.md#evaluation-faults), over the operations in
 `catalog`. `levels` has histories with values at and beyond the
 [depth of a value](outcomes.md#depth-of-a-value). A run there with a
-`catalog` of its own was compiled with that one.
+`catalog` of its own was compiled with that one. The file itself is nested
+132 levels deep, because it holds values beyond the limit. A JSON reader
+with a limit of 128 levels cannot open it.
 [sizes.json](../conformance/sizes.json) has the same for the
 [size of a value](outcomes.md#size-of-a-value), with large values written
 as a short description. The codes for contracts

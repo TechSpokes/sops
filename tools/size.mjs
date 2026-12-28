@@ -39,3 +39,22 @@ export function size(value, limit = Infinity) {
   return bytes
 }
 export const small = value => size(value, largestValue) <= largestValue
+
+// Whether no text of a value and no key holds half of a surrogate pair.
+// Such a text has no form in UTF-8.
+export function wellFormed(value) {
+  const open = [value]
+  while (open.length) {
+    const part = open.pop()
+    if (typeof part === 'string') {
+      if (!part.isWellFormed()) return false
+    } else if (Array.isArray(part)) for (const member of part) open.push(member)
+    else if (part !== null && typeof part === 'object') {
+      for (const [key, member] of Object.entries(part)) {
+        if (!key.isWellFormed()) return false
+        open.push(member)
+      }
+    }
+  }
+  return true
+}

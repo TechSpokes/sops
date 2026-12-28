@@ -70,7 +70,19 @@ settles nothing.
 Replay checks the evidence again and rejects a mismatch with
 `INVALID_EVIDENCE`. For a write with a reconcile operation the evidence of
 every fence is such a report. An operator who settles an effect by hand
-supplies one as well. The status call itself has no event and may be repeated.
+supplies one as well.
+
+A write without a status operation has no report. Its operator records the
+ordinary event: `succeeded` with the output, `failed` with the declared
+error, or `fencedNotStarted` with a note of what was found as evidence.
+`succeeded` and `failed` then carry no `evidence`, because replay reads
+that field as a status report.
+
+The status call itself has no event and may be repeated. It is no attempt,
+and the retry policy does not limit it. The host decides how often and how
+long it asks. While the report is `unknown` or the call fails, the effect
+stays `uncertain` and the run stays `pending` with that call open. A report
+that settles the effect, or an operator, ends the asking.
 
 The compiler pins the full reconcile operation in the plan next to the write.
 It reports `INVALID_RECONCILE` if the operation is missing, writes, or cannot
@@ -129,6 +141,26 @@ interrupted. The server reported an error if the provider that the
   as `failed` and is never sent again. The fault does not claim that nothing
   happened, so route on `fault` to check or undo. If nothing shows what
   happened, the effect stays `uncertain` until someone supplies evidence.
+- A host may know that no byte of the request left, for example because
+  the connection was refused. A write is still recorded as `uncertain`.
+  With a status operation the report settles it as after a lost response,
+  so every fence of such a write rests on a promise of the provider that
+  replay can check. Without one the account of the host is the evidence of
+  the fence, and the retry rule applies.
+- An answer that says "not now", such as HTTP 429, is an answer in neither
+  form, so nothing shows what happened. The provider may name a shortest
+  delay. The next attempt then waits for the longer of that and the delay
+  of the policy.
+- The first settlement of an attempt stands. An answer that arrives later
+  changes nothing in the record, also if it says something else.
+
+A run that is asked to cancel claims nothing more, but an open attempt is
+still settled by these rules. An operation that only reads is fenced by
+its contract, and a write that is proved not started by its report. No
+other attempt follows, and the run ends as `cancelled`. A write of unknown
+fate stays `uncertain`, and the run stays `cancelling` until a report or an
+operator settles it. If the write turns out to be done, the event is
+recorded, no edge is taken, and the run ends as `cancelled`.
 
 `afterAnswer` in [reconcile.mjs](../tools/reconcile.mjs) returns the events
 for each case. Plans of 1.0.0 and 1.1.0 and every recorded history keep
@@ -166,13 +198,16 @@ that only reads, [the contract proves it](#what-an-answer-proves).
 3. Otherwise record `failed`, classified `transient`, with the code
    `RETRY_EXHAUSTED` and the `notStarted` report as payload and evidence. The
    step then takes its `fault` edge. A delay too large to compute is `maxMs`.
-   An operation that only reads has no report. Its payload is a diagnostic
-   of the host.
+   An operation that only reads and a write without a status operation
+   have no report. The payload is then a diagnostic of the host, and the
+   event has no `evidence`. A run with no attempt left always fails in
+   this form.
 
 If a host finds an allowed attempt after the deadline has passed, it claims
 the attempt and settles it the same way without sending it. A binding
 without a policy gets the default of the host. If the host has none, no
-other attempt is allowed and rule 3 applies at once.
+other attempt is allowed and rule 3 applies at once. A host may have a
+deadline of its own beside `deadlineMs`. The earlier of the two counts.
 
 The policy counts the attempts that were sent under its binding. An attempt
 that named a child and was

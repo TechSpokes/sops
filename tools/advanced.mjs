@@ -7,7 +7,7 @@ import { escape, readBinding } from './bindings.mjs'
 import { flattenOne, reduceOrdered } from './aggregate.mjs'
 import { resolve } from './offline-resources.mjs'
 import { bounded, shallow } from './levels.mjs'
-import { largestValue, size, small } from './size.mjs'
+import { largestValue, size, small, wellFormed } from './size.mjs'
 import { usableSchemas } from './locked-schemas.mjs'
 import { replayHistory } from './history.mjs'
 import { digest } from './plan.mjs'
@@ -313,7 +313,7 @@ export function advancedReplay({ plan, revision }, sources) {
         } else {
           const edge = signalEdge(row.request, value)
           // A decision is the value of its step.
-          if (thorough && (edge === 'approved' || edge === 'rejected') && !small(value)) throw Error('WRONG_SIGNAL')
+          if (thorough && (edge === 'approved' || edge === 'rejected') && !(small(value) && wellFormed(value))) throw Error('WRONG_SIGNAL')
           const identity = JSON.stringify([node.wait?.source ?? null,value.id])
           if (seen.has(identity)) throw Error('DUPLICATE_SIGNAL')
           seen.add(identity)

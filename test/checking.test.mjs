@@ -701,3 +701,18 @@ test('endings of 200 steps do not depend on the number of paths', () => {
   assert.deepEqual(endings(bundle), [{ step: 'end', kind: 'RETURN', always: [], may: ['s0'] }])
   assert.ok(performance.now() - started < 2000)
 })
+
+test('the names of unusable schemas do not depend on the order of the keys in a map', async () => {
+  const { schemaGraph } = await import('../tools/locked-schemas.mjs')
+  const id = 'https://example.org/schemas/order'
+  const words = (...names) => {
+    const defs = Object.fromEntries(names.map(name => [name, { minimun: 1 }]))
+    const properties = Object.fromEntries(names.map(name => [name, { $ref: id + '#/$defs/' + name }]))
+    return schemaGraph(new Map([[id, { $id: id, type: 'object', properties, $defs: defs }]])).survey(id).words
+  }
+  const sorted = ['b', 'a', 'c'].sort().map(name => id + '#/$defs/' + name + '/minimun')
+  assert.deepEqual(words('b', 'a', 'c'), sorted)
+  assert.deepEqual(words('c', 'b', 'a'), sorted)
+  // Names that a parser of ECMAScript would move to the front.
+  assert.deepEqual(words('b', '10', '9'), ['10', '9', 'b'].map(name => id + '#/$defs/' + name + '/minimun'))
+})

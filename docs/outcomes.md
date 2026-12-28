@@ -372,6 +372,17 @@ has 1 byte, `1E3` has 4 and `1e21` has 5. The text that arrives can
 therefore be shorter than the value, and a value is measured after it is
 read. Count without recursion, and stop once the bound is passed.
 
+**Numbers.** A number of a value, and of an answer in a
+[script](testing.md), is a finite double as ECMAScript reads it from JSON.
+It may have a fraction. Its canonical form is the one that ECMAScript
+writes: `1.0` is `1`, `-0` is `0` and `1e21` is `1e+21`. A whole number
+beyond 9,007,199,254,740,991 is not exact, so carry it as text.
+
+**Text.** A text with half of a surrogate pair, in a value or in a key, has
+no form in UTF-8. In a 1.2.0 plan it fits no schema, so every door refuses
+it like a value that is too large. The table above counts it only so that
+every value has a size.
+
 The bound holds for every value of the run. The place decides what follows
 for a larger one.
 

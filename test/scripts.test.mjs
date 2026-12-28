@@ -464,3 +464,22 @@ test('a small bound switches to a repeatable random sample', () => {
   assert.deepEqual(run('7'), report)
   assert.throws(() => explore({ ...join('1.2.0'), script: {} }, inputs), /MISSING_SAMPLE go\/0/)
 })
+
+test('an error inside a called workflow names every open call with the calling step', async () => {
+  const { inside } = await import('../tools/script.mjs')
+  const thrown = run => {
+    try {
+      run()
+    } catch (error) {
+      return error.message
+    }
+  }
+  const fail = message => () => { throw Error(message) }
+  assert.equal(thrown(() => inside('review', fail('UNCERTAIN notify'))), 'UNCERTAIN review.notify')
+  assert.equal(thrown(() => inside('review', fail('UNCERTAIN notify ask/0 ask/1'))), 'UNCERTAIN review.notify review.ask/0 review.ask/1')
+  // Two levels down, each name gets both calls.
+  assert.equal(thrown(() => inside('order', () => inside('review', fail('UNCERTAIN notify ask')))), 'UNCERTAIN order.review.notify order.review.ask')
+  // What follows the step of another code is detail and stays.
+  assert.equal(thrown(() => inside('review', fail('WRONG_SIGNAL ask expected approved'))), 'WRONG_SIGNAL review.ask expected approved')
+  assert.equal(thrown(() => inside('review', fail('STUCK'))), 'STUCK review')
+})

@@ -122,14 +122,16 @@ export const entryFor = (table, name) => [name, name.split('/')[0]].filter(key =
 export const lookup = (table, name) => entryFor(table, name)[1]
 
 // Name what went wrong inside a called workflow after the call, so that
-// `UNANSWERED notify` becomes `UNANSWERED review.notify`.
+// `UNANSWERED notify` becomes `UNANSWERED review.notify`. `UNCERTAIN` names
+// every open call, and each name gets the call.
 export function inside(name, run) {
   try {
     return run()
   } catch (error) {
     const [code, step, ...detail] = error.message.split(' ')
     if (!/^[A-Z][A-Z_]+$/.test(code)) throw error
-    throw Error([code, step ? name + '.' + step : name, ...detail].join(' '))
+    const rest = code === 'UNCERTAIN' ? detail.map(other => name + '.' + other) : detail
+    throw Error([code, step ? name + '.' + step : name, ...rest].join(' '))
   }
 }
 
