@@ -69,7 +69,9 @@ settles nothing.
 
 Replay checks the evidence again and rejects a mismatch with
 `INVALID_EVIDENCE`. For a write with a reconcile operation the evidence of
-every fence is such a report. An operator who settles an effect by hand
+every fence is such a report. Under a 1.2.0 plan the same holds for every
+`succeeded` or `failed` event after `uncertain` and for every
+`RETRY_EXHAUSTED`: without the report replay refuses them. An operator who settles an effect by hand
 supplies one as well.
 
 A write without a status operation has no report. Its operator records the
@@ -92,9 +94,11 @@ take the key. The provider bound to the write must offer both.
 
 Code refuses every answer that the contract does not allow. For a plan from
 1.2.0 that refusal is an ordinary exit of the step, and the `effects` that
-the operation declares decide what is recorded. A run never waits for ever
-because an answer could not be used, and an effect that may have happened
-is never sent again without evidence.
+the operation declares decide what is recorded. An effect that may have
+happened is never sent again without evidence. A run does not wait because
+an answer could not be used, with one exception: a write of unknown fate
+waits as long as its status operation answers `unknown` and no operator
+settles it.
 
 An answer that arrives complete is not a lost response, also when it cannot
 be used. That is the case in both forms.

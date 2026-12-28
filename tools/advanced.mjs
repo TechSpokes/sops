@@ -271,11 +271,15 @@ export function advancedReplay({ plan, revision }, sources) {
               ordered[next] !== row) throw Error('INVALID_CLAIM')
           row.phase = 'claimed'
           row.attempted = true
+          row.uncertain = false
           next = open(next)
           active++
           continue
         }
-        if (event.kind === 'uncertain') continue
+        if (event.kind === 'uncertain') {
+          row.uncertain = true
+          continue
+        }
         const { operation, reconcile } = row.request
         // A status report settles the call it was asked about. A call to a
         // workflow is settled by looking up the child instead.
@@ -291,6 +295,10 @@ export function advancedReplay({ plan, revision }, sources) {
           continue
         }
         const value = load(event.payload)
+        // The report decides what became of an uncertain write with a status
+        // operation, and it alone shows that no attempt is left.
+        if (thorough && reconcile && !d.child && !event.evidence &&
+            (row.uncertain || (event.kind === 'failed' && event.code === 'RETRY_EXHAUSTED'))) throw Error('INVALID_EVIDENCE')
         if (event.evidence) evidence(value)
         if (event.kind === 'failed') {
           const { code, classification } = event

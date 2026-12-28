@@ -108,6 +108,19 @@ test('runs with a settled effect replay, and altered evidence is rejected', () =
   const { status, ready, outstanding } = replay(writes.plan, open)
   assert.deepEqual([status, ready, outstanding.map(o => o.effect)], [expected.status, [], expected.outstanding.map(o => o.effect)])
   for (const [name, { error, ...run }] of Object.entries(writes.forged)) assert.throws(() => replay(writes.plan, run), { message: error }, name)
+  // Three of them only lack the report of the event that settles the call.
+  const bare = Object.entries(writes.forged).filter(([, { history }]) => history.events.every(event => !event.evidence))
+  assert.deepEqual(bare.map(([name]) => name),
+    ['success after uncertain without a report', 'declared error after uncertain without a report', 'exhausted without a report'])
+  // An attempt that was claimed after the fence is not uncertain, so its
+  // success needs no report.
+  const kinds = writes.runs['not-started'].history.events.map(event => event.kind + (event.evidence ? ' with a report' : ''))
+  assert.deepEqual(kinds.slice(0, 5), ['claimed', 'uncertain', 'fencedNotStarted with a report', 'claimed', 'succeeded'])
+  // A failure that says no attempt is left needs the report also without `uncertain`.
+  const { history, payloads } = structuredClone(writes.forged['exhausted without a report'])
+  history.events.splice(1, 1)
+  history.events.forEach((event, index) => { event.sequence = index + 1 })
+  assert.throws(() => replay(writes.plan, { history, payloads }), { message: 'INVALID_EVIDENCE' })
 })
 
 test('a retry policy never permits an attempt on an uncertain effect', () => {

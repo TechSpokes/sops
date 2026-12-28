@@ -312,6 +312,13 @@ export function writeVectors() {
     event.evidence = 'sha256-' + createHash('sha256').update(text).digest('hex')
     return { history, payloads: { ...payloads, [event.evidence]: text }, error: 'INVALID_EVIDENCE' }
   }
+  // Drop the report of the event that settles the call. After `uncertain`
+  // the report decides, and it alone shows that no attempt is left.
+  const bare = (run, kind) => {
+    const { history, payloads } = structuredClone(finished(run))
+    delete history.events.find(e => e.kind === kind).evidence
+    return { history, payloads, error: 'INVALID_EVIDENCE' }
+  }
   return {
     plan: compiled.charge,
     // A new run of the same order has another effect and the same key.
@@ -340,7 +347,10 @@ export function writeVectors() {
       'success with another output': forged(settled(done), 'succeeded', { ...done, output: { receipt: 'R2' } }),
       'success for another key': forged(settled(done), 'succeeded', { ...done, key: 'A2' }),
       'refusal without one': forged(settled(declined), 'failed', notStarted),
-      'exhausted without a fence': forged(exhausted.f, 'failed', unknown)
+      'exhausted without a fence': forged(exhausted.f, 'failed', unknown),
+      'success after uncertain without a report': bare(settled(done), 'succeeded'),
+      'declared error after uncertain without a report': bare(settled(declined), 'failed'),
+      'exhausted without a report': bare(exhausted.f, 'failed')
     },
     rejections: rejected({
       'key of another type': [{ operation: 'charge', set: { businessKey: '/amount' } }, 'INVALID_BUSINESS_KEY /requires/payments'],
