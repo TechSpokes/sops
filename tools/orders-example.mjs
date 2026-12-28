@@ -10,7 +10,7 @@ import { compose } from './compose.mjs'
 import { checkComposition } from './package.mjs'
 import { catalogDigest, compilePlan, digest } from './plan.mjs'
 import { planExample } from './plan-example.mjs'
-import { afterNotStarted, settlement, statusRequest } from './reconcile.mjs'
+import { afterAnswer, afterNotStarted, settlement, statusRequest } from './reconcile.mjs'
 import { renderTrace, trace } from './trace.mjs'
 import { readWorkflow } from './workflow.mjs'
 
@@ -38,7 +38,7 @@ const requirement = (name, operation) => ({ contract: 'https://contracts.example
 // The example's contract with other steps. Each published check is a slot.
 export function document(steps, start = Object.keys(steps)[0]) {
   const doc = readWorkflow(source)
-  Object.assign(doc.requires, { desk: requirement('desk', 'notify') },
+  Object.assign(doc.requires, { desk: requirement('desk', 'notify'), ledger: requirement('payments', 'chargeStatus') },
     Object.fromEntries(contract.map(op => [op.operation, { contract: op.contract, operation: op.operation }])))
   const text = JSON.stringify(steps)
   for (const slot of Object.keys(doc.requires)) if (!text.includes('"call":"' + slot + '"')) delete doc.requires[slot]
@@ -177,6 +177,27 @@ export function checkVectors() {
 
 // ---- Writes
 const policy = { maxAttempts: 3, backoff: { initialMs: 100, factor: 2, maxMs: 300 }, deadlineMs: 1000 }
+// A write without a status operation and a read, each with a `fault` edge,
+// and the read without one. See "What an answer proves" in docs/writes.md.
+const lookup = { call: 'ledger', input: { object: { key: from('/input/order'), effect: literal('sha256-' + '0'.repeat(64)), attempt: literal(1) } },
+  success: 'end' }
+const answered = {
+  notify: { go: { call: 'desk', input: from('/input'), success: 'end', fault: 'unavailable' }, end: show('/entry/edge'), unavailable },
+  lookup: { go: { ...lookup, fault: 'unavailable' }, end: show('/entry/edge'), unavailable },
+  lookupWithoutFault: { go: lookup, end: show('/entry/edge') }
+}
+const reasons = ['invalidOutput', 'timeout', 'transport', 'transient', 'interrupted']
+// What each kind of operation records for each reason, and for a read also
+// with the last attempt and without a policy.
+function answerCases() {
+  const kinds = [['none', false], ['read', false], ['write', true], ['write', false]]
+  const first = { attempt: 1, elapsedMs: 0 }
+  const row = (effects, reconcile, reason, policy, progress) =>
+    ({ effects, reconcile, reason, policy, ...progress, ...afterAnswer({ effects, reconcile }, reason, policy ?? undefined, progress) })
+  return [...kinds.flatMap(([effects, reconcile]) => reasons.map(reason => row(effects, reconcile, reason, policy, first))),
+    row('read', false, 'timeout', policy, { attempt: 3, elapsedMs: 300 }), row('read', false, 'timeout', policy, { attempt: 1, elapsedMs: 901 }),
+    row('read', false, 'timeout', null, first), row('none', false, 'transient', null, first), row('read', false, 'invalidOutput', null, first)]
+}
 export function writeVectors() {
   const locked = deps()
   const compiled = plans(locked)
@@ -219,6 +240,40 @@ export function writeVectors() {
   const reports = [done, declined, notStarted, unknown,
     { key, status: 'completed' }, { ...done, output: { ticket: 'T1' } }, { ...declined, code: 'unavailable' }, { ...declined, value: {} },
     { ...done, key: 'A2' }, { ...notStarted, key: 'A2' }, { status: 'notStarted' }, { key, status: 'maybe' }, {}]
+  // Runs that end without an answer that can be used.
+  const others = Object.fromEntries(Object.entries(answered).map(([name, steps]) =>
+    [name, compilePlan(JSON.stringify(document(steps)), locked)]))
+  const begin = name => fixture(order, name ? others[name] : compiled.charge, digest('orders deployment'), { sources: locked.sources, record: true })
+  // Record what the rule says for the attempt in hand. `supply` gives the
+  // evidence of a fence, which for a read is its operation in the plan.
+  function record(f, delivery, reason, limits, progress = { attempt: delivery.attempt, elapsedMs: 0 }) {
+    const { operation, reconcile } = f.read().outstanding.find(request => request.effect === delivery.effect)
+    const { events, then } = afterAnswer({ effects: operation.effects, reconcile: Boolean(reconcile) }, reason, limits, progress)
+    for (const { kind, delayMs, ...rest } of events) {
+      if (kind === 'failed') f.settle(delivery, {}, rest)
+      else f.append({ kind, delivery, ...rest, ...(kind === 'fencedNotStarted' && { evidence: f.store(operation) }) })
+    }
+    return then
+  }
+  function unusable(name, reason, limits, finish = () => {}) {
+    const f = begin(name)
+    const delivery = f.claim()
+    finish(f, delivery, record(f, delivery, reason, limits))
+    return f
+  }
+  const answers = {
+    cases: answerCases(),
+    plans: others,
+    runs: Object.fromEntries(Object.entries({
+      'unusable answer of a write with a status operation': [undefined, unusable(undefined, 'invalidOutput', policy, (f, delivery) => apply(f, delivery, done))],
+      'unusable answer of a write without a status operation': ['notify', unusable('notify', 'invalidOutput', policy)],
+      'unusable answer of a read': ['lookup', unusable('lookup', 'invalidOutput', policy)],
+      'unusable answer of a read without a fault edge': ['lookupWithoutFault', unusable('lookupWithoutFault', 'invalidOutput', policy)],
+      'lost answer of a read with another attempt': ['lookup', unusable('lookup', 'timeout', policy, f => f.settle(f.claim(undefined, 2), unknown))],
+      'lost answer of a read without a policy': ['lookup', unusable('lookup', 'timeout')]
+    }).map(([name, [plan, f]]) => [name, { ...(plan && { plan }), ...finished(f) }])),
+    open: { 'lost answer of a write without a status operation': { plan: 'notify', ...open(unusable('notify', 'timeout', policy)) } }
+  }
   // Replace the evidence of one event. A replay must reject each of these.
   const forged = (run, kind, evidence) => {
     const { history, payloads } = structuredClone(finished(run))
@@ -246,6 +301,7 @@ export function writeVectors() {
       ({ attempt, elapsedMs, expected: afterNotStarted(policy, { attempt, elapsedMs }) })) },
     runs: { completed: finished(settled(done)), failed: finished(settled(declined)), 'not-started': finished(again), 'retry-exhausted': finished(exhausted.f) },
     open: { unknown: open(settled(unknown)) },
+    answers,
     forged: {
       'fence with a completed report': forged(again, 'fencedNotStarted', done),
       'fence with an unknown report': forged(again, 'fencedNotStarted', unknown),

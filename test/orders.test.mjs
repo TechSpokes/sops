@@ -9,7 +9,7 @@ import { childAdmission, childOutcome, childRuns } from '../tools/children.mjs'
 import { childExecution, replayHistory } from '../tools/history.mjs'
 import { checkVectors, childVectors, deps, document, documents, order, withOperation as changed, writeVectors } from '../tools/orders-example.mjs'
 import { catalogDigest, compile, compilePlan, digest } from '../tools/plan.mjs'
-import { afterNotStarted } from '../tools/reconcile.mjs'
+import { afterAnswer, afterNotStarted } from '../tools/reconcile.mjs'
 
 const load = path => JSON.parse(readFileSync(new URL('../' + path, import.meta.url)))
 const [checks, writes, children] = ['checks', 'writes', 'children'].map(name => load('conformance/' + name + '.json'))
@@ -115,6 +115,59 @@ test('a retry policy never permits an attempt on an uncertain effect', () => {
   const { policy } = writes.retry
   assert.equal(afterNotStarted({ maxAttempts: 999, backoff: { initialMs: 0, factor: 10, maxMs: 5 }, deadlineMs: 9 }, { attempt: 400, elapsedMs: 0 }).delayMs, 0)
   for (const { attempt, elapsedMs, expected } of writes.retry.cases) assert.deepEqual(afterNotStarted(policy, { attempt, elapsedMs }), expected)
+})
+
+test('an answer that cannot be used ends the attempt by the declared effects', () => {
+  const { cases, plans, runs, open } = writes.answers
+  const { policy } = writes.retry
+  const first = { attempt: 1, elapsedMs: 0 }
+  const told = (effects, reconcile, reason, limits = policy, progress = first) => {
+    const { events, then } = afterAnswer({ effects, reconcile }, reason, limits, progress)
+    return [...events.map(event => Object.values(event).join(' ')), then]
+  }
+  const refused = ['failed invalidOutput INVALID_OUTPUT', 'fault']
+  const exhausted = ['failed transient RETRY_EXHAUSTED', 'fault']
+  // A complete answer proves that the call was executed. It is not sent again.
+  assert.deepEqual(told('none', false, 'invalidOutput'), refused)
+  assert.deepEqual(told('read', false, 'invalidOutput'), refused)
+  assert.deepEqual(told('write', false, 'invalidOutput'), refused)
+  assert.deepEqual(told('write', true, 'invalidOutput'), ['uncertain invalidOutput', 'reconcile'])
+  for (const reason of ['timeout', 'transport', 'transient', 'interrupted']) {
+    // A read had no effect, so it is tried again or fails. It never stays uncertain.
+    for (const effects of ['none', 'read']) {
+      assert.deepEqual(told(effects, false, reason), ['uncertain ' + reason, 'fencedNotStarted 100', 'retry'])
+      assert.deepEqual(told(effects, false, reason, policy, { attempt: 3, elapsedMs: 300 }), exhausted)
+      assert.deepEqual(told(effects, false, reason, null), exhausted)
+    }
+    // A write may have happened and is never sent again without evidence.
+    assert.deepEqual(told('write', true, reason), ['uncertain ' + reason, 'reconcile'])
+    assert.deepEqual(told('write', false, reason, null), ['uncertain ' + reason, 'uncertain'])
+  }
+  assert.throws(() => afterAnswer({ effects: 'pure' }, 'timeout', policy, first), /INVALID_EFFECTS/)
+  for (const { effects, reconcile, reason, policy: limits, attempt, elapsedMs, events, then } of cases)
+    assert.deepEqual(afterAnswer({ effects, reconcile }, reason, limits ?? undefined, { attempt, elapsedMs }), { events, then })
+  assert.equal(cases.length, 25)
+
+  // The recorded events replay, and a failed attempt takes the fault edge.
+  const end = Object.fromEntries(Object.entries(runs).map(([name, { plan, expected, trace, ...run }]) => {
+    assert.deepEqual(replay(plan ? plans[plan] : writes.plan, run), expected, name)
+    return [name, [...run.history.events.filter(e => e.kind !== 'transition' && e.kind !== 'claimed').map(e => e.kind), JSON.stringify(expected.value)]]
+  }))
+  const unavailable = code => JSON.stringify({ code: 'unavailable', value: { code, step: 'go' } })
+  assert.deepEqual(end, {
+    'unusable answer of a write with a status operation': ['uncertain', 'succeeded', 'returned', '{"receipt":"success"}'],
+    'unusable answer of a write without a status operation': ['failed', 'terminated', unavailable('INVALID_OUTPUT')],
+    'unusable answer of a read': ['failed', 'terminated', unavailable('INVALID_OUTPUT')],
+    'unusable answer of a read without a fault edge': ['failed', 'terminated', '{"fault":"invalidOutput","code":"INVALID_OUTPUT"}'],
+    'lost answer of a read with another attempt': ['uncertain', 'fencedNotStarted', 'succeeded', 'returned', '{"receipt":"success"}'],
+    'lost answer of a read without a policy': ['failed', 'terminated', unavailable('RETRY_EXHAUSTED')]
+  })
+  // The second attempt of the read keeps the effect and has its own delivery.
+  const [one, two] = runs['lost answer of a read with another attempt'].history.events.filter(e => e.kind === 'claimed').map(e => e.delivery)
+  assert.deepEqual([one.effect === two.effect, one.delivery === two.delivery, two.attempt], [true, false, 2])
+  const [[, { plan, expected, ...waiting }]] = Object.entries(open)
+  assert.deepEqual([replay(plans[plan], waiting).status, replay(plans[plan], waiting).ready], ['pending', []])
+  assert.equal(expected.outstanding.length, 1)
 })
 
 const byRevision = new Map(Object.values(children.plans).map(bundle => [bundle.revision, bundle]))

@@ -778,6 +778,1552 @@
       }
     }
   },
+  "answers": {
+    "cases": [
+      {
+        "effects": "none",
+        "reconcile": false,
+        "reason": "invalidOutput",
+        "policy": {
+          "maxAttempts": 3,
+          "backoff": {
+            "initialMs": 100,
+            "factor": 2,
+            "maxMs": 300
+          },
+          "deadlineMs": 1000
+        },
+        "attempt": 1,
+        "elapsedMs": 0,
+        "events": [
+          {
+            "kind": "failed",
+            "classification": "invalidOutput",
+            "code": "INVALID_OUTPUT"
+          }
+        ],
+        "then": "fault"
+      },
+      {
+        "effects": "none",
+        "reconcile": false,
+        "reason": "timeout",
+        "policy": {
+          "maxAttempts": 3,
+          "backoff": {
+            "initialMs": 100,
+            "factor": 2,
+            "maxMs": 300
+          },
+          "deadlineMs": 1000
+        },
+        "attempt": 1,
+        "elapsedMs": 0,
+        "events": [
+          {
+            "kind": "uncertain",
+            "reason": "timeout"
+          },
+          {
+            "kind": "fencedNotStarted",
+            "delayMs": 100
+          }
+        ],
+        "then": "retry"
+      },
+      {
+        "effects": "none",
+        "reconcile": false,
+        "reason": "transport",
+        "policy": {
+          "maxAttempts": 3,
+          "backoff": {
+            "initialMs": 100,
+            "factor": 2,
+            "maxMs": 300
+          },
+          "deadlineMs": 1000
+        },
+        "attempt": 1,
+        "elapsedMs": 0,
+        "events": [
+          {
+            "kind": "uncertain",
+            "reason": "transport"
+          },
+          {
+            "kind": "fencedNotStarted",
+            "delayMs": 100
+          }
+        ],
+        "then": "retry"
+      },
+      {
+        "effects": "none",
+        "reconcile": false,
+        "reason": "transient",
+        "policy": {
+          "maxAttempts": 3,
+          "backoff": {
+            "initialMs": 100,
+            "factor": 2,
+            "maxMs": 300
+          },
+          "deadlineMs": 1000
+        },
+        "attempt": 1,
+        "elapsedMs": 0,
+        "events": [
+          {
+            "kind": "uncertain",
+            "reason": "transient"
+          },
+          {
+            "kind": "fencedNotStarted",
+            "delayMs": 100
+          }
+        ],
+        "then": "retry"
+      },
+      {
+        "effects": "none",
+        "reconcile": false,
+        "reason": "interrupted",
+        "policy": {
+          "maxAttempts": 3,
+          "backoff": {
+            "initialMs": 100,
+            "factor": 2,
+            "maxMs": 300
+          },
+          "deadlineMs": 1000
+        },
+        "attempt": 1,
+        "elapsedMs": 0,
+        "events": [
+          {
+            "kind": "uncertain",
+            "reason": "interrupted"
+          },
+          {
+            "kind": "fencedNotStarted",
+            "delayMs": 100
+          }
+        ],
+        "then": "retry"
+      },
+      {
+        "effects": "read",
+        "reconcile": false,
+        "reason": "invalidOutput",
+        "policy": {
+          "maxAttempts": 3,
+          "backoff": {
+            "initialMs": 100,
+            "factor": 2,
+            "maxMs": 300
+          },
+          "deadlineMs": 1000
+        },
+        "attempt": 1,
+        "elapsedMs": 0,
+        "events": [
+          {
+            "kind": "failed",
+            "classification": "invalidOutput",
+            "code": "INVALID_OUTPUT"
+          }
+        ],
+        "then": "fault"
+      },
+      {
+        "effects": "read",
+        "reconcile": false,
+        "reason": "timeout",
+        "policy": {
+          "maxAttempts": 3,
+          "backoff": {
+            "initialMs": 100,
+            "factor": 2,
+            "maxMs": 300
+          },
+          "deadlineMs": 1000
+        },
+        "attempt": 1,
+        "elapsedMs": 0,
+        "events": [
+          {
+            "kind": "uncertain",
+            "reason": "timeout"
+          },
+          {
+            "kind": "fencedNotStarted",
+            "delayMs": 100
+          }
+        ],
+        "then": "retry"
+      },
+      {
+        "effects": "read",
+        "reconcile": false,
+        "reason": "transport",
+        "policy": {
+          "maxAttempts": 3,
+          "backoff": {
+            "initialMs": 100,
+            "factor": 2,
+            "maxMs": 300
+          },
+          "deadlineMs": 1000
+        },
+        "attempt": 1,
+        "elapsedMs": 0,
+        "events": [
+          {
+            "kind": "uncertain",
+            "reason": "transport"
+          },
+          {
+            "kind": "fencedNotStarted",
+            "delayMs": 100
+          }
+        ],
+        "then": "retry"
+      },
+      {
+        "effects": "read",
+        "reconcile": false,
+        "reason": "transient",
+        "policy": {
+          "maxAttempts": 3,
+          "backoff": {
+            "initialMs": 100,
+            "factor": 2,
+            "maxMs": 300
+          },
+          "deadlineMs": 1000
+        },
+        "attempt": 1,
+        "elapsedMs": 0,
+        "events": [
+          {
+            "kind": "uncertain",
+            "reason": "transient"
+          },
+          {
+            "kind": "fencedNotStarted",
+            "delayMs": 100
+          }
+        ],
+        "then": "retry"
+      },
+      {
+        "effects": "read",
+        "reconcile": false,
+        "reason": "interrupted",
+        "policy": {
+          "maxAttempts": 3,
+          "backoff": {
+            "initialMs": 100,
+            "factor": 2,
+            "maxMs": 300
+          },
+          "deadlineMs": 1000
+        },
+        "attempt": 1,
+        "elapsedMs": 0,
+        "events": [
+          {
+            "kind": "uncertain",
+            "reason": "interrupted"
+          },
+          {
+            "kind": "fencedNotStarted",
+            "delayMs": 100
+          }
+        ],
+        "then": "retry"
+      },
+      {
+        "effects": "write",
+        "reconcile": true,
+        "reason": "invalidOutput",
+        "policy": {
+          "maxAttempts": 3,
+          "backoff": {
+            "initialMs": 100,
+            "factor": 2,
+            "maxMs": 300
+          },
+          "deadlineMs": 1000
+        },
+        "attempt": 1,
+        "elapsedMs": 0,
+        "events": [
+          {
+            "kind": "uncertain",
+            "reason": "invalidOutput"
+          }
+        ],
+        "then": "reconcile"
+      },
+      {
+        "effects": "write",
+        "reconcile": true,
+        "reason": "timeout",
+        "policy": {
+          "maxAttempts": 3,
+          "backoff": {
+            "initialMs": 100,
+            "factor": 2,
+            "maxMs": 300
+          },
+          "deadlineMs": 1000
+        },
+        "attempt": 1,
+        "elapsedMs": 0,
+        "events": [
+          {
+            "kind": "uncertain",
+            "reason": "timeout"
+          }
+        ],
+        "then": "reconcile"
+      },
+      {
+        "effects": "write",
+        "reconcile": true,
+        "reason": "transport",
+        "policy": {
+          "maxAttempts": 3,
+          "backoff": {
+            "initialMs": 100,
+            "factor": 2,
+            "maxMs": 300
+          },
+          "deadlineMs": 1000
+        },
+        "attempt": 1,
+        "elapsedMs": 0,
+        "events": [
+          {
+            "kind": "uncertain",
+            "reason": "transport"
+          }
+        ],
+        "then": "reconcile"
+      },
+      {
+        "effects": "write",
+        "reconcile": true,
+        "reason": "transient",
+        "policy": {
+          "maxAttempts": 3,
+          "backoff": {
+            "initialMs": 100,
+            "factor": 2,
+            "maxMs": 300
+          },
+          "deadlineMs": 1000
+        },
+        "attempt": 1,
+        "elapsedMs": 0,
+        "events": [
+          {
+            "kind": "uncertain",
+            "reason": "transient"
+          }
+        ],
+        "then": "reconcile"
+      },
+      {
+        "effects": "write",
+        "reconcile": true,
+        "reason": "interrupted",
+        "policy": {
+          "maxAttempts": 3,
+          "backoff": {
+            "initialMs": 100,
+            "factor": 2,
+            "maxMs": 300
+          },
+          "deadlineMs": 1000
+        },
+        "attempt": 1,
+        "elapsedMs": 0,
+        "events": [
+          {
+            "kind": "uncertain",
+            "reason": "interrupted"
+          }
+        ],
+        "then": "reconcile"
+      },
+      {
+        "effects": "write",
+        "reconcile": false,
+        "reason": "invalidOutput",
+        "policy": {
+          "maxAttempts": 3,
+          "backoff": {
+            "initialMs": 100,
+            "factor": 2,
+            "maxMs": 300
+          },
+          "deadlineMs": 1000
+        },
+        "attempt": 1,
+        "elapsedMs": 0,
+        "events": [
+          {
+            "kind": "failed",
+            "classification": "invalidOutput",
+            "code": "INVALID_OUTPUT"
+          }
+        ],
+        "then": "fault"
+      },
+      {
+        "effects": "write",
+        "reconcile": false,
+        "reason": "timeout",
+        "policy": {
+          "maxAttempts": 3,
+          "backoff": {
+            "initialMs": 100,
+            "factor": 2,
+            "maxMs": 300
+          },
+          "deadlineMs": 1000
+        },
+        "attempt": 1,
+        "elapsedMs": 0,
+        "events": [
+          {
+            "kind": "uncertain",
+            "reason": "timeout"
+          }
+        ],
+        "then": "uncertain"
+      },
+      {
+        "effects": "write",
+        "reconcile": false,
+        "reason": "transport",
+        "policy": {
+          "maxAttempts": 3,
+          "backoff": {
+            "initialMs": 100,
+            "factor": 2,
+            "maxMs": 300
+          },
+          "deadlineMs": 1000
+        },
+        "attempt": 1,
+        "elapsedMs": 0,
+        "events": [
+          {
+            "kind": "uncertain",
+            "reason": "transport"
+          }
+        ],
+        "then": "uncertain"
+      },
+      {
+        "effects": "write",
+        "reconcile": false,
+        "reason": "transient",
+        "policy": {
+          "maxAttempts": 3,
+          "backoff": {
+            "initialMs": 100,
+            "factor": 2,
+            "maxMs": 300
+          },
+          "deadlineMs": 1000
+        },
+        "attempt": 1,
+        "elapsedMs": 0,
+        "events": [
+          {
+            "kind": "uncertain",
+            "reason": "transient"
+          }
+        ],
+        "then": "uncertain"
+      },
+      {
+        "effects": "write",
+        "reconcile": false,
+        "reason": "interrupted",
+        "policy": {
+          "maxAttempts": 3,
+          "backoff": {
+            "initialMs": 100,
+            "factor": 2,
+            "maxMs": 300
+          },
+          "deadlineMs": 1000
+        },
+        "attempt": 1,
+        "elapsedMs": 0,
+        "events": [
+          {
+            "kind": "uncertain",
+            "reason": "interrupted"
+          }
+        ],
+        "then": "uncertain"
+      },
+      {
+        "effects": "read",
+        "reconcile": false,
+        "reason": "timeout",
+        "policy": {
+          "maxAttempts": 3,
+          "backoff": {
+            "initialMs": 100,
+            "factor": 2,
+            "maxMs": 300
+          },
+          "deadlineMs": 1000
+        },
+        "attempt": 3,
+        "elapsedMs": 300,
+        "events": [
+          {
+            "kind": "failed",
+            "classification": "transient",
+            "code": "RETRY_EXHAUSTED"
+          }
+        ],
+        "then": "fault"
+      },
+      {
+        "effects": "read",
+        "reconcile": false,
+        "reason": "timeout",
+        "policy": {
+          "maxAttempts": 3,
+          "backoff": {
+            "initialMs": 100,
+            "factor": 2,
+            "maxMs": 300
+          },
+          "deadlineMs": 1000
+        },
+        "attempt": 1,
+        "elapsedMs": 901,
+        "events": [
+          {
+            "kind": "failed",
+            "classification": "transient",
+            "code": "RETRY_EXHAUSTED"
+          }
+        ],
+        "then": "fault"
+      },
+      {
+        "effects": "read",
+        "reconcile": false,
+        "reason": "timeout",
+        "policy": null,
+        "attempt": 1,
+        "elapsedMs": 0,
+        "events": [
+          {
+            "kind": "failed",
+            "classification": "transient",
+            "code": "RETRY_EXHAUSTED"
+          }
+        ],
+        "then": "fault"
+      },
+      {
+        "effects": "none",
+        "reconcile": false,
+        "reason": "transient",
+        "policy": null,
+        "attempt": 1,
+        "elapsedMs": 0,
+        "events": [
+          {
+            "kind": "failed",
+            "classification": "transient",
+            "code": "RETRY_EXHAUSTED"
+          }
+        ],
+        "then": "fault"
+      },
+      {
+        "effects": "read",
+        "reconcile": false,
+        "reason": "invalidOutput",
+        "policy": null,
+        "attempt": 1,
+        "elapsedMs": 0,
+        "events": [
+          {
+            "kind": "failed",
+            "classification": "invalidOutput",
+            "code": "INVALID_OUTPUT"
+          }
+        ],
+        "then": "fault"
+      }
+    ],
+    "plans": {
+      "notify": {
+        "plan": {
+          "catalogIntegrity": "sha256-d35eb92594fab25cba6c224fd36af73078bd0139e9d9ea178196e76235c5349a",
+          "lock": {
+            "entry": "org.example.orders",
+            "lockVersion": "1.0.0",
+            "resources": [
+              {
+                "alias": "org.example.orders",
+                "dialect": "https://json-schema.org/draft/2020-12/schema",
+                "id": "https://schemas.example.org/orders/payloads/1",
+                "imports": [
+                  "org.example.sops.checks"
+                ],
+                "integrity": "sha256-d441ade6c292ce88ef41ef43455012073fc405f5fe30d950b74bfe4f1d8257aa",
+                "retrieval": "https://schemas.example.org/orders/payloads/1",
+                "version": "1.0.0"
+              },
+              {
+                "alias": "org.example.sops.checks",
+                "dialect": "https://json-schema.org/draft/2020-12/schema",
+                "id": "https://example.org/sops/checks/1.0.0",
+                "imports": [],
+                "integrity": "sha256-26fb7504eece00e96f3efdb573e0630e2b646b8e8fb15423da4d8d8709ae3f6b",
+                "retrieval": "https://example.org/sops/checks/1.0.0",
+                "version": "1.0.0"
+              }
+            ]
+          },
+          "nodes": [
+            {
+              "id": "end",
+              "return": {
+                "object": {
+                  "receipt": {
+                    "from": "/entry/edge"
+                  }
+                }
+              }
+            },
+            {
+              "fault": "unavailable",
+              "id": "go",
+              "input": {
+                "from": "/input"
+              },
+              "operation": {
+                "businessKey": "/order",
+                "cancellation": "cooperative",
+                "contract": "https://contracts.example.org/orders/desk/1",
+                "effects": "write",
+                "errors": {},
+                "idempotency": "keyed",
+                "input": {
+                  "$ref": "https://schemas.example.org/orders/order/1"
+                },
+                "interaction": "requestReply",
+                "operation": "notify",
+                "output": {
+                  "$ref": "https://schemas.example.org/orders/notice/1"
+                },
+                "permissions": []
+              },
+              "slot": "desk",
+              "success": "end"
+            },
+            {
+              "fail": "unavailable",
+              "id": "unavailable",
+              "payload": {
+                "object": {
+                  "code": {
+                    "from": "/entry/code"
+                  },
+                  "step": {
+                    "from": "/entry/step"
+                  }
+                }
+              }
+            }
+          ],
+          "provides": {
+            "businessKey": "/order",
+            "cancellation": "cooperative",
+            "contract": "https://contracts.example.org/orders/service/1",
+            "effects": "write",
+            "errors": {
+              "declined": {
+                "$ref": "https://schemas.example.org/orders/reason/1"
+              },
+              "unavailable": {
+                "$ref": "https://schemas.example.org/orders/origin/1"
+              }
+            },
+            "idempotency": "keyed",
+            "input": {
+              "$ref": "https://schemas.example.org/orders/order/1"
+            },
+            "interaction": "requestReply",
+            "operation": "place",
+            "output": {
+              "$ref": "https://schemas.example.org/orders/confirmation/1"
+            },
+            "permissions": []
+          },
+          "schemaVersion": "1.2.0",
+          "start": "go",
+          "workflow": "https://example.org/workflows/orders/1"
+        },
+        "revision": "sha256-3fb3529fda6269d96546f3c78e23ce26525a1ebcd5a299012f69c66f4e49a381",
+        "sourceMap": {
+          "end": {
+            "pointer": "/steps/end"
+          },
+          "go": {
+            "pointer": "/steps/go"
+          },
+          "unavailable": {
+            "pointer": "/steps/unavailable"
+          }
+        }
+      },
+      "lookup": {
+        "plan": {
+          "catalogIntegrity": "sha256-d35eb92594fab25cba6c224fd36af73078bd0139e9d9ea178196e76235c5349a",
+          "lock": {
+            "entry": "org.example.orders",
+            "lockVersion": "1.0.0",
+            "resources": [
+              {
+                "alias": "org.example.orders",
+                "dialect": "https://json-schema.org/draft/2020-12/schema",
+                "id": "https://schemas.example.org/orders/payloads/1",
+                "imports": [
+                  "org.example.sops.checks"
+                ],
+                "integrity": "sha256-d441ade6c292ce88ef41ef43455012073fc405f5fe30d950b74bfe4f1d8257aa",
+                "retrieval": "https://schemas.example.org/orders/payloads/1",
+                "version": "1.0.0"
+              },
+              {
+                "alias": "org.example.sops.checks",
+                "dialect": "https://json-schema.org/draft/2020-12/schema",
+                "id": "https://example.org/sops/checks/1.0.0",
+                "imports": [],
+                "integrity": "sha256-26fb7504eece00e96f3efdb573e0630e2b646b8e8fb15423da4d8d8709ae3f6b",
+                "retrieval": "https://example.org/sops/checks/1.0.0",
+                "version": "1.0.0"
+              }
+            ]
+          },
+          "nodes": [
+            {
+              "id": "end",
+              "return": {
+                "object": {
+                  "receipt": {
+                    "from": "/entry/edge"
+                  }
+                }
+              }
+            },
+            {
+              "fault": "unavailable",
+              "id": "go",
+              "input": {
+                "object": {
+                  "attempt": {
+                    "value": 1
+                  },
+                  "effect": {
+                    "value": "sha256-0000000000000000000000000000000000000000000000000000000000000000"
+                  },
+                  "key": {
+                    "from": "/input/order"
+                  }
+                }
+              },
+              "operation": {
+                "cancellation": "cooperative",
+                "contract": "https://contracts.example.org/orders/payments/1",
+                "effects": "read",
+                "errors": {},
+                "idempotency": "natural",
+                "input": {
+                  "$ref": "https://schemas.example.org/orders/attempt/1"
+                },
+                "interaction": "requestReply",
+                "operation": "chargeStatus",
+                "output": {
+                  "$ref": "https://schemas.example.org/orders/status/1"
+                },
+                "permissions": []
+              },
+              "slot": "ledger",
+              "success": "end"
+            },
+            {
+              "fail": "unavailable",
+              "id": "unavailable",
+              "payload": {
+                "object": {
+                  "code": {
+                    "from": "/entry/code"
+                  },
+                  "step": {
+                    "from": "/entry/step"
+                  }
+                }
+              }
+            }
+          ],
+          "provides": {
+            "businessKey": "/order",
+            "cancellation": "cooperative",
+            "contract": "https://contracts.example.org/orders/service/1",
+            "effects": "write",
+            "errors": {
+              "declined": {
+                "$ref": "https://schemas.example.org/orders/reason/1"
+              },
+              "unavailable": {
+                "$ref": "https://schemas.example.org/orders/origin/1"
+              }
+            },
+            "idempotency": "keyed",
+            "input": {
+              "$ref": "https://schemas.example.org/orders/order/1"
+            },
+            "interaction": "requestReply",
+            "operation": "place",
+            "output": {
+              "$ref": "https://schemas.example.org/orders/confirmation/1"
+            },
+            "permissions": []
+          },
+          "schemaVersion": "1.2.0",
+          "start": "go",
+          "workflow": "https://example.org/workflows/orders/1"
+        },
+        "revision": "sha256-514d930337c39f5f1b71b4334c2e3efccbb45351720fe86e47d967e77b0dad2a",
+        "sourceMap": {
+          "end": {
+            "pointer": "/steps/end"
+          },
+          "go": {
+            "pointer": "/steps/go"
+          },
+          "unavailable": {
+            "pointer": "/steps/unavailable"
+          }
+        }
+      },
+      "lookupWithoutFault": {
+        "plan": {
+          "catalogIntegrity": "sha256-d35eb92594fab25cba6c224fd36af73078bd0139e9d9ea178196e76235c5349a",
+          "lock": {
+            "entry": "org.example.orders",
+            "lockVersion": "1.0.0",
+            "resources": [
+              {
+                "alias": "org.example.orders",
+                "dialect": "https://json-schema.org/draft/2020-12/schema",
+                "id": "https://schemas.example.org/orders/payloads/1",
+                "imports": [
+                  "org.example.sops.checks"
+                ],
+                "integrity": "sha256-d441ade6c292ce88ef41ef43455012073fc405f5fe30d950b74bfe4f1d8257aa",
+                "retrieval": "https://schemas.example.org/orders/payloads/1",
+                "version": "1.0.0"
+              },
+              {
+                "alias": "org.example.sops.checks",
+                "dialect": "https://json-schema.org/draft/2020-12/schema",
+                "id": "https://example.org/sops/checks/1.0.0",
+                "imports": [],
+                "integrity": "sha256-26fb7504eece00e96f3efdb573e0630e2b646b8e8fb15423da4d8d8709ae3f6b",
+                "retrieval": "https://example.org/sops/checks/1.0.0",
+                "version": "1.0.0"
+              }
+            ]
+          },
+          "nodes": [
+            {
+              "id": "end",
+              "return": {
+                "object": {
+                  "receipt": {
+                    "from": "/entry/edge"
+                  }
+                }
+              }
+            },
+            {
+              "id": "go",
+              "input": {
+                "object": {
+                  "attempt": {
+                    "value": 1
+                  },
+                  "effect": {
+                    "value": "sha256-0000000000000000000000000000000000000000000000000000000000000000"
+                  },
+                  "key": {
+                    "from": "/input/order"
+                  }
+                }
+              },
+              "operation": {
+                "cancellation": "cooperative",
+                "contract": "https://contracts.example.org/orders/payments/1",
+                "effects": "read",
+                "errors": {},
+                "idempotency": "natural",
+                "input": {
+                  "$ref": "https://schemas.example.org/orders/attempt/1"
+                },
+                "interaction": "requestReply",
+                "operation": "chargeStatus",
+                "output": {
+                  "$ref": "https://schemas.example.org/orders/status/1"
+                },
+                "permissions": []
+              },
+              "slot": "ledger",
+              "success": "end"
+            }
+          ],
+          "provides": {
+            "businessKey": "/order",
+            "cancellation": "cooperative",
+            "contract": "https://contracts.example.org/orders/service/1",
+            "effects": "write",
+            "errors": {
+              "declined": {
+                "$ref": "https://schemas.example.org/orders/reason/1"
+              },
+              "unavailable": {
+                "$ref": "https://schemas.example.org/orders/origin/1"
+              }
+            },
+            "idempotency": "keyed",
+            "input": {
+              "$ref": "https://schemas.example.org/orders/order/1"
+            },
+            "interaction": "requestReply",
+            "operation": "place",
+            "output": {
+              "$ref": "https://schemas.example.org/orders/confirmation/1"
+            },
+            "permissions": []
+          },
+          "schemaVersion": "1.2.0",
+          "start": "go",
+          "workflow": "https://example.org/workflows/orders/1"
+        },
+        "revision": "sha256-aac8fc1ff760967d06be035bce1156117ca20f8e945af7348c6fe4b06c00d060",
+        "sourceMap": {
+          "end": {
+            "pointer": "/steps/end"
+          },
+          "go": {
+            "pointer": "/steps/go"
+          }
+        }
+      }
+    },
+    "runs": {
+      "unusable answer of a write with a status operation": {
+        "history": {
+          "schemaVersion": "1.1.0",
+          "execution": "example",
+          "revision": "sha256-a0fadbfdfc59b3c266b62298807064b03215baea3dbdb8b43a9fabe445338cce",
+          "input": "sha256-b877779ac06172b31e4a08e64406b767d6a1427a0be9b8d342e9c39749364aa9",
+          "deployment": "sha256-77f64d097888467982dd8f91534b969894a51d2e8eb7d2960ab15f22159d94e0",
+          "events": [
+            {
+              "kind": "claimed",
+              "delivery": {
+                "schemaVersion": "1.0.0",
+                "execution": "example",
+                "revision": "sha256-a0fadbfdfc59b3c266b62298807064b03215baea3dbdb8b43a9fabe445338cce",
+                "step": "go",
+                "itemPath": [],
+                "effect": "sha256-82186add73b4aeec7e3e941822cf152b5c738181f36d6ba25963827dda53f7f6",
+                "attempt": 1,
+                "delivery": "d0"
+              },
+              "sequence": 1
+            },
+            {
+              "kind": "uncertain",
+              "delivery": {
+                "schemaVersion": "1.0.0",
+                "execution": "example",
+                "revision": "sha256-a0fadbfdfc59b3c266b62298807064b03215baea3dbdb8b43a9fabe445338cce",
+                "step": "go",
+                "itemPath": [],
+                "effect": "sha256-82186add73b4aeec7e3e941822cf152b5c738181f36d6ba25963827dda53f7f6",
+                "attempt": 1,
+                "delivery": "d0"
+              },
+              "reason": "invalidOutput",
+              "sequence": 2
+            },
+            {
+              "delivery": {
+                "schemaVersion": "1.0.0",
+                "execution": "example",
+                "revision": "sha256-a0fadbfdfc59b3c266b62298807064b03215baea3dbdb8b43a9fabe445338cce",
+                "step": "go",
+                "itemPath": [],
+                "effect": "sha256-82186add73b4aeec7e3e941822cf152b5c738181f36d6ba25963827dda53f7f6",
+                "attempt": 1,
+                "delivery": "d0"
+              },
+              "payload": "sha256-30d7d736ed2544f1767ce8c2b4b0c72c602d63d278948d00fe04dba509d45ce6",
+              "kind": "succeeded",
+              "evidence": "sha256-75ca5a9dec8d73b971dbab1c91a3c1a5a9fcc385f5a76cfb81dc3fac85e6490c",
+              "sequence": 3
+            },
+            {
+              "kind": "transition",
+              "step": "go",
+              "itemPath": [],
+              "edge": "success",
+              "reads": "sha256-226305a692e71862f70bf5a183f95f04510db8761e4f9155d2daaae24c3aed10",
+              "sequence": 4
+            },
+            {
+              "kind": "transition",
+              "step": "end",
+              "itemPath": [],
+              "edge": "returned",
+              "reads": "sha256-31d4b0e05672136c5c90d445e86557e489125a5f4a5bfdf24c647eb1219f1b78",
+              "sequence": 5
+            },
+            {
+              "kind": "returned",
+              "payload": "sha256-cc44e6efb2221184b470162f03a875661ceb9d662919fc4632d709f8ce6c1c8c",
+              "sequence": 6
+            }
+          ]
+        },
+        "expected": {
+          "status": "returned",
+          "value": {
+            "receipt": "success"
+          },
+          "ready": []
+        },
+        "payloads": {
+          "sha256-b877779ac06172b31e4a08e64406b767d6a1427a0be9b8d342e9c39749364aa9": "{\"order\":\"A1\",\"amount\":30}",
+          "sha256-30d7d736ed2544f1767ce8c2b4b0c72c602d63d278948d00fe04dba509d45ce6": "{\"receipt\":\"R1\"}",
+          "sha256-75ca5a9dec8d73b971dbab1c91a3c1a5a9fcc385f5a76cfb81dc3fac85e6490c": "{\"key\":\"A1\",\"status\":\"completed\",\"output\":{\"receipt\":\"R1\"}}",
+          "sha256-cc44e6efb2221184b470162f03a875661ceb9d662919fc4632d709f8ce6c1c8c": "{\"receipt\":\"success\"}"
+        },
+        "trace": "go -> success /input=sha256-4d11f35e723fe840d85eadb2962f72dba6abc902add0fe177c1693c215534c36\nend -> returned /entry/edge=sha256-68e7a69974a641064a6a5ae8b1a00997939a325ec585a49e9fe82b386a21726a\n"
+      },
+      "unusable answer of a write without a status operation": {
+        "plan": "notify",
+        "history": {
+          "schemaVersion": "1.1.0",
+          "execution": "example",
+          "revision": "sha256-3fb3529fda6269d96546f3c78e23ce26525a1ebcd5a299012f69c66f4e49a381",
+          "input": "sha256-b877779ac06172b31e4a08e64406b767d6a1427a0be9b8d342e9c39749364aa9",
+          "deployment": "sha256-77f64d097888467982dd8f91534b969894a51d2e8eb7d2960ab15f22159d94e0",
+          "events": [
+            {
+              "kind": "claimed",
+              "delivery": {
+                "schemaVersion": "1.0.0",
+                "execution": "example",
+                "revision": "sha256-3fb3529fda6269d96546f3c78e23ce26525a1ebcd5a299012f69c66f4e49a381",
+                "step": "go",
+                "itemPath": [],
+                "effect": "sha256-eb10bb004d773a9eb5704a1f71ade3d79d6917e86dc57242d9bc24d179add495",
+                "attempt": 1,
+                "delivery": "d0"
+              },
+              "sequence": 1
+            },
+            {
+              "delivery": {
+                "schemaVersion": "1.0.0",
+                "execution": "example",
+                "revision": "sha256-3fb3529fda6269d96546f3c78e23ce26525a1ebcd5a299012f69c66f4e49a381",
+                "step": "go",
+                "itemPath": [],
+                "effect": "sha256-eb10bb004d773a9eb5704a1f71ade3d79d6917e86dc57242d9bc24d179add495",
+                "attempt": 1,
+                "delivery": "d0"
+              },
+              "payload": "sha256-44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+              "kind": "failed",
+              "classification": "invalidOutput",
+              "code": "INVALID_OUTPUT",
+              "sequence": 2
+            },
+            {
+              "kind": "transition",
+              "step": "go",
+              "itemPath": [],
+              "edge": "fault",
+              "reads": "sha256-226305a692e71862f70bf5a183f95f04510db8761e4f9155d2daaae24c3aed10",
+              "sequence": 3
+            },
+            {
+              "kind": "transition",
+              "step": "unavailable",
+              "itemPath": [],
+              "edge": "terminated",
+              "reads": "sha256-0f2ad99112b36296474ddbbb35631c68f75d61e89a7409f9c4f685790fdb08e7",
+              "sequence": 4
+            },
+            {
+              "kind": "terminated",
+              "payload": "sha256-79cc6e55003a2541d83e8d697b019bea43ccb3df4cfb74ac9b749369013303fb",
+              "sequence": 5
+            }
+          ]
+        },
+        "expected": {
+          "status": "terminated",
+          "value": {
+            "code": "unavailable",
+            "value": {
+              "code": "INVALID_OUTPUT",
+              "step": "go"
+            }
+          },
+          "ready": []
+        },
+        "payloads": {
+          "sha256-b877779ac06172b31e4a08e64406b767d6a1427a0be9b8d342e9c39749364aa9": "{\"order\":\"A1\",\"amount\":30}",
+          "sha256-44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a": "{}",
+          "sha256-79cc6e55003a2541d83e8d697b019bea43ccb3df4cfb74ac9b749369013303fb": "{\"code\":\"unavailable\",\"value\":{\"code\":\"INVALID_OUTPUT\",\"step\":\"go\"}}"
+        },
+        "trace": "go -> fault /input=sha256-4d11f35e723fe840d85eadb2962f72dba6abc902add0fe177c1693c215534c36\nunavailable -> terminated /entry/code=sha256-e245fe52ed40f191acb9abf3d7b276a4288e840154b1766861120af5a17cca59 /entry/step=sha256-cdbca2a1e5e496bb4115ba35d19bfac361e6e4ba638e74c6a0552cd8c80c7795\n"
+      },
+      "unusable answer of a read": {
+        "plan": "lookup",
+        "history": {
+          "schemaVersion": "1.1.0",
+          "execution": "example",
+          "revision": "sha256-514d930337c39f5f1b71b4334c2e3efccbb45351720fe86e47d967e77b0dad2a",
+          "input": "sha256-b877779ac06172b31e4a08e64406b767d6a1427a0be9b8d342e9c39749364aa9",
+          "deployment": "sha256-77f64d097888467982dd8f91534b969894a51d2e8eb7d2960ab15f22159d94e0",
+          "events": [
+            {
+              "kind": "claimed",
+              "delivery": {
+                "schemaVersion": "1.0.0",
+                "execution": "example",
+                "revision": "sha256-514d930337c39f5f1b71b4334c2e3efccbb45351720fe86e47d967e77b0dad2a",
+                "step": "go",
+                "itemPath": [],
+                "effect": "sha256-989250fa955e5ff60fc99ba3dde6ccbca514786edb75a773717fae5e8ab15056",
+                "attempt": 1,
+                "delivery": "d0"
+              },
+              "sequence": 1
+            },
+            {
+              "delivery": {
+                "schemaVersion": "1.0.0",
+                "execution": "example",
+                "revision": "sha256-514d930337c39f5f1b71b4334c2e3efccbb45351720fe86e47d967e77b0dad2a",
+                "step": "go",
+                "itemPath": [],
+                "effect": "sha256-989250fa955e5ff60fc99ba3dde6ccbca514786edb75a773717fae5e8ab15056",
+                "attempt": 1,
+                "delivery": "d0"
+              },
+              "payload": "sha256-44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+              "kind": "failed",
+              "classification": "invalidOutput",
+              "code": "INVALID_OUTPUT",
+              "sequence": 2
+            },
+            {
+              "kind": "transition",
+              "step": "go",
+              "itemPath": [],
+              "edge": "fault",
+              "reads": "sha256-b4e8ff39c5bc0feb4d209d4aca74eb8733323654f115a2aebe1bff48ab2a9609",
+              "sequence": 3
+            },
+            {
+              "kind": "transition",
+              "step": "unavailable",
+              "itemPath": [],
+              "edge": "terminated",
+              "reads": "sha256-0f2ad99112b36296474ddbbb35631c68f75d61e89a7409f9c4f685790fdb08e7",
+              "sequence": 4
+            },
+            {
+              "kind": "terminated",
+              "payload": "sha256-79cc6e55003a2541d83e8d697b019bea43ccb3df4cfb74ac9b749369013303fb",
+              "sequence": 5
+            }
+          ]
+        },
+        "expected": {
+          "status": "terminated",
+          "value": {
+            "code": "unavailable",
+            "value": {
+              "code": "INVALID_OUTPUT",
+              "step": "go"
+            }
+          },
+          "ready": []
+        },
+        "payloads": {
+          "sha256-b877779ac06172b31e4a08e64406b767d6a1427a0be9b8d342e9c39749364aa9": "{\"order\":\"A1\",\"amount\":30}",
+          "sha256-44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a": "{}",
+          "sha256-79cc6e55003a2541d83e8d697b019bea43ccb3df4cfb74ac9b749369013303fb": "{\"code\":\"unavailable\",\"value\":{\"code\":\"INVALID_OUTPUT\",\"step\":\"go\"}}"
+        },
+        "trace": "go -> fault /input/order=sha256-961ea6171fe18f8c510fc30a17ba90b2dc0cca62fd36a1b8749aad14fe357483\nunavailable -> terminated /entry/code=sha256-e245fe52ed40f191acb9abf3d7b276a4288e840154b1766861120af5a17cca59 /entry/step=sha256-cdbca2a1e5e496bb4115ba35d19bfac361e6e4ba638e74c6a0552cd8c80c7795\n"
+      },
+      "unusable answer of a read without a fault edge": {
+        "plan": "lookupWithoutFault",
+        "history": {
+          "schemaVersion": "1.1.0",
+          "execution": "example",
+          "revision": "sha256-aac8fc1ff760967d06be035bce1156117ca20f8e945af7348c6fe4b06c00d060",
+          "input": "sha256-b877779ac06172b31e4a08e64406b767d6a1427a0be9b8d342e9c39749364aa9",
+          "deployment": "sha256-77f64d097888467982dd8f91534b969894a51d2e8eb7d2960ab15f22159d94e0",
+          "events": [
+            {
+              "kind": "claimed",
+              "delivery": {
+                "schemaVersion": "1.0.0",
+                "execution": "example",
+                "revision": "sha256-aac8fc1ff760967d06be035bce1156117ca20f8e945af7348c6fe4b06c00d060",
+                "step": "go",
+                "itemPath": [],
+                "effect": "sha256-c5bd605bfe84c6945ac89db6f9ee49bb63203069e333828a82ed7eeb1ba13eab",
+                "attempt": 1,
+                "delivery": "d0"
+              },
+              "sequence": 1
+            },
+            {
+              "delivery": {
+                "schemaVersion": "1.0.0",
+                "execution": "example",
+                "revision": "sha256-aac8fc1ff760967d06be035bce1156117ca20f8e945af7348c6fe4b06c00d060",
+                "step": "go",
+                "itemPath": [],
+                "effect": "sha256-c5bd605bfe84c6945ac89db6f9ee49bb63203069e333828a82ed7eeb1ba13eab",
+                "attempt": 1,
+                "delivery": "d0"
+              },
+              "payload": "sha256-44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+              "kind": "failed",
+              "classification": "invalidOutput",
+              "code": "INVALID_OUTPUT",
+              "sequence": 2
+            },
+            {
+              "kind": "transition",
+              "step": "go",
+              "itemPath": [],
+              "edge": "terminated",
+              "reads": "sha256-b4e8ff39c5bc0feb4d209d4aca74eb8733323654f115a2aebe1bff48ab2a9609",
+              "sequence": 3
+            },
+            {
+              "kind": "terminated",
+              "payload": "sha256-a1779ccf4b3e16737107b6d7be81e04c937a9037a983f2c5ca0cd9a6ad3a6ec8",
+              "sequence": 4
+            }
+          ]
+        },
+        "expected": {
+          "status": "terminated",
+          "value": {
+            "fault": "invalidOutput",
+            "code": "INVALID_OUTPUT"
+          },
+          "ready": []
+        },
+        "payloads": {
+          "sha256-b877779ac06172b31e4a08e64406b767d6a1427a0be9b8d342e9c39749364aa9": "{\"order\":\"A1\",\"amount\":30}",
+          "sha256-44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a": "{}",
+          "sha256-a1779ccf4b3e16737107b6d7be81e04c937a9037a983f2c5ca0cd9a6ad3a6ec8": "{\"fault\":\"invalidOutput\",\"code\":\"INVALID_OUTPUT\"}"
+        },
+        "trace": "go -> terminated /input/order=sha256-961ea6171fe18f8c510fc30a17ba90b2dc0cca62fd36a1b8749aad14fe357483\n"
+      },
+      "lost answer of a read with another attempt": {
+        "plan": "lookup",
+        "history": {
+          "schemaVersion": "1.1.0",
+          "execution": "example",
+          "revision": "sha256-514d930337c39f5f1b71b4334c2e3efccbb45351720fe86e47d967e77b0dad2a",
+          "input": "sha256-b877779ac06172b31e4a08e64406b767d6a1427a0be9b8d342e9c39749364aa9",
+          "deployment": "sha256-77f64d097888467982dd8f91534b969894a51d2e8eb7d2960ab15f22159d94e0",
+          "events": [
+            {
+              "kind": "claimed",
+              "delivery": {
+                "schemaVersion": "1.0.0",
+                "execution": "example",
+                "revision": "sha256-514d930337c39f5f1b71b4334c2e3efccbb45351720fe86e47d967e77b0dad2a",
+                "step": "go",
+                "itemPath": [],
+                "effect": "sha256-989250fa955e5ff60fc99ba3dde6ccbca514786edb75a773717fae5e8ab15056",
+                "attempt": 1,
+                "delivery": "d0"
+              },
+              "sequence": 1
+            },
+            {
+              "kind": "uncertain",
+              "delivery": {
+                "schemaVersion": "1.0.0",
+                "execution": "example",
+                "revision": "sha256-514d930337c39f5f1b71b4334c2e3efccbb45351720fe86e47d967e77b0dad2a",
+                "step": "go",
+                "itemPath": [],
+                "effect": "sha256-989250fa955e5ff60fc99ba3dde6ccbca514786edb75a773717fae5e8ab15056",
+                "attempt": 1,
+                "delivery": "d0"
+              },
+              "reason": "timeout",
+              "sequence": 2
+            },
+            {
+              "kind": "fencedNotStarted",
+              "delivery": {
+                "schemaVersion": "1.0.0",
+                "execution": "example",
+                "revision": "sha256-514d930337c39f5f1b71b4334c2e3efccbb45351720fe86e47d967e77b0dad2a",
+                "step": "go",
+                "itemPath": [],
+                "effect": "sha256-989250fa955e5ff60fc99ba3dde6ccbca514786edb75a773717fae5e8ab15056",
+                "attempt": 1,
+                "delivery": "d0"
+              },
+              "evidence": "sha256-2f9ba3c1b5b14782ad774c85942c35a64d0b54ea6e6b2b4fbe56ed57db36d063",
+              "sequence": 3
+            },
+            {
+              "kind": "claimed",
+              "delivery": {
+                "schemaVersion": "1.0.0",
+                "execution": "example",
+                "revision": "sha256-514d930337c39f5f1b71b4334c2e3efccbb45351720fe86e47d967e77b0dad2a",
+                "step": "go",
+                "itemPath": [],
+                "effect": "sha256-989250fa955e5ff60fc99ba3dde6ccbca514786edb75a773717fae5e8ab15056",
+                "attempt": 2,
+                "delivery": "d3"
+              },
+              "sequence": 4
+            },
+            {
+              "delivery": {
+                "schemaVersion": "1.0.0",
+                "execution": "example",
+                "revision": "sha256-514d930337c39f5f1b71b4334c2e3efccbb45351720fe86e47d967e77b0dad2a",
+                "step": "go",
+                "itemPath": [],
+                "effect": "sha256-989250fa955e5ff60fc99ba3dde6ccbca514786edb75a773717fae5e8ab15056",
+                "attempt": 2,
+                "delivery": "d3"
+              },
+              "payload": "sha256-f74624482aaf8c3d6b84263081b564309728ff4f4747f4caeb0a118405eddbcb",
+              "kind": "succeeded",
+              "sequence": 5
+            },
+            {
+              "kind": "transition",
+              "step": "go",
+              "itemPath": [],
+              "edge": "success",
+              "reads": "sha256-b4e8ff39c5bc0feb4d209d4aca74eb8733323654f115a2aebe1bff48ab2a9609",
+              "sequence": 6
+            },
+            {
+              "kind": "transition",
+              "step": "end",
+              "itemPath": [],
+              "edge": "returned",
+              "reads": "sha256-31d4b0e05672136c5c90d445e86557e489125a5f4a5bfdf24c647eb1219f1b78",
+              "sequence": 7
+            },
+            {
+              "kind": "returned",
+              "payload": "sha256-cc44e6efb2221184b470162f03a875661ceb9d662919fc4632d709f8ce6c1c8c",
+              "sequence": 8
+            }
+          ]
+        },
+        "expected": {
+          "status": "returned",
+          "value": {
+            "receipt": "success"
+          },
+          "ready": []
+        },
+        "payloads": {
+          "sha256-b877779ac06172b31e4a08e64406b767d6a1427a0be9b8d342e9c39749364aa9": "{\"order\":\"A1\",\"amount\":30}",
+          "sha256-2f9ba3c1b5b14782ad774c85942c35a64d0b54ea6e6b2b4fbe56ed57db36d063": "{\"cancellation\":\"cooperative\",\"contract\":\"https://contracts.example.org/orders/payments/1\",\"effects\":\"read\",\"errors\":{},\"idempotency\":\"natural\",\"input\":{\"$ref\":\"https://schemas.example.org/orders/attempt/1\"},\"interaction\":\"requestReply\",\"operation\":\"chargeStatus\",\"output\":{\"$ref\":\"https://schemas.example.org/orders/status/1\"},\"permissions\":[]}",
+          "sha256-f74624482aaf8c3d6b84263081b564309728ff4f4747f4caeb0a118405eddbcb": "{\"key\":\"A1\",\"status\":\"unknown\"}",
+          "sha256-cc44e6efb2221184b470162f03a875661ceb9d662919fc4632d709f8ce6c1c8c": "{\"receipt\":\"success\"}"
+        },
+        "trace": "go -> success /input/order=sha256-961ea6171fe18f8c510fc30a17ba90b2dc0cca62fd36a1b8749aad14fe357483\nend -> returned /entry/edge=sha256-68e7a69974a641064a6a5ae8b1a00997939a325ec585a49e9fe82b386a21726a\n"
+      },
+      "lost answer of a read without a policy": {
+        "plan": "lookup",
+        "history": {
+          "schemaVersion": "1.1.0",
+          "execution": "example",
+          "revision": "sha256-514d930337c39f5f1b71b4334c2e3efccbb45351720fe86e47d967e77b0dad2a",
+          "input": "sha256-b877779ac06172b31e4a08e64406b767d6a1427a0be9b8d342e9c39749364aa9",
+          "deployment": "sha256-77f64d097888467982dd8f91534b969894a51d2e8eb7d2960ab15f22159d94e0",
+          "events": [
+            {
+              "kind": "claimed",
+              "delivery": {
+                "schemaVersion": "1.0.0",
+                "execution": "example",
+                "revision": "sha256-514d930337c39f5f1b71b4334c2e3efccbb45351720fe86e47d967e77b0dad2a",
+                "step": "go",
+                "itemPath": [],
+                "effect": "sha256-989250fa955e5ff60fc99ba3dde6ccbca514786edb75a773717fae5e8ab15056",
+                "attempt": 1,
+                "delivery": "d0"
+              },
+              "sequence": 1
+            },
+            {
+              "delivery": {
+                "schemaVersion": "1.0.0",
+                "execution": "example",
+                "revision": "sha256-514d930337c39f5f1b71b4334c2e3efccbb45351720fe86e47d967e77b0dad2a",
+                "step": "go",
+                "itemPath": [],
+                "effect": "sha256-989250fa955e5ff60fc99ba3dde6ccbca514786edb75a773717fae5e8ab15056",
+                "attempt": 1,
+                "delivery": "d0"
+              },
+              "payload": "sha256-44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+              "kind": "failed",
+              "classification": "transient",
+              "code": "RETRY_EXHAUSTED",
+              "sequence": 2
+            },
+            {
+              "kind": "transition",
+              "step": "go",
+              "itemPath": [],
+              "edge": "fault",
+              "reads": "sha256-b4e8ff39c5bc0feb4d209d4aca74eb8733323654f115a2aebe1bff48ab2a9609",
+              "sequence": 3
+            },
+            {
+              "kind": "transition",
+              "step": "unavailable",
+              "itemPath": [],
+              "edge": "terminated",
+              "reads": "sha256-5ea21a2d606f66d3217edc4b5da44619ddff9c0345aa1b0866cff410291f05d3",
+              "sequence": 4
+            },
+            {
+              "kind": "terminated",
+              "payload": "sha256-524ae51d687f593982b662a0e5c529bcf21abdc2abc6e621a73b3379b3728737",
+              "sequence": 5
+            }
+          ]
+        },
+        "expected": {
+          "status": "terminated",
+          "value": {
+            "code": "unavailable",
+            "value": {
+              "code": "RETRY_EXHAUSTED",
+              "step": "go"
+            }
+          },
+          "ready": []
+        },
+        "payloads": {
+          "sha256-b877779ac06172b31e4a08e64406b767d6a1427a0be9b8d342e9c39749364aa9": "{\"order\":\"A1\",\"amount\":30}",
+          "sha256-44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a": "{}",
+          "sha256-524ae51d687f593982b662a0e5c529bcf21abdc2abc6e621a73b3379b3728737": "{\"code\":\"unavailable\",\"value\":{\"code\":\"RETRY_EXHAUSTED\",\"step\":\"go\"}}"
+        },
+        "trace": "go -> fault /input/order=sha256-961ea6171fe18f8c510fc30a17ba90b2dc0cca62fd36a1b8749aad14fe357483\nunavailable -> terminated /entry/code=sha256-5da54aea92e4a7d337bc4d489177fc8ca9da580d245c87657a76e42db061d4e9 /entry/step=sha256-cdbca2a1e5e496bb4115ba35d19bfac361e6e4ba638e74c6a0552cd8c80c7795\n"
+      }
+    },
+    "open": {
+      "lost answer of a write without a status operation": {
+        "plan": "notify",
+        "history": {
+          "schemaVersion": "1.1.0",
+          "execution": "example",
+          "revision": "sha256-3fb3529fda6269d96546f3c78e23ce26525a1ebcd5a299012f69c66f4e49a381",
+          "input": "sha256-b877779ac06172b31e4a08e64406b767d6a1427a0be9b8d342e9c39749364aa9",
+          "deployment": "sha256-77f64d097888467982dd8f91534b969894a51d2e8eb7d2960ab15f22159d94e0",
+          "events": [
+            {
+              "kind": "claimed",
+              "delivery": {
+                "schemaVersion": "1.0.0",
+                "execution": "example",
+                "revision": "sha256-3fb3529fda6269d96546f3c78e23ce26525a1ebcd5a299012f69c66f4e49a381",
+                "step": "go",
+                "itemPath": [],
+                "effect": "sha256-eb10bb004d773a9eb5704a1f71ade3d79d6917e86dc57242d9bc24d179add495",
+                "attempt": 1,
+                "delivery": "d0"
+              },
+              "sequence": 1
+            },
+            {
+              "kind": "uncertain",
+              "delivery": {
+                "schemaVersion": "1.0.0",
+                "execution": "example",
+                "revision": "sha256-3fb3529fda6269d96546f3c78e23ce26525a1ebcd5a299012f69c66f4e49a381",
+                "step": "go",
+                "itemPath": [],
+                "effect": "sha256-eb10bb004d773a9eb5704a1f71ade3d79d6917e86dc57242d9bc24d179add495",
+                "attempt": 1,
+                "delivery": "d0"
+              },
+              "reason": "timeout",
+              "sequence": 2
+            }
+          ]
+        },
+        "payloads": {
+          "sha256-b877779ac06172b31e4a08e64406b767d6a1427a0be9b8d342e9c39749364aa9": "{\"order\":\"A1\",\"amount\":30}"
+        },
+        "expected": {
+          "status": "pending",
+          "ready": [],
+          "outstanding": [
+            {
+              "step": "go",
+              "itemPath": [],
+              "effect": "sha256-eb10bb004d773a9eb5704a1f71ade3d79d6917e86dc57242d9bc24d179add495"
+            }
+          ]
+        }
+      }
+    }
+  },
   "forged": {
     "fence with a completed report": {
       "history": {

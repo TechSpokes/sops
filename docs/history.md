@@ -22,7 +22,7 @@ host records claims atomically with pending work before external dispatch.
 | uncertain | Lost response, interrupted claim or other unknown disposition. Never permits resend |
 | fencedNotStarted | Authenticated evidence that the worker was fenced and no effect occurred. Preserve the evidence digest |
 | succeeded | Final verified output reference for the current delivery |
-| failed | Confirmed negative outcome with a classification, code and diagnostic payload reference |
+| failed | The attempt is over and is not sent again. Has a classification, code and diagnostic payload reference. By itself it says nothing about effects |
 | cancelRequested | Stop new work. Cancel pending retries and reconcile outstanding claims |
 | returned or terminated | Record final result or failure digest after all effects settle |
 | cancelled | Close only after cancellation and reconciliation |
@@ -46,6 +46,11 @@ alone never authorizes another delivery. If execution is unknown, record
 uncertainty even when the response was invalid. A late confirmation settles
 an uncertain claim without revoking cancellation. A new logical run is
 required to regenerate a settled result.
+
+For plans from 1.2.0 the declared effects say when execution is known and
+what follows. A complete answer that cannot be used proves that the call was
+executed, and an operation that only reads is never left uncertain. See
+[what an answer proves](writes.md#what-an-answer-proves).
 
 Use `appendReceipt` to deduplicate by delivery and complete outcome before
 an atomic compare-and-append. It returns a proposed history and a change flag.

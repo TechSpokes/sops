@@ -142,8 +142,11 @@ the edge the run is terminated, as in 1.1.
 - A fault never takes the `error` edge. A payment provider that is down is
   never reported as `declined`.
 - An uncertain delivery takes no edge. It must be reconciled first.
-- A fault says the call failed. It does not prove that nothing happened. To
-  undo work, use an ordinary call on the `error` or `fault` route.
+  [What an answer proves](writes.md#what-an-answer-proves) says which
+  attempts are uncertain. An operation that only reads never is.
+- A fault says that the attempt is over and is not sent again. It does not
+  prove that nothing happened. To undo work, use an ordinary call on the
+  `error` or `fault` route.
 - Errors in the workflow itself, such as a missing value, still end the run.
   They are [evaluation faults](#evaluation-faults).
 

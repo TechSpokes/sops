@@ -75,6 +75,49 @@ The compiler pins the full reconcile operation in the plan next to the write.
 It reports `INVALID_RECONCILE` if the operation is missing, writes, or cannot
 take the key. The provider bound to the write must offer both.
 
+## What an answer proves
+
+Code refuses every answer that the contract does not allow. For a plan from
+1.2.0 that refusal is an ordinary exit of the step, and the `effects` that
+the operation declares decide what is recorded. A run never waits for ever
+because an answer could not be used, and an effect that may have happened
+is never sent again without evidence.
+
+An answer that arrives complete in the success form proves that the call was
+executed, also when it cannot be used because it is not JSON, is too large
+or does not fit the output schema. It is not a lost response.
+
+Nothing shows what happened when no answer came in time, the connection was
+lost after sending, the server reported an error or the host was
+interrupted.
+
+| Declared `effects` | The answer cannot be used | Nothing shows what happened |
+| --- | --- | --- |
+| `none` or `read` | `failed`, `invalidOutput` | No effect. [Retry](#retry), or `failed`, `transient` |
+| `write` with `reconcile` | `uncertain`, then the status report | `uncertain`, then the status report |
+| `write` without `reconcile` | `failed`, `invalidOutput` | `uncertain` |
+
+- `failed` means that the attempt is over and is not sent again. By itself
+  it says nothing about effects. The step takes its `fault` edge, or the run
+  ends without one. An answer that cannot be used has the code
+  `INVALID_OUTPUT`.
+- An operation with `effects: none` or `read` changes nothing, whatever
+  became of the attempt, so it never stays uncertain. The contract is the
+  evidence. Record `uncertain` and then `fencedNotStarted` with the operation
+  of the plan as evidence, and apply the retry rule. The next attempt keeps
+  the effect ID.
+- A write with a status operation is recorded as `uncertain` and reconciled
+  as after a lost response, so the report can still supply the output.
+- A write without one whose answer cannot be used was executed, but its
+  output is lost. It settles as `failed` and is never sent again. The fault
+  does not claim that nothing happened, so route on `fault` to check or undo.
+  If nothing shows what happened, the effect stays `uncertain` until someone
+  supplies evidence.
+
+`afterAnswer` in [reconcile.mjs](../tools/reconcile.mjs) returns the events
+for each case. Plans of 1.0.0 and 1.1.0 and every recorded history keep
+their meaning.
+
 ## Retry
 
 A [provider binding](provider-bindings.md) at 1.1.0 can carry a retry policy
@@ -87,7 +130,8 @@ confirm it.
 
 The policy limits attempts that history already allows. It never makes an
 uncertain effect certain. Apply it once an attempt is proven not to have had
-an effect.
+an effect. A `notStarted` report proves that for a write. For an operation
+that only reads, [the contract proves it](#what-an-answer-proves).
 
 1. The delay after attempt `n` is `initialMs * factor^(n-1)`, at most `maxMs`.
 2. If `n` is less than `maxAttempts` and the time since the first claim plus
@@ -96,14 +140,19 @@ an effect.
 3. Otherwise record `failed`, classified `transient`, with the code
    `RETRY_EXHAUSTED` and the `notStarted` report as payload and evidence. The
    step then takes its `fault` edge. A delay too large to compute is `maxMs`.
+   An operation that only reads has no report. Its payload is a diagnostic
+   of the host.
 
 If a host finds an allowed attempt after the deadline has passed, it claims
-the attempt and settles it the same way without sending it. Without a policy
-the host uses its own default.
+the attempt and settles it the same way without sending it. A binding
+without a policy gets the default of the host. If the host has none, no
+other attempt is allowed and rule 3 applies at once.
 
 ## Vectors
 
 [writes.json](../conformance/writes.json) covers a restart under a new
 execution, each status report, invalid reports, the retry rule, the resulting
 runs, histories with forged evidence and contracts that must be rejected. The functions are in [reconcile.mjs](../tools/reconcile.mjs).
+Under `answers` it holds what is recorded for each kind of operation and
+each reason, and runs that end without an answer that could be used.
 Regenerate the file with `node tools/orders-example.mjs`.

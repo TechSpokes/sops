@@ -33,11 +33,35 @@ export function proves({ operation, reconcile, businessKey }, { kind, classifica
 
 // Decide what follows once it is proven that an attempt had no effect and
 // never will. Never call this for an uncertain effect. `elapsedMs` counts from
-// the first claim.
-export function afterNotStarted({ maxAttempts, backoff, deadlineMs }, { attempt, elapsedMs }) {
-  const { initialMs, factor, maxMs } = backoff
+// the first claim. Without a policy no other attempt is allowed.
+export function afterNotStarted(policy, { attempt, elapsedMs }) {
+  const exhausted = { kind: 'failed', classification: 'transient', code: 'RETRY_EXHAUSTED' }
+  if (!policy) return exhausted
+  const { maxAttempts, backoff: { initialMs, factor, maxMs }, deadlineMs } = policy
   const delayMs = Math.min(maxMs, initialMs * Math.min(factor ** (attempt - 1), Number.MAX_VALUE))
-  if (attempt >= maxAttempts || elapsedMs + delayMs > deadlineMs)
-    return { kind: 'failed', classification: 'transient', code: 'RETRY_EXHAUSTED' }
-  return { kind: 'fencedNotStarted', delayMs }
+  return attempt >= maxAttempts || elapsedMs + delayMs > deadlineMs ? exhausted : { kind: 'fencedNotStarted', delayMs }
+}
+
+// What to record when an attempt of a 1.2.0 plan ends without an answer that
+// can be used, by the effects its operation declares. `reason` is
+// `invalidOutput` for an answer that arrived complete in the success form
+// and is not JSON, is too large or does not fit the output schema. Every
+// other reason leaves open what happened: `timeout`, `transport`,
+// `transient` for an error of the server, and `interrupted`. The events are
+// recorded in this order. `then` says what follows: the step takes its
+// `fault` edge or the run ends without one, the host claims the next attempt
+// (`retry`), asks the status operation (`reconcile`), or the effect stays
+// `uncertain` until someone supplies evidence.
+export function afterAnswer({ effects, reconcile }, reason, policy, progress) {
+  if (!['none', 'read', 'write'].includes(effects)) throw Error('INVALID_EFFECTS')
+  const write = effects === 'write'
+  const uncertain = { kind: 'uncertain', reason }
+  // The call was executed. Only a status report can still supply its output.
+  if (reason === 'invalidOutput') return write && reconcile ? { events: [uncertain], then: 'reconcile' } :
+    { events: [{ kind: 'failed', classification: 'invalidOutput', code: 'INVALID_OUTPUT' }], then: 'fault' }
+  // A write may have happened. It is never sent again without evidence.
+  if (write) return { events: [uncertain], then: reconcile ? 'reconcile' : 'uncertain' }
+  // Nothing changed, whatever became of the attempt. The contract proves it.
+  const next = afterNotStarted(policy, progress)
+  return next.kind === 'failed' ? { events: [next], then: 'fault' } : { events: [uncertain, next], then: 'retry' }
 }
