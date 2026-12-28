@@ -10,22 +10,35 @@ const ajv = new Ajv({ ownProperties: true })
 ajv.addSchema(schema('composition')).addSchema(schema('composition','1.1.0')).addSchema(schema('binding'))
 const formats = new Map(['1.0.0','1.1.0','1.2.0'].map(version => [version, ajv.compile(schema('workflow', version))]))
 
+// One finding in words: its code, its place, and what was expected and found
+// there. `where` adds the line in the source.
+export const describeFinding = ({ code, location, expected, found }, where = '') => code + ' ' + location + where +
+  (expected ? ', expected ' + (expected.join(', ') || 'nothing') + ', found ' + (found.join(', ') || 'nothing') : '')
+
 // Catalog matching and payload validation require a separate locked composition.
 export const readWorkflow = (source, file) => openWorkflow(source, file).doc
 
-// `fail` reports a problem at a pointer with its line in the source.
+// `fail` reports a problem at a pointer with its line in the source. With
+// `findings` it reports everything that is wrong, each with its own line.
 export function openWorkflow(source, file = '<input>') {
   const lineCounter = new LineCounter()
   const tree = parseDocument(source, { lineCounter, uniqueKeys: true, logLevel: 'silent' })
-  function fail(code, pointer, offset) {
+  function place(pointer, offset) {
     const path = pointer.split('/').slice(1).map(s => s.replaceAll('~1','/').replaceAll('~0','~'))
     while (offset === undefined && path.length) {
       offset = tree.getIn(path, true)?.range?.[0]
       path.pop()
     }
     const { line, col } = lineCounter.linePos(offset ?? tree.contents?.range?.[0] ?? 0)
-    throw Object.assign(new Error(code + ' ' + pointer + ' at ' + file + ':' + line + ':' + col),
-      { code, pointer, file, line, col })
+    return { line, col }
+  }
+  function fail(code, pointer, offset, findings) {
+    const { line, col } = place(pointer, offset)
+    const where = ' at ' + file + ':' + line + ':' + col
+    const all = findings?.map(finding => ({ ...finding, ...place(finding.location) }))
+    const message = all?.length === 1 ? describeFinding(all[0], where) : code + ' ' + pointer + where + (all ?
+      ': ' + all.length + ' fields are wrong: ' + all.map(f => describeFinding(f, ' at ' + f.line + ':' + f.col)).join('; ') : '')
+    throw Object.assign(new Error(message), { code, pointer, file, line, col, ...(all && { findings: all }) })
   }
   const problem = tree.errors[0] ?? tree.warnings[0]
   if (problem) fail(problem.code, '', problem.pos[0])

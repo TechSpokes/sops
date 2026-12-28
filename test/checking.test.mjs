@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { exampleReports, inspect, render } from '../tools/check.mjs'
+import { exampleReports, inspect, render, renderRejection } from '../tools/check.mjs'
 import { compile, compilePlan } from '../tools/plan.mjs'
 import { endings, renderEndings } from '../tools/endings.mjs'
 import { lint } from '../tools/lint.mjs'
@@ -50,6 +50,102 @@ test('bindings that can never succeed are errors with a source line', () => {
   assert.throws(() => compile(text, locked, 'workflow.yaml'), { code: 'TYPE_MISMATCH', file: 'workflow.yaml', line })
 })
 
+const exact = checking()
+const binding = Object.fromEntries(exact.bindings.map(vector => [vector.name, vector]))
+// The findings of one vector in words, in the order of the file.
+const found = name => binding[name].diagnostics.map(d => [d.status, d.code, ...(d.expected ?? []), ...(d.found ? ['not', ...d.found] : [])].join(' '))
+const places = name => binding[name].diagnostics.filter(d => d.status === 'incompatible').map(d => d.location.slice('/binding/'.length))
+
+test('every wrong field of a binding is reported, never the first alone', () => {
+  const input = '/steps/go/input/object'
+  const two = changed('call', s => { s.go.input.object = { order: from('/input/amount'), amount: from('/input/order') } })
+  assert.throws(() => build(two), error => {
+    assert.equal(error.code, 'WRONG_FIELDS')
+    assert.equal(error.pointer, input)
+    assert.match(error.message, /^WRONG_FIELDS \S+ at \S+: 2 fields are wrong: TYPE_MISMATCH .*; TYPE_MISMATCH /)
+    // Canonical key order, although the document names `order` first.
+    assert.deepEqual(error.findings.map(({ line, col, ...finding }) => finding), [
+      { status: 'incompatible', location: input + '/amount/from', code: 'TYPE_MISMATCH', expected: ['integer'], found: ['string'] },
+      { status: 'incompatible', location: input + '/order/from', code: 'TYPE_MISMATCH', expected: ['string'], found: ['integer'] }])
+    assert.ok(error.findings.every(({ line, col }) => line > 0 && col > 0))
+    assert.equal(renderRejection(error), '2 fields are wrong\n' + error.findings.map(f => 'TYPE_MISMATCH ' + f.location + ' at ' +
+      error.file + ':' + f.line + ':' + f.col + ', expected ' + f.expected + ', found ' + f.found + '\n').join(''))
+    return true
+  })
+  // One wrong field keeps its own code and place.
+  assert.throws(() => build(changed('call', s => { s.go.input.object.amount = from('/input/order') })), error => {
+    assert.deepEqual([error.code, error.pointer, error.findings.length], ['TYPE_MISMATCH', input + '/amount/from', 1])
+    assert.match(error.message, /^TYPE_MISMATCH \S+ at \S+, expected integer, found string$/)
+    return true
+  })
+  // Fields of several steps are held by the place that contains them all.
+  const { rejections } = exact
+  assert.deepEqual(Object.entries(rejections).filter(([, { error }]) => error === 'WRONG_FIELDS').map(([name, { pointer, findings }]) =>
+    [name, pointer, findings.map(f => f.code)]), [
+    ['two wrong fields', input, ['TYPE_MISMATCH', 'TYPE_MISMATCH']],
+    ['three wrong fields', input, ['EXTRA_PROPERTY', 'MISSING_PATH', 'TYPE_MISMATCH']],
+    ['wrong fields in two steps', '/steps', ['TYPE_MISMATCH', 'TYPE_MISMATCH']],
+    ['wrong field and missing edge', '/steps/go', ['MISSING_ERROR_EDGE', 'TYPE_MISMATCH']]])
+  assert.ok(Object.values(rejections).every(({ error, findings }) => (findings.length > 1) === (error === 'WRONG_FIELDS')))
+  // Keys in canonical order: numbers by value, then the other keys.
+  assert.deepEqual(places('two wrong fields'), ['object/a/from', 'object/b/from'])
+  assert.deepEqual(places('three wrong fields with number keys'), ['object/2/value', 'object/10/from', 'object/c/from'])
+  assert.deepEqual(found('missing, extra and wrong fields'), ['incompatible EXTRA_PROPERTY a b c not y z',
+    'incompatible MISSING_PROPERTY b c not a y z', 'incompatible TYPE_MISMATCH string not integer'])
+  assert.deepEqual(found('two missing fields'), ['incompatible MISSING_PROPERTY a b not c'])
+})
+
+test('a wrong field that is certain wins over one that is only possible', () => {
+  const certain = ['incompatible TYPE_MISMATCH string not integer']
+  assert.deepEqual(found('wrong required field and wrong optional field'), certain)
+  assert.deepEqual(found('wrong optional field and wrong required field'), certain)
+  assert.deepEqual(found('wrong for certain in one alternative, perhaps in the other'),
+    ['incompatible EXTRA_PROPERTY a not x', ...certain])
+  assert.deepEqual(found('optional field of another type'), ['runtime TYPE_MISMATCH string not integer'])
+})
+
+test('a pair of schemas has one result, and a pair inside itself is left to the run', () => {
+  const unknown = ['runtime CHECK_SCHEMA']
+  // References that lead nowhere.
+  for (const name of ['reference to itself', 'same reference to itself', 'references that return to each other'])
+    assert.deepEqual(found(name), unknown, name)
+  // Shared schemas are compared however often they are used.
+  assert.deepEqual(found('schema shared over 16 levels'), [])
+  assert.deepEqual(found('wrong field after a schema shared over 16 levels'), ['incompatible TYPE_MISMATCH string not integer'])
+  assert.deepEqual(found('path through alternatives shared over 16 levels'), [])
+  // Types that contain themselves keep their own findings.
+  assert.deepEqual(found('list of itself'), ['runtime CHECK_ITEMS'])
+  assert.deepEqual(found('two types that contain themselves'), unknown)
+  const both = [...unknown, 'incompatible TYPE_MISMATCH string not integer']
+  for (const name of ['wrong field in a type that contains itself', 'wrong field beside a type that contains itself',
+    'types that contain each other', 'types that contain each other, the other first', 'types that contain each other in two fields'])
+    assert.deepEqual(found(name), both, name)
+  assert.deepEqual(found('the other of two types that contain each other'), unknown)
+  assert.deepEqual(found('path through alternatives that return to themselves'), ['runtime CHECK_PATH'])
+  const members = Object.fromEntries(exact.sets.map(({ name, members }) => [name, members]))
+  assert.equal(members['alternative that returns to itself'], null)
+  assert.deepEqual(members['alternatives shared over 16 levels'], ['refund', 'question'])
+})
+
+test('only the same schema proves itself, and a keyword beside a reference is unknown', () => {
+  for (const name of ['same reference', 'same reference with annotations', 'two references to one schema'])
+    assert.equal(binding[name].status, 'proven', name)
+  for (const name of ['same reference with a keyword in the target', 'same reference with a keyword in the source',
+    'reference with other keywords', 'limit beside a reference in the source', 'limit beside a reference in the target',
+    'limit without a type in the source', 'limit without a type in the target', 'limit without a type, written in place'])
+    assert.deepEqual(found(name), ['runtime CHECK_SCHEMA'], name)
+  assert.deepEqual(found('same reference outside the lock'), ['incompatible UNLOCKED_SCHEMA not https://schemas.example.org/other/1'])
+})
+
+test('combine reads the items of a list behind a reference', () => {
+  const combine = Object.fromEntries(exact.combines.map(vector => [vector.name, vector]))
+  assert.equal(combine['items behind a reference'].status, 'proven')
+  assert.deepEqual(combine['field that no item has'].diagnostics, [{ status: 'incompatible', location: '/binding/from',
+    code: 'MISSING_PATH', expected: ['/item/name'], found: ['id'] }])
+  for (const name of ['items behind alternatives', 'items by position', 'list without items'])
+    assert.deepEqual(combine[name].diagnostics.map(d => d.code), ['CHECK_PATH'], name)
+})
+
 test('frozen versions still compile and only list the same problem', () => {
   const doc = readWorkflow(advanced)
   doc.steps.route.decide = literal('true')
@@ -57,7 +153,7 @@ test('frozen versions still compile and only list the same problem', () => {
   const { bundle, diagnostics } = compile(text, planExample())
   assert.equal(compilePlan(text, planExample()).revision, bundle.revision)
   assert.deepEqual(diagnostics.filter(d => d.status === 'incompatible'),
-    [{ status: 'incompatible', location: '/steps/route/decide/value', code: 'TYPE_MISMATCH' }])
+    [{ status: 'incompatible', location: '/steps/route/decide/value', code: 'TYPE_MISMATCH', expected: ['boolean'], found: ['string'] }])
 })
 
 test('values from several edges are errors only if none of them can fit', () => {

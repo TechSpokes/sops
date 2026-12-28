@@ -54,6 +54,7 @@ const advance = maxIterations => ({ call: 'advance', input: literal({ n: 0, done
 const wait = { wait: { source: 'https://example.org/events', type: 'message.labelled', correlation: from('/input/order'),
   reply: schema('label'), timeoutMs: 100 } }
 const approval = { approval: { subject: from('/input'), permission: 'approve', timeoutMs: 100 } }
+const item = index => from('/input/items/' + index + '/id')
 const all = (labels, target) => Object.fromEntries(labels.map(label => [label, target]))
 const outcome = step => show('outcome', from('/steps/' + step + '/outcome'))
 const label = { from: '/steps/classify/output/label' }
@@ -91,7 +92,14 @@ export const documents = {
     a: show('refund failed', from('/steps/first/outcome/value/reason')), b: show('triage failed', from('/entry')) },
   edgeRoute: { go: { ...refund, ...all(['success', 'error', 'fault'], 'choose') },
     choose: { route: from('/steps/go/outcome/edge'), cases: { success: 'done', error: 'a', fault: 'b' } },
-    done: show('done', literal(null)), a: show('declared', from('/steps/go/outcome/code')), b: show('fault', from('/steps/go/outcome/code')) }
+    done: show('done', literal(null)), a: show('declared', from('/steps/go/outcome/code')), b: show('fault', from('/steps/go/outcome/code')) },
+  // Reads that depend on the data. The keys are not written in canonical order.
+  manyReads: { end: show('read', object({ b: item(1), a: item(0), 10: item(2), 2: from('/input/order') })) },
+  wrongKinds: { end: show('read', object({ c: item(5), b: { project: { source: item(0), capture: { k: item(6) }, body: from('/item') } },
+    a: { choose: { when: item(0), then: literal(1), else: item(7) } } })) },
+  wrongMembers: { go: { parallel: { b: { call: 'triage', input: object({ message: item(9) }) },
+    a: { call: 'payments', input: object({ order: item(8), amount: from('/input/amount') }) } }, join: 'requireAll', maxConcurrency: 2,
+  ...all(['success', 'error', 'fault'], 'end') }, end: outcome('go') }
 }
 
 // A changed document and the code that rejects it.
@@ -198,7 +206,13 @@ const scripts = {
   'shared-handler-second': ['sharedHandler', h => { h.answer(receipt); h.answer(reason('blurred'), declared('unreadable')) }],
   'support-refund-declined': ['support', h => {
     h.answer({ label: 'refund' }); h.answer(reason('expired'), declared('declined')); h.answer({ ticket: 'T1' }) }],
-  'support-refund-fault': ['support', h => { h.answer({ label: 'refund' }); h.answer({}, fault('transient')) }]
+  'support-refund-fault': ['support', h => { h.answer({ label: 'refund' }); h.answer({}, fault('transient')) }],
+  'wrong-fields-three': ['manyReads', () => {}, { ...input, items: [] }],
+  'wrong-fields-two': ['manyReads', () => {}, { ...input, items: [{ id: 1 }] }],
+  'wrong-field-one': ['manyReads', () => {}, { ...input, items: [{ id: 1 }, { id: 2 }] }],
+  'wrong-fields-none': ['manyReads', () => {}],
+  'wrong-fields-of-each-kind': ['wrongKinds', () => {}],
+  'wrong-fields-in-two-members': ['wrongMembers', () => {}]
 }
 
 export function vectors() {

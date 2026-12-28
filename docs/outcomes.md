@@ -145,6 +145,7 @@ the edge the run is terminated, as in 1.1.
 - A fault says the call failed. It does not prove that nothing happened. To
   undo work, use an ordinary call on the `error` or `fault` route.
 - Errors in the workflow itself, such as a missing value, still end the run.
+  They are [evaluation faults](#evaluation-faults).
 
 The `error` edge can be left out when no declared error can take it. That is
 the case for an operation without declared errors and for a `collect` join.
@@ -156,6 +157,49 @@ Since 1.2.0 a binding whose value can never fit its target is a compile
 error, such as a `decide` on text. The [exact rules](checking.md#exact-rules)
 decide which documents compile, so they are the same for every
 implementation.
+
+## Evaluation faults
+
+An evaluation fault is an error in the workflow itself, found when a step is
+due. The run ends as `terminated` with `{fault: "evaluation", step, code}`.
+Nothing is sent for that step, and the receipts verified before it stay in
+the history.
+
+| Code | What the step found |
+| --- | --- |
+| `MISSING_VALUE` | A read of a value that is absent |
+| `EXPECTED_BOOLEAN` | A condition that is not a boolean |
+| `EXPECTED_STRING` | A route or wait key that is not a string |
+| `EXPECTED_ARRAY`, `EXPECTED_LIST`, `EXPECTED_LISTS` | A list was needed for `project`, `map` or an aggregate |
+| `INVALID_STATE` | An aggregate result that its schema refuses |
+| `INVALID_CORRELATION`, `INVALID_BUSINESS_KEY` | A key that is not a string or is empty |
+| `INVALID_BINDING_RESULT` | A value that the schema of its target refuses |
+| `WRONG_FIELDS` | Several wrong fields in the bindings of one step |
+
+**Several wrong fields.** A step of a 1.2.0 plan reads all its bindings to
+the end. A field is wrong if its read fails with `MISSING_VALUE`, its
+`choose` condition with `EXPECTED_BOOLEAN` or its `project` source with
+`EXPECTED_ARRAY`. Nothing below such a condition or source is read. One
+wrong field ends the run with its own code, as before. Several end it with
+one fault that lists them all.
+
+```json
+{ "fault": "evaluation", "step": "end", "code": "WRONG_FIELDS", "fields": [
+  { "pointer": "/steps/end/return/object/a/from", "code": "MISSING_VALUE" },
+  { "pointer": "/steps/end/return/object/b/from", "code": "MISSING_VALUE" } ] }
+```
+
+A `pointer` is the location in the source document, as in a
+[compile finding](checking.md#every-wrong-field). Each pointer and code
+appears once. The list is ordered by pointer in canonical key order with a
+place before the places inside it, and then by code. The bindings of a step
+are its input, the inputs of all parallel members, the seed of an aggregate,
+a decision, a key, a subject, a result and a payload. A `combine` binding
+and a loop condition are each settled alone. The other codes report one
+value and stay as they are.
+
+Plans of 1.0.0 and 1.1.0 are frozen. They stop at the first wrong field and
+report its code alone.
 
 ## Several failures in one join
 

@@ -49,7 +49,7 @@ Nested projections must recapture outer values. Captures cannot access siblings.
 
 Run analyze on the graph before calling [checker](../tools/compatibility.mjs) on each binding with its context schema and expected consumer schema. Supply the trusted resource lock and bytes for referenced payloads. Validate source data against its declared schema first. The proof assumes well-formed schemas and JSON data.
 
-- **proven** covers identical locked references, primitive inclusion (including integer to number), required field selection and simple homogeneous projections.
+- **proven** covers references to the same locked schema, primitive inclusion (including integer to number), required field selection and simple homogeneous projections.
 - **incompatible** rejects disjoint types, unregistered direct references or a conditional with an incompatible return, even if a particular input avoids that path.
 - **runtime** requires checking the actual value against the target before dispatch. Examples include nullable to non-null, optional paths, narrower constraints and complex structural comparisons. Incompatible item types alone cannot reject an array that could be empty.
 

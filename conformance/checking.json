@@ -10,11 +10,11 @@
         "dialect": "https://json-schema.org/draft/2020-12/schema",
         "version": "1.0.0",
         "imports": [],
-        "integrity": "sha256-0d2a9771b226342a7db93f2ff8d6512f2c52ca60cded2c35b1a4e0379c125d70"
+        "integrity": "sha256-8473ac053580be007ac4f2ef53e0f8e281d52b8cdf4ff1b0fedd1b00c5676a84"
       }
     ]
   },
-  "resource": "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://schemas.example.org/checking/1\",\"$defs\":{\"text\":{\"type\":\"string\"},\"labels\":{\"type\":\"string\",\"enum\":[\"refund\",\"question\"]},\"again\":{\"$ref\":\"#/$defs/labels\"},\"item\":{\"$anchor\":\"item\",\"type\":\"integer\"},\"order\":{\"$id\":\"https://schemas.example.org/checking/order/1\",\"type\":\"object\",\"required\":[\"id\"],\"properties\":{\"id\":{\"$ref\":\"https://schemas.example.org/checking/1#/$defs/text\"}},\"additionalProperties\":false}}}",
+  "resource": "{\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"$id\":\"https://schemas.example.org/checking/1\",\"$defs\":{\"text\":{\"type\":\"string\"},\"labels\":{\"type\":\"string\",\"enum\":[\"refund\",\"question\"]},\"again\":{\"$ref\":\"#/$defs/labels\"},\"item\":{\"$anchor\":\"item\",\"type\":\"integer\"},\"order\":{\"$id\":\"https://schemas.example.org/checking/order/1\",\"type\":\"object\",\"required\":[\"id\"],\"properties\":{\"id\":{\"$ref\":\"https://schemas.example.org/checking/1#/$defs/text\"}},\"additionalProperties\":false},\"orders\":{\"type\":\"array\",\"items\":{\"$ref\":\"https://schemas.example.org/checking/order/1\"}},\"share0\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/share1\"},\"b\":{\"$ref\":\"#/$defs/share1\"}},\"additionalProperties\":false},\"share1\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/share2\"},\"b\":{\"$ref\":\"#/$defs/share2\"}},\"additionalProperties\":false},\"share2\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/share3\"},\"b\":{\"$ref\":\"#/$defs/share3\"}},\"additionalProperties\":false},\"share3\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/share4\"},\"b\":{\"$ref\":\"#/$defs/share4\"}},\"additionalProperties\":false},\"share4\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/share5\"},\"b\":{\"$ref\":\"#/$defs/share5\"}},\"additionalProperties\":false},\"share5\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/share6\"},\"b\":{\"$ref\":\"#/$defs/share6\"}},\"additionalProperties\":false},\"share6\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/share7\"},\"b\":{\"$ref\":\"#/$defs/share7\"}},\"additionalProperties\":false},\"share7\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/share8\"},\"b\":{\"$ref\":\"#/$defs/share8\"}},\"additionalProperties\":false},\"share8\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/share9\"},\"b\":{\"$ref\":\"#/$defs/share9\"}},\"additionalProperties\":false},\"share9\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/share10\"},\"b\":{\"$ref\":\"#/$defs/share10\"}},\"additionalProperties\":false},\"share10\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/share11\"},\"b\":{\"$ref\":\"#/$defs/share11\"}},\"additionalProperties\":false},\"share11\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/share12\"},\"b\":{\"$ref\":\"#/$defs/share12\"}},\"additionalProperties\":false},\"share12\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/share13\"},\"b\":{\"$ref\":\"#/$defs/share13\"}},\"additionalProperties\":false},\"share13\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/share14\"},\"b\":{\"$ref\":\"#/$defs/share14\"}},\"additionalProperties\":false},\"share14\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/share15\"},\"b\":{\"$ref\":\"#/$defs/share15\"}},\"additionalProperties\":false},\"share15\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/share16\"},\"b\":{\"$ref\":\"#/$defs/share16\"}},\"additionalProperties\":false},\"share16\":{\"type\":\"integer\"},\"split0\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/split1\"},\"b\":{\"$ref\":\"#/$defs/split1\"}},\"additionalProperties\":false},\"split1\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/split2\"},\"b\":{\"$ref\":\"#/$defs/split2\"}},\"additionalProperties\":false},\"split2\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/split3\"},\"b\":{\"$ref\":\"#/$defs/split3\"}},\"additionalProperties\":false},\"split3\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/split4\"},\"b\":{\"$ref\":\"#/$defs/split4\"}},\"additionalProperties\":false},\"split4\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/split5\"},\"b\":{\"$ref\":\"#/$defs/split5\"}},\"additionalProperties\":false},\"split5\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/split6\"},\"b\":{\"$ref\":\"#/$defs/split6\"}},\"additionalProperties\":false},\"split6\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/split7\"},\"b\":{\"$ref\":\"#/$defs/split7\"}},\"additionalProperties\":false},\"split7\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/split8\"},\"b\":{\"$ref\":\"#/$defs/split8\"}},\"additionalProperties\":false},\"split8\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/split9\"},\"b\":{\"$ref\":\"#/$defs/split9\"}},\"additionalProperties\":false},\"split9\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/split10\"},\"b\":{\"$ref\":\"#/$defs/split10\"}},\"additionalProperties\":false},\"split10\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/split11\"},\"b\":{\"$ref\":\"#/$defs/split11\"}},\"additionalProperties\":false},\"split11\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/split12\"},\"b\":{\"$ref\":\"#/$defs/split12\"}},\"additionalProperties\":false},\"split12\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/split13\"},\"b\":{\"$ref\":\"#/$defs/split13\"}},\"additionalProperties\":false},\"split13\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/split14\"},\"b\":{\"$ref\":\"#/$defs/split14\"}},\"additionalProperties\":false},\"split14\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/split15\"},\"b\":{\"$ref\":\"#/$defs/split15\"}},\"additionalProperties\":false},\"split15\":{\"type\":\"object\",\"required\":[\"a\",\"b\"],\"properties\":{\"a\":{\"$ref\":\"#/$defs/split16\"},\"b\":{\"$ref\":\"#/$defs/split16\"}},\"additionalProperties\":false},\"split16\":{\"type\":\"number\"},\"pick0\":{\"anyOf\":[{\"$ref\":\"#/$defs/pick1\"},{\"$ref\":\"#/$defs/pick1\"}]},\"pick1\":{\"anyOf\":[{\"$ref\":\"#/$defs/pick2\"},{\"$ref\":\"#/$defs/pick2\"}]},\"pick2\":{\"anyOf\":[{\"$ref\":\"#/$defs/pick3\"},{\"$ref\":\"#/$defs/pick3\"}]},\"pick3\":{\"anyOf\":[{\"$ref\":\"#/$defs/pick4\"},{\"$ref\":\"#/$defs/pick4\"}]},\"pick4\":{\"anyOf\":[{\"$ref\":\"#/$defs/pick5\"},{\"$ref\":\"#/$defs/pick5\"}]},\"pick5\":{\"anyOf\":[{\"$ref\":\"#/$defs/pick6\"},{\"$ref\":\"#/$defs/pick6\"}]},\"pick6\":{\"anyOf\":[{\"$ref\":\"#/$defs/pick7\"},{\"$ref\":\"#/$defs/pick7\"}]},\"pick7\":{\"anyOf\":[{\"$ref\":\"#/$defs/pick8\"},{\"$ref\":\"#/$defs/pick8\"}]},\"pick8\":{\"anyOf\":[{\"$ref\":\"#/$defs/pick9\"},{\"$ref\":\"#/$defs/pick9\"}]},\"pick9\":{\"anyOf\":[{\"$ref\":\"#/$defs/pick10\"},{\"$ref\":\"#/$defs/pick10\"}]},\"pick10\":{\"anyOf\":[{\"$ref\":\"#/$defs/pick11\"},{\"$ref\":\"#/$defs/pick11\"}]},\"pick11\":{\"anyOf\":[{\"$ref\":\"#/$defs/pick12\"},{\"$ref\":\"#/$defs/pick12\"}]},\"pick12\":{\"anyOf\":[{\"$ref\":\"#/$defs/pick13\"},{\"$ref\":\"#/$defs/pick13\"}]},\"pick13\":{\"anyOf\":[{\"$ref\":\"#/$defs/pick14\"},{\"$ref\":\"#/$defs/pick14\"}]},\"pick14\":{\"anyOf\":[{\"$ref\":\"#/$defs/pick15\"},{\"$ref\":\"#/$defs/pick15\"}]},\"pick15\":{\"anyOf\":[{\"$ref\":\"#/$defs/pick16\"},{\"$ref\":\"#/$defs/pick16\"}]},\"pick16\":{\"type\":\"object\",\"required\":[\"a\"],\"properties\":{\"a\":{\"type\":\"string\"}},\"additionalProperties\":false},\"kind0\":{\"anyOf\":[{\"$ref\":\"#/$defs/kind1\"},{\"$ref\":\"#/$defs/kind1\"}]},\"kind1\":{\"anyOf\":[{\"$ref\":\"#/$defs/kind2\"},{\"$ref\":\"#/$defs/kind2\"}]},\"kind2\":{\"anyOf\":[{\"$ref\":\"#/$defs/kind3\"},{\"$ref\":\"#/$defs/kind3\"}]},\"kind3\":{\"anyOf\":[{\"$ref\":\"#/$defs/kind4\"},{\"$ref\":\"#/$defs/kind4\"}]},\"kind4\":{\"anyOf\":[{\"$ref\":\"#/$defs/kind5\"},{\"$ref\":\"#/$defs/kind5\"}]},\"kind5\":{\"anyOf\":[{\"$ref\":\"#/$defs/kind6\"},{\"$ref\":\"#/$defs/kind6\"}]},\"kind6\":{\"anyOf\":[{\"$ref\":\"#/$defs/kind7\"},{\"$ref\":\"#/$defs/kind7\"}]},\"kind7\":{\"anyOf\":[{\"$ref\":\"#/$defs/kind8\"},{\"$ref\":\"#/$defs/kind8\"}]},\"kind8\":{\"anyOf\":[{\"$ref\":\"#/$defs/kind9\"},{\"$ref\":\"#/$defs/kind9\"}]},\"kind9\":{\"anyOf\":[{\"$ref\":\"#/$defs/kind10\"},{\"$ref\":\"#/$defs/kind10\"}]},\"kind10\":{\"anyOf\":[{\"$ref\":\"#/$defs/kind11\"},{\"$ref\":\"#/$defs/kind11\"}]},\"kind11\":{\"anyOf\":[{\"$ref\":\"#/$defs/kind12\"},{\"$ref\":\"#/$defs/kind12\"}]},\"kind12\":{\"anyOf\":[{\"$ref\":\"#/$defs/kind13\"},{\"$ref\":\"#/$defs/kind13\"}]},\"kind13\":{\"anyOf\":[{\"$ref\":\"#/$defs/kind14\"},{\"$ref\":\"#/$defs/kind14\"}]},\"kind14\":{\"anyOf\":[{\"$ref\":\"#/$defs/kind15\"},{\"$ref\":\"#/$defs/kind15\"}]},\"kind15\":{\"anyOf\":[{\"$ref\":\"#/$defs/kind16\"},{\"$ref\":\"#/$defs/kind16\"}]},\"kind16\":{\"type\":\"string\",\"enum\":[\"refund\",\"question\"]},\"self\":{\"$ref\":\"#/$defs/self\"},\"there\":{\"$ref\":\"#/$defs/back\"},\"back\":{\"$ref\":\"#/$defs/there\"},\"ring\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/ring\"}},\"loop\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/loop\"}},\"tree\":{\"type\":\"object\",\"required\":[\"value\"],\"properties\":{\"value\":{\"type\":\"integer\"},\"left\":{\"$ref\":\"#/$defs/tree\"},\"right\":{\"$ref\":\"#/$defs/tree\"}},\"additionalProperties\":false},\"bush\":{\"type\":\"object\",\"required\":[\"value\"],\"properties\":{\"value\":{\"type\":\"number\"},\"left\":{\"$ref\":\"#/$defs/bush\"},\"right\":{\"$ref\":\"#/$defs/bush\"}},\"additionalProperties\":false},\"reed\":{\"type\":\"object\",\"required\":[\"value\"],\"properties\":{\"value\":{\"type\":\"string\"},\"left\":{\"$ref\":\"#/$defs/reed\"},\"right\":{\"$ref\":\"#/$defs/reed\"}},\"additionalProperties\":false},\"odd\":{\"type\":\"object\",\"required\":[\"n\"],\"properties\":{\"n\":{\"type\":\"integer\"},\"even\":{\"$ref\":\"#/$defs/even\"}},\"additionalProperties\":false},\"even\":{\"type\":\"object\",\"required\":[\"odd\"],\"properties\":{\"odd\":{\"$ref\":\"#/$defs/odd\"}},\"additionalProperties\":false},\"first\":{\"type\":\"object\",\"required\":[\"n\"],\"properties\":{\"n\":{\"type\":\"string\"},\"even\":{\"$ref\":\"#/$defs/second\"}},\"additionalProperties\":false},\"second\":{\"type\":\"object\",\"required\":[\"odd\"],\"properties\":{\"odd\":{\"$ref\":\"#/$defs/first\"}},\"additionalProperties\":false},\"either\":{\"anyOf\":[{\"$ref\":\"#/$defs/either\"},{\"type\":\"object\",\"required\":[\"a\"],\"properties\":{\"a\":{\"type\":\"string\"}},\"additionalProperties\":false}]},\"echo\":{\"anyOf\":[{\"const\":\"a\"},{\"$ref\":\"#/$defs/echo\"}]},\"limit\":{\"minimum\":0},\"short\":{\"$ref\":\"#/$defs/text\",\"minLength\":1}}}",
   "bindings": [
     {
       "name": "same reference",
@@ -74,7 +74,13 @@
         {
           "status": "incompatible",
           "location": "/binding/from",
-          "code": "TYPE_MISMATCH"
+          "code": "TYPE_MISMATCH",
+          "expected": [
+            "string"
+          ],
+          "found": [
+            "integer"
+          ]
         }
       ]
     },
@@ -92,14 +98,18 @@
       "status": "incompatible",
       "diagnostics": [
         {
-          "status": "incompatible",
-          "location": "/binding/from",
-          "code": "UNLOCKED_SCHEMA"
-        },
-        {
           "status": "runtime",
           "location": "/binding/from",
           "code": "CHECK_SCHEMA"
+        },
+        {
+          "status": "incompatible",
+          "location": "/binding/from",
+          "code": "UNLOCKED_SCHEMA",
+          "expected": [],
+          "found": [
+            "https://schemas.example.org/other/1"
+          ]
         }
       ]
     },
@@ -111,6 +121,656 @@
       },
       "target": {
         "type": "string"
+      },
+      "binding": {
+        "from": ""
+      },
+      "status": "runtime",
+      "diagnostics": [
+        {
+          "status": "runtime",
+          "location": "/binding/from",
+          "code": "CHECK_SCHEMA"
+        }
+      ]
+    },
+    {
+      "name": "same reference with a keyword in the target",
+      "source": {
+        "$ref": "https://schemas.example.org/checking/order/1"
+      },
+      "target": {
+        "$ref": "https://schemas.example.org/checking/order/1",
+        "minProperties": 1
+      },
+      "binding": {
+        "from": ""
+      },
+      "status": "runtime",
+      "diagnostics": [
+        {
+          "status": "runtime",
+          "location": "/binding/from",
+          "code": "CHECK_SCHEMA"
+        }
+      ]
+    },
+    {
+      "name": "same reference with a keyword in the source",
+      "source": {
+        "$ref": "https://schemas.example.org/checking/order/1",
+        "minProperties": 1
+      },
+      "target": {
+        "$ref": "https://schemas.example.org/checking/order/1"
+      },
+      "binding": {
+        "from": ""
+      },
+      "status": "runtime",
+      "diagnostics": [
+        {
+          "status": "runtime",
+          "location": "/binding/from",
+          "code": "CHECK_SCHEMA"
+        }
+      ]
+    },
+    {
+      "name": "same reference with annotations",
+      "source": {
+        "$ref": "https://schemas.example.org/checking/order/1",
+        "title": "x"
+      },
+      "target": {
+        "$ref": "https://schemas.example.org/checking/order/1",
+        "description": "y",
+        "$comment": "z"
+      },
+      "binding": {
+        "from": ""
+      },
+      "status": "proven",
+      "diagnostics": []
+    },
+    {
+      "name": "same reference outside the lock",
+      "source": {
+        "$ref": "https://schemas.example.org/other/1"
+      },
+      "target": {
+        "$ref": "https://schemas.example.org/other/1"
+      },
+      "binding": {
+        "from": ""
+      },
+      "status": "incompatible",
+      "diagnostics": [
+        {
+          "status": "incompatible",
+          "location": "/binding/from",
+          "code": "UNLOCKED_SCHEMA",
+          "expected": [],
+          "found": [
+            "https://schemas.example.org/other/1"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "reference to itself",
+      "source": {
+        "$ref": "https://schemas.example.org/checking/1#/$defs/self"
+      },
+      "target": {
+        "type": "string"
+      },
+      "binding": {
+        "from": ""
+      },
+      "status": "runtime",
+      "diagnostics": [
+        {
+          "status": "runtime",
+          "location": "/binding/from",
+          "code": "CHECK_SCHEMA"
+        }
+      ]
+    },
+    {
+      "name": "same reference to itself",
+      "source": {
+        "$ref": "https://schemas.example.org/checking/1#/$defs/self"
+      },
+      "target": {
+        "$ref": "https://schemas.example.org/checking/1#/$defs/self"
+      },
+      "binding": {
+        "from": ""
+      },
+      "status": "runtime",
+      "diagnostics": [
+        {
+          "status": "runtime",
+          "location": "/binding/from",
+          "code": "CHECK_SCHEMA"
+        }
+      ]
+    },
+    {
+      "name": "references that return to each other",
+      "source": {
+        "$ref": "https://schemas.example.org/checking/1#/$defs/there"
+      },
+      "target": {
+        "type": "string"
+      },
+      "binding": {
+        "from": ""
+      },
+      "status": "runtime",
+      "diagnostics": [
+        {
+          "status": "runtime",
+          "location": "/binding/from",
+          "code": "CHECK_SCHEMA"
+        }
+      ]
+    },
+    {
+      "name": "two references to one schema",
+      "source": {
+        "$ref": "https://schemas.example.org/checking/1#/$defs/again"
+      },
+      "target": {
+        "$ref": "https://schemas.example.org/checking/1#/$defs/labels"
+      },
+      "binding": {
+        "from": ""
+      },
+      "status": "proven",
+      "diagnostics": []
+    },
+    {
+      "name": "list of itself",
+      "source": {
+        "$ref": "https://schemas.example.org/checking/1#/$defs/ring"
+      },
+      "target": {
+        "$ref": "https://schemas.example.org/checking/1#/$defs/loop"
+      },
+      "binding": {
+        "from": ""
+      },
+      "status": "runtime",
+      "diagnostics": [
+        {
+          "status": "runtime",
+          "location": "/binding/from",
+          "code": "CHECK_ITEMS"
+        }
+      ]
+    },
+    {
+      "name": "two types that contain themselves",
+      "source": {
+        "$ref": "https://schemas.example.org/checking/1#/$defs/tree"
+      },
+      "target": {
+        "$ref": "https://schemas.example.org/checking/1#/$defs/bush"
+      },
+      "binding": {
+        "from": ""
+      },
+      "status": "runtime",
+      "diagnostics": [
+        {
+          "status": "runtime",
+          "location": "/binding/from",
+          "code": "CHECK_SCHEMA"
+        }
+      ]
+    },
+    {
+      "name": "wrong field in a type that contains itself",
+      "source": {
+        "$ref": "https://schemas.example.org/checking/1#/$defs/tree"
+      },
+      "target": {
+        "$ref": "https://schemas.example.org/checking/1#/$defs/reed"
+      },
+      "binding": {
+        "from": ""
+      },
+      "status": "incompatible",
+      "diagnostics": [
+        {
+          "status": "runtime",
+          "location": "/binding/from",
+          "code": "CHECK_SCHEMA"
+        },
+        {
+          "status": "incompatible",
+          "location": "/binding/from",
+          "code": "TYPE_MISMATCH",
+          "expected": [
+            "string"
+          ],
+          "found": [
+            "integer"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wrong field beside a type that contains itself",
+      "source": {
+        "type": "object",
+        "required": [
+          "n",
+          "t"
+        ],
+        "properties": {
+          "n": {
+            "type": "integer"
+          },
+          "t": {
+            "$ref": "https://schemas.example.org/checking/1#/$defs/tree"
+          }
+        },
+        "additionalProperties": false
+      },
+      "target": {
+        "type": "object",
+        "required": [
+          "n",
+          "t"
+        ],
+        "properties": {
+          "n": {
+            "type": "string"
+          },
+          "t": {
+            "$ref": "https://schemas.example.org/checking/1#/$defs/bush"
+          }
+        },
+        "additionalProperties": false
+      },
+      "binding": {
+        "from": ""
+      },
+      "status": "incompatible",
+      "diagnostics": [
+        {
+          "status": "runtime",
+          "location": "/binding/from",
+          "code": "CHECK_SCHEMA"
+        },
+        {
+          "status": "incompatible",
+          "location": "/binding/from",
+          "code": "TYPE_MISMATCH",
+          "expected": [
+            "string"
+          ],
+          "found": [
+            "integer"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "types that contain each other",
+      "source": {
+        "$ref": "https://schemas.example.org/checking/1#/$defs/odd"
+      },
+      "target": {
+        "$ref": "https://schemas.example.org/checking/1#/$defs/first"
+      },
+      "binding": {
+        "from": ""
+      },
+      "status": "incompatible",
+      "diagnostics": [
+        {
+          "status": "runtime",
+          "location": "/binding/from",
+          "code": "CHECK_SCHEMA"
+        },
+        {
+          "status": "incompatible",
+          "location": "/binding/from",
+          "code": "TYPE_MISMATCH",
+          "expected": [
+            "string"
+          ],
+          "found": [
+            "integer"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "the other of two types that contain each other",
+      "source": {
+        "$ref": "https://schemas.example.org/checking/1#/$defs/even"
+      },
+      "target": {
+        "$ref": "https://schemas.example.org/checking/1#/$defs/second"
+      },
+      "binding": {
+        "from": ""
+      },
+      "status": "runtime",
+      "diagnostics": [
+        {
+          "status": "runtime",
+          "location": "/binding/from",
+          "code": "CHECK_SCHEMA"
+        }
+      ]
+    },
+    {
+      "name": "types that contain each other, the other first",
+      "source": {
+        "type": "object",
+        "required": [
+          "a",
+          "b"
+        ],
+        "properties": {
+          "a": {
+            "$ref": "https://schemas.example.org/checking/1#/$defs/even"
+          },
+          "b": {
+            "$ref": "https://schemas.example.org/checking/1#/$defs/odd"
+          }
+        },
+        "additionalProperties": false
+      },
+      "target": {
+        "type": "object",
+        "required": [
+          "a",
+          "b"
+        ],
+        "properties": {
+          "a": {
+            "$ref": "https://schemas.example.org/checking/1#/$defs/second"
+          },
+          "b": {
+            "$ref": "https://schemas.example.org/checking/1#/$defs/first"
+          }
+        },
+        "additionalProperties": false
+      },
+      "binding": {
+        "from": ""
+      },
+      "status": "incompatible",
+      "diagnostics": [
+        {
+          "status": "runtime",
+          "location": "/binding/from",
+          "code": "CHECK_SCHEMA"
+        },
+        {
+          "status": "incompatible",
+          "location": "/binding/from",
+          "code": "TYPE_MISMATCH",
+          "expected": [
+            "string"
+          ],
+          "found": [
+            "integer"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "types that contain each other in two fields",
+      "source": {
+        "type": "object",
+        "required": [
+          "a",
+          "b"
+        ],
+        "properties": {
+          "a": {
+            "$ref": "https://schemas.example.org/checking/1#/$defs/odd"
+          },
+          "b": {
+            "$ref": "https://schemas.example.org/checking/1#/$defs/even"
+          }
+        },
+        "additionalProperties": false
+      },
+      "target": {
+        "type": "object",
+        "required": [
+          "a",
+          "b"
+        ],
+        "properties": {
+          "a": {
+            "$ref": "https://schemas.example.org/checking/1#/$defs/first"
+          },
+          "b": {
+            "$ref": "https://schemas.example.org/checking/1#/$defs/second"
+          }
+        },
+        "additionalProperties": false
+      },
+      "binding": {
+        "from": ""
+      },
+      "status": "incompatible",
+      "diagnostics": [
+        {
+          "status": "runtime",
+          "location": "/binding/from",
+          "code": "CHECK_SCHEMA"
+        },
+        {
+          "status": "incompatible",
+          "location": "/binding/from",
+          "code": "TYPE_MISMATCH",
+          "expected": [
+            "string"
+          ],
+          "found": [
+            "integer"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "schema shared over 16 levels",
+      "source": {
+        "$ref": "https://schemas.example.org/checking/1#/$defs/share0"
+      },
+      "target": {
+        "$ref": "https://schemas.example.org/checking/1#/$defs/split0"
+      },
+      "binding": {
+        "from": ""
+      },
+      "status": "proven",
+      "diagnostics": []
+    },
+    {
+      "name": "wrong field after a schema shared over 16 levels",
+      "source": {
+        "type": "object",
+        "required": [
+          "a",
+          "z"
+        ],
+        "properties": {
+          "a": {
+            "$ref": "https://schemas.example.org/checking/1#/$defs/share0"
+          },
+          "z": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false
+      },
+      "target": {
+        "type": "object",
+        "required": [
+          "a",
+          "z"
+        ],
+        "properties": {
+          "a": {
+            "$ref": "https://schemas.example.org/checking/1#/$defs/split0"
+          },
+          "z": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "binding": {
+        "from": ""
+      },
+      "status": "incompatible",
+      "diagnostics": [
+        {
+          "status": "incompatible",
+          "location": "/binding/from",
+          "code": "TYPE_MISMATCH",
+          "expected": [
+            "string"
+          ],
+          "found": [
+            "integer"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "path through alternatives that return to themselves",
+      "source": {
+        "$ref": "https://schemas.example.org/checking/1#/$defs/either"
+      },
+      "target": {
+        "type": "string"
+      },
+      "binding": {
+        "from": "/a"
+      },
+      "status": "runtime",
+      "diagnostics": [
+        {
+          "status": "runtime",
+          "location": "/binding/from",
+          "code": "CHECK_PATH"
+        }
+      ]
+    },
+    {
+      "name": "path through alternatives shared over 16 levels",
+      "source": {
+        "$ref": "https://schemas.example.org/checking/1#/$defs/pick0"
+      },
+      "target": {
+        "type": "string"
+      },
+      "binding": {
+        "from": "/a"
+      },
+      "status": "proven",
+      "diagnostics": []
+    },
+    {
+      "name": "limit without a type in the source",
+      "source": {
+        "$ref": "https://schemas.example.org/checking/1#/$defs/limit"
+      },
+      "target": {
+        "type": "integer"
+      },
+      "binding": {
+        "from": ""
+      },
+      "status": "runtime",
+      "diagnostics": [
+        {
+          "status": "runtime",
+          "location": "/binding/from",
+          "code": "CHECK_SCHEMA"
+        }
+      ]
+    },
+    {
+      "name": "limit without a type in the target",
+      "source": {
+        "type": "integer"
+      },
+      "target": {
+        "$ref": "https://schemas.example.org/checking/1#/$defs/limit"
+      },
+      "binding": {
+        "from": ""
+      },
+      "status": "runtime",
+      "diagnostics": [
+        {
+          "status": "runtime",
+          "location": "/binding/from",
+          "code": "CHECK_SCHEMA"
+        }
+      ]
+    },
+    {
+      "name": "limit beside a reference in the source",
+      "source": {
+        "$ref": "https://schemas.example.org/checking/1#/$defs/short"
+      },
+      "target": {
+        "type": "string"
+      },
+      "binding": {
+        "from": ""
+      },
+      "status": "runtime",
+      "diagnostics": [
+        {
+          "status": "runtime",
+          "location": "/binding/from",
+          "code": "CHECK_SCHEMA"
+        }
+      ]
+    },
+    {
+      "name": "limit beside a reference in the target",
+      "source": {
+        "type": "string"
+      },
+      "target": {
+        "$ref": "https://schemas.example.org/checking/1#/$defs/short"
+      },
+      "binding": {
+        "from": ""
+      },
+      "status": "runtime",
+      "diagnostics": [
+        {
+          "status": "runtime",
+          "location": "/binding/from",
+          "code": "CHECK_SCHEMA"
+        }
+      ]
+    },
+    {
+      "name": "limit without a type, written in place",
+      "source": {
+        "type": "integer"
+      },
+      "target": {
+        "minimum": 0
       },
       "binding": {
         "from": ""
@@ -242,7 +902,11 @@
         {
           "status": "incompatible",
           "location": "/binding/from",
-          "code": "TYPE_MISMATCH"
+          "code": "TYPE_MISMATCH",
+          "expected": [],
+          "found": [
+            "integer"
+          ]
         }
       ]
     },
@@ -262,7 +926,13 @@
         {
           "status": "incompatible",
           "location": "/binding/from",
-          "code": "TYPE_MISMATCH"
+          "code": "TYPE_MISMATCH",
+          "expected": [
+            "string"
+          ],
+          "found": [
+            "integer"
+          ]
         }
       ]
     },
@@ -285,7 +955,14 @@
         {
           "status": "incompatible",
           "location": "/binding/from",
-          "code": "TYPE_MISMATCH"
+          "code": "TYPE_MISMATCH",
+          "expected": [
+            "boolean"
+          ],
+          "found": [
+            "integer",
+            "string"
+          ]
         }
       ]
     },
@@ -434,7 +1111,13 @@
         {
           "status": "incompatible",
           "location": "/binding/from",
-          "code": "MISSING_PROPERTY"
+          "code": "MISSING_PROPERTY",
+          "expected": [
+            "b"
+          ],
+          "found": [
+            "a"
+          ]
         }
       ]
     },
@@ -546,7 +1229,13 @@
         {
           "status": "incompatible",
           "location": "/binding/from",
-          "code": "TYPE_MISMATCH"
+          "code": "TYPE_MISMATCH",
+          "expected": [
+            "string"
+          ],
+          "found": [
+            "integer"
+          ]
         }
       ]
     },
@@ -579,7 +1268,13 @@
         {
           "status": "runtime",
           "location": "/binding/from",
-          "code": "TYPE_MISMATCH"
+          "code": "TYPE_MISMATCH",
+          "expected": [
+            "string"
+          ],
+          "found": [
+            "integer"
+          ]
         }
       ]
     },
@@ -621,7 +1316,13 @@
         {
           "status": "incompatible",
           "location": "/binding/from",
-          "code": "EXTRA_PROPERTY"
+          "code": "EXTRA_PROPERTY",
+          "expected": [
+            "a"
+          ],
+          "found": [
+            "b"
+          ]
         }
       ]
     },
@@ -662,7 +1363,13 @@
         {
           "status": "runtime",
           "location": "/binding/from",
-          "code": "EXTRA_PROPERTY"
+          "code": "EXTRA_PROPERTY",
+          "expected": [
+            "a"
+          ],
+          "found": [
+            "b"
+          ]
         }
       ]
     },
@@ -747,7 +1454,13 @@
         {
           "status": "runtime",
           "location": "/binding/from",
-          "code": "TYPE_MISMATCH"
+          "code": "TYPE_MISMATCH",
+          "expected": [
+            "string"
+          ],
+          "found": [
+            "integer"
+          ]
         }
       ]
     },
@@ -774,7 +1487,14 @@
         {
           "status": "incompatible",
           "location": "/binding/from",
-          "code": "TYPE_MISMATCH"
+          "code": "TYPE_MISMATCH",
+          "expected": [
+            "string"
+          ],
+          "found": [
+            "integer",
+            "null"
+          ]
         }
       ]
     },
@@ -853,7 +1573,13 @@
         {
           "status": "incompatible",
           "location": "/binding/from",
-          "code": "MISSING_PATH"
+          "code": "MISSING_PATH",
+          "expected": [
+            "/b"
+          ],
+          "found": [
+            "a"
+          ]
         }
       ]
     },
@@ -882,7 +1608,11 @@
         {
           "status": "incompatible",
           "location": "/binding/from",
-          "code": "MISSING_PATH"
+          "code": "MISSING_PATH",
+          "expected": [
+            "/a/b"
+          ],
+          "found": []
         }
       ]
     },
@@ -1026,7 +1756,13 @@
         {
           "status": "incompatible",
           "location": "/binding/from",
-          "code": "MISSING_PROPERTY"
+          "code": "MISSING_PROPERTY",
+          "expected": [
+            "b"
+          ],
+          "found": [
+            "a"
+          ]
         }
       ]
     },
@@ -1080,7 +1816,13 @@
         {
           "status": "runtime",
           "location": "/binding/from",
-          "code": "MISSING_PROPERTY"
+          "code": "MISSING_PROPERTY",
+          "expected": [
+            "b"
+          ],
+          "found": [
+            "a"
+          ]
         }
       ]
     },
@@ -1233,7 +1975,13 @@
         {
           "status": "incompatible",
           "location": "/binding/from",
-          "code": "MISSING_PATH"
+          "code": "MISSING_PATH",
+          "expected": [
+            "/b"
+          ],
+          "found": [
+            "a"
+          ]
         }
       ]
     },
@@ -1425,7 +2173,13 @@
         {
           "status": "incompatible",
           "location": "/binding/value",
-          "code": "TYPE_MISMATCH"
+          "code": "TYPE_MISMATCH",
+          "expected": [
+            "boolean"
+          ],
+          "found": [
+            "string"
+          ]
         }
       ]
     },
@@ -1487,7 +2241,472 @@
         {
           "status": "incompatible",
           "location": "/binding/object/x/from",
-          "code": "TYPE_MISMATCH"
+          "code": "TYPE_MISMATCH",
+          "expected": [
+            "string"
+          ],
+          "found": [
+            "integer"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "two wrong fields",
+      "source": {
+        "type": "object",
+        "required": [
+          "n"
+        ],
+        "properties": {
+          "n": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false
+      },
+      "target": {
+        "type": "object",
+        "required": [
+          "b",
+          "a"
+        ],
+        "properties": {
+          "b": {
+            "type": "string"
+          },
+          "a": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "binding": {
+        "object": {
+          "b": {
+            "from": "/n"
+          },
+          "a": {
+            "from": "/n"
+          }
+        }
+      },
+      "status": "incompatible",
+      "diagnostics": [
+        {
+          "status": "incompatible",
+          "location": "/binding/object/a/from",
+          "code": "TYPE_MISMATCH",
+          "expected": [
+            "string"
+          ],
+          "found": [
+            "integer"
+          ]
+        },
+        {
+          "status": "incompatible",
+          "location": "/binding/object/b/from",
+          "code": "TYPE_MISMATCH",
+          "expected": [
+            "string"
+          ],
+          "found": [
+            "integer"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "three wrong fields with number keys",
+      "source": {
+        "type": "object",
+        "required": [
+          "n"
+        ],
+        "properties": {
+          "n": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false
+      },
+      "target": {
+        "type": "object",
+        "required": [
+          "2",
+          "10",
+          "c"
+        ],
+        "properties": {
+          "2": {
+            "type": "string"
+          },
+          "10": {
+            "type": "string"
+          },
+          "c": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "binding": {
+        "object": {
+          "2": {
+            "value": null
+          },
+          "10": {
+            "from": "/n"
+          },
+          "c": {
+            "from": "/m"
+          }
+        }
+      },
+      "status": "incompatible",
+      "diagnostics": [
+        {
+          "status": "incompatible",
+          "location": "/binding/object/2/value",
+          "code": "TYPE_MISMATCH",
+          "expected": [
+            "string"
+          ],
+          "found": [
+            "null"
+          ]
+        },
+        {
+          "status": "incompatible",
+          "location": "/binding/object/10/from",
+          "code": "TYPE_MISMATCH",
+          "expected": [
+            "string"
+          ],
+          "found": [
+            "integer"
+          ]
+        },
+        {
+          "status": "runtime",
+          "location": "/binding/object/c/from",
+          "code": "CHECK_SCHEMA"
+        },
+        {
+          "status": "incompatible",
+          "location": "/binding/object/c/from",
+          "code": "MISSING_PATH",
+          "expected": [
+            "/m"
+          ],
+          "found": [
+            "n"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "missing, extra and wrong fields",
+      "source": {
+        "type": "object",
+        "required": [
+          "n"
+        ],
+        "properties": {
+          "n": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false
+      },
+      "target": {
+        "type": "object",
+        "required": [
+          "c",
+          "b",
+          "a"
+        ],
+        "properties": {
+          "c": {
+            "type": "string"
+          },
+          "b": {
+            "type": "string"
+          },
+          "a": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "binding": {
+        "object": {
+          "z": {
+            "from": "/n"
+          },
+          "y": {
+            "from": "/n"
+          },
+          "a": {
+            "from": "/n"
+          }
+        }
+      },
+      "status": "incompatible",
+      "diagnostics": [
+        {
+          "status": "incompatible",
+          "location": "/binding/object",
+          "code": "EXTRA_PROPERTY",
+          "expected": [
+            "a",
+            "b",
+            "c"
+          ],
+          "found": [
+            "y",
+            "z"
+          ]
+        },
+        {
+          "status": "incompatible",
+          "location": "/binding/object",
+          "code": "MISSING_PROPERTY",
+          "expected": [
+            "b",
+            "c"
+          ],
+          "found": [
+            "a",
+            "y",
+            "z"
+          ]
+        },
+        {
+          "status": "incompatible",
+          "location": "/binding/object/a/from",
+          "code": "TYPE_MISMATCH",
+          "expected": [
+            "string"
+          ],
+          "found": [
+            "integer"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "two missing fields",
+      "source": {
+        "type": "object",
+        "required": [
+          "c"
+        ],
+        "properties": {
+          "c": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "target": {
+        "type": "object",
+        "required": [
+          "b",
+          "a"
+        ],
+        "properties": {
+          "b": {
+            "type": "string"
+          },
+          "a": {
+            "type": "string"
+          }
+        }
+      },
+      "binding": {
+        "from": ""
+      },
+      "status": "incompatible",
+      "diagnostics": [
+        {
+          "status": "incompatible",
+          "location": "/binding/from",
+          "code": "MISSING_PROPERTY",
+          "expected": [
+            "a",
+            "b"
+          ],
+          "found": [
+            "c"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wrong required field and wrong optional field",
+      "source": {
+        "type": "object",
+        "required": [
+          "a"
+        ],
+        "properties": {
+          "a": {
+            "type": "integer"
+          },
+          "z": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false
+      },
+      "target": {
+        "type": "object",
+        "required": [],
+        "properties": {
+          "z": {
+            "type": "string"
+          },
+          "a": {
+            "type": "string"
+          }
+        }
+      },
+      "binding": {
+        "from": ""
+      },
+      "status": "incompatible",
+      "diagnostics": [
+        {
+          "status": "incompatible",
+          "location": "/binding/from",
+          "code": "TYPE_MISMATCH",
+          "expected": [
+            "string"
+          ],
+          "found": [
+            "integer"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wrong optional field and wrong required field",
+      "source": {
+        "type": "object",
+        "required": [
+          "z"
+        ],
+        "properties": {
+          "a": {
+            "type": "integer"
+          },
+          "z": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false
+      },
+      "target": {
+        "type": "object",
+        "required": [],
+        "properties": {
+          "z": {
+            "type": "string"
+          },
+          "a": {
+            "type": "string"
+          }
+        }
+      },
+      "binding": {
+        "from": ""
+      },
+      "status": "incompatible",
+      "diagnostics": [
+        {
+          "status": "incompatible",
+          "location": "/binding/from",
+          "code": "TYPE_MISMATCH",
+          "expected": [
+            "string"
+          ],
+          "found": [
+            "integer"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "wrong for certain in one alternative, perhaps in the other",
+      "source": {
+        "anyOf": [
+          {
+            "type": "object",
+            "required": [
+              "x"
+            ],
+            "properties": {
+              "a": {
+                "type": "integer"
+              },
+              "x": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "a"
+            ],
+            "properties": {
+              "a": {
+                "type": "integer"
+              }
+            },
+            "additionalProperties": false
+          }
+        ]
+      },
+      "target": {
+        "type": "object",
+        "required": [],
+        "properties": {
+          "a": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "binding": {
+        "from": ""
+      },
+      "status": "incompatible",
+      "diagnostics": [
+        {
+          "status": "incompatible",
+          "location": "/binding/from",
+          "code": "EXTRA_PROPERTY",
+          "expected": [
+            "a"
+          ],
+          "found": [
+            "x"
+          ]
+        },
+        {
+          "status": "incompatible",
+          "location": "/binding/from",
+          "code": "TYPE_MISMATCH",
+          "expected": [
+            "string"
+          ],
+          "found": [
+            "integer"
+          ]
         }
       ]
     },
@@ -1530,7 +2749,13 @@
         {
           "status": "incompatible",
           "location": "/binding/choose/else/from",
-          "code": "TYPE_MISMATCH"
+          "code": "TYPE_MISMATCH",
+          "expected": [
+            "string"
+          ],
+          "found": [
+            "integer"
+          ]
         }
       ]
     },
@@ -1569,7 +2794,13 @@
         {
           "status": "incompatible",
           "location": "/binding/choose/when/from",
-          "code": "TYPE_MISMATCH"
+          "code": "TYPE_MISMATCH",
+          "expected": [
+            "boolean"
+          ],
+          "found": [
+            "string"
+          ]
         }
       ]
     },
@@ -1661,7 +2892,11 @@
         {
           "status": "incompatible",
           "location": "/binding/value",
-          "code": "MISSING_PROPERTY"
+          "code": "MISSING_PROPERTY",
+          "expected": [
+            "a"
+          ],
+          "found": []
         }
       ]
     },
@@ -1792,7 +3027,20 @@
         }
       },
       "error": "TYPE_MISMATCH",
-      "pointer": "/steps/go/decide/value"
+      "pointer": "/steps/go/decide/value",
+      "findings": [
+        {
+          "status": "incompatible",
+          "location": "/steps/go/decide/value",
+          "code": "TYPE_MISMATCH",
+          "expected": [
+            "boolean"
+          ],
+          "found": [
+            "string"
+          ]
+        }
+      ]
     },
     "route on a number": {
       "document": {
@@ -1859,7 +3107,20 @@
         }
       },
       "error": "TYPE_MISMATCH",
-      "pointer": "/steps/choose/route/value"
+      "pointer": "/steps/choose/route/value",
+      "findings": [
+        {
+          "status": "incompatible",
+          "location": "/steps/choose/route/value",
+          "code": "TYPE_MISMATCH",
+          "expected": [
+            "string"
+          ],
+          "found": [
+            "integer"
+          ]
+        }
+      ]
     },
     "input of another type": {
       "document": {
@@ -1924,7 +3185,20 @@
         }
       },
       "error": "TYPE_MISMATCH",
-      "pointer": "/steps/go/input/object/amount/from"
+      "pointer": "/steps/go/input/object/amount/from",
+      "findings": [
+        {
+          "status": "incompatible",
+          "location": "/steps/go/input/object/amount/from",
+          "code": "TYPE_MISMATCH",
+          "expected": [
+            "integer"
+          ],
+          "found": [
+            "string"
+          ]
+        }
+      ]
     },
     "read that cannot exist": {
       "document": {
@@ -1988,7 +3262,22 @@
         }
       },
       "error": "MISSING_PATH",
-      "pointer": "/steps/end/return/object/detail/from"
+      "pointer": "/steps/end/return/object/detail/from",
+      "findings": [
+        {
+          "status": "incompatible",
+          "location": "/steps/end/return/object/detail/from",
+          "code": "MISSING_PATH",
+          "expected": [
+            "/steps/go/outcome/classification"
+          ],
+          "found": [
+            "code",
+            "edge",
+            "value"
+          ]
+        }
+      ]
     },
     "field left out": {
       "document": {
@@ -2050,7 +3339,20 @@
         }
       },
       "error": "MISSING_PROPERTY",
-      "pointer": "/steps/go/input/object"
+      "pointer": "/steps/go/input/object",
+      "findings": [
+        {
+          "status": "incompatible",
+          "location": "/steps/go/input/object",
+          "code": "MISSING_PROPERTY",
+          "expected": [
+            "amount"
+          ],
+          "found": [
+            "order"
+          ]
+        }
+      ]
     },
     "field too many": {
       "document": {
@@ -2118,7 +3420,21 @@
         }
       },
       "error": "EXTRA_PROPERTY",
-      "pointer": "/steps/go/input/object"
+      "pointer": "/steps/go/input/object",
+      "findings": [
+        {
+          "status": "incompatible",
+          "location": "/steps/go/input/object",
+          "code": "EXTRA_PROPERTY",
+          "expected": [
+            "amount",
+            "order"
+          ],
+          "found": [
+            "note"
+          ]
+        }
+      ]
     },
     "case outside the set": {
       "document": {
@@ -2214,7 +3530,14 @@
         }
       },
       "error": "UNKNOWN_CASE",
-      "pointer": "/steps/choose/cases/refunds"
+      "pointer": "/steps/choose/cases/refunds",
+      "findings": [
+        {
+          "status": "incompatible",
+          "location": "/steps/choose/cases/refunds",
+          "code": "UNKNOWN_CASE"
+        }
+      ]
     },
     "case missing": {
       "document": {
@@ -2309,7 +3632,14 @@
         }
       },
       "error": "INCOMPLETE_ROUTE",
-      "pointer": "/steps/choose/route"
+      "pointer": "/steps/choose/route",
+      "findings": [
+        {
+          "status": "incompatible",
+          "location": "/steps/choose/route",
+          "code": "INCOMPLETE_ROUTE"
+        }
+      ]
     },
     "error without an edge": {
       "document": {
@@ -2373,7 +3703,381 @@
         }
       },
       "error": "MISSING_ERROR_EDGE",
-      "pointer": "/steps/go"
+      "pointer": "/steps/go",
+      "findings": [
+        {
+          "status": "incompatible",
+          "location": "/steps/go",
+          "code": "MISSING_ERROR_EDGE"
+        }
+      ]
+    },
+    "two wrong fields": {
+      "document": {
+        "schemaVersion": "1.2.0",
+        "id": "https://example.org/workflows/support/1",
+        "provides": {
+          "contract": "https://contracts.example.org/support/service/1",
+          "operation": "handle",
+          "input": {
+            "$ref": "https://schemas.example.org/support/request/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/support/result/1"
+          },
+          "errors": {
+            "unresolved": {
+              "$ref": "https://schemas.example.org/support/unresolved/1"
+            }
+          },
+          "interaction": "requestReply",
+          "permissions": [],
+          "cancellation": "cooperative",
+          "effects": "write",
+          "idempotency": "keyed"
+        },
+        "requires": {
+          "payments": {
+            "contract": "https://contracts.example.org/support/payments/1",
+            "operation": "refund"
+          }
+        },
+        "start": "go",
+        "steps": {
+          "go": {
+            "call": "payments",
+            "input": {
+              "object": {
+                "order": {
+                  "from": "/input/amount"
+                },
+                "amount": {
+                  "from": "/input/order"
+                }
+              }
+            },
+            "success": "end",
+            "error": "end",
+            "fault": "end"
+          },
+          "end": {
+            "return": {
+              "object": {
+                "result": {
+                  "value": "outcome"
+                },
+                "detail": {
+                  "from": "/steps/go/outcome"
+                }
+              }
+            }
+          }
+        }
+      },
+      "error": "WRONG_FIELDS",
+      "pointer": "/steps/go/input/object",
+      "findings": [
+        {
+          "status": "incompatible",
+          "location": "/steps/go/input/object/amount/from",
+          "code": "TYPE_MISMATCH",
+          "expected": [
+            "integer"
+          ],
+          "found": [
+            "string"
+          ]
+        },
+        {
+          "status": "incompatible",
+          "location": "/steps/go/input/object/order/from",
+          "code": "TYPE_MISMATCH",
+          "expected": [
+            "string"
+          ],
+          "found": [
+            "integer"
+          ]
+        }
+      ]
+    },
+    "three wrong fields": {
+      "document": {
+        "schemaVersion": "1.2.0",
+        "id": "https://example.org/workflows/support/1",
+        "provides": {
+          "contract": "https://contracts.example.org/support/service/1",
+          "operation": "handle",
+          "input": {
+            "$ref": "https://schemas.example.org/support/request/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/support/result/1"
+          },
+          "errors": {
+            "unresolved": {
+              "$ref": "https://schemas.example.org/support/unresolved/1"
+            }
+          },
+          "interaction": "requestReply",
+          "permissions": [],
+          "cancellation": "cooperative",
+          "effects": "write",
+          "idempotency": "keyed"
+        },
+        "requires": {
+          "payments": {
+            "contract": "https://contracts.example.org/support/payments/1",
+            "operation": "refund"
+          }
+        },
+        "start": "go",
+        "steps": {
+          "go": {
+            "call": "payments",
+            "input": {
+              "object": {
+                "order": {
+                  "from": "/input/amount"
+                },
+                "note": {
+                  "value": "x"
+                },
+                "amount": {
+                  "from": "/input/total"
+                }
+              }
+            },
+            "success": "end",
+            "error": "end",
+            "fault": "end"
+          },
+          "end": {
+            "return": {
+              "object": {
+                "result": {
+                  "value": "outcome"
+                },
+                "detail": {
+                  "from": "/steps/go/outcome"
+                }
+              }
+            }
+          }
+        }
+      },
+      "error": "WRONG_FIELDS",
+      "pointer": "/steps/go/input/object",
+      "findings": [
+        {
+          "status": "incompatible",
+          "location": "/steps/go/input/object",
+          "code": "EXTRA_PROPERTY",
+          "expected": [
+            "amount",
+            "order"
+          ],
+          "found": [
+            "note"
+          ]
+        },
+        {
+          "status": "incompatible",
+          "location": "/steps/go/input/object/amount/from",
+          "code": "MISSING_PATH",
+          "expected": [
+            "/input/total"
+          ],
+          "found": [
+            "amount",
+            "items",
+            "message",
+            "order"
+          ]
+        },
+        {
+          "status": "incompatible",
+          "location": "/steps/go/input/object/order/from",
+          "code": "TYPE_MISMATCH",
+          "expected": [
+            "string"
+          ],
+          "found": [
+            "integer"
+          ]
+        }
+      ]
+    },
+    "wrong fields in two steps": {
+      "document": {
+        "schemaVersion": "1.2.0",
+        "id": "https://example.org/workflows/support/1",
+        "provides": {
+          "contract": "https://contracts.example.org/support/service/1",
+          "operation": "handle",
+          "input": {
+            "$ref": "https://schemas.example.org/support/request/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/support/result/1"
+          },
+          "errors": {
+            "unresolved": {
+              "$ref": "https://schemas.example.org/support/unresolved/1"
+            }
+          },
+          "interaction": "requestReply",
+          "permissions": [],
+          "cancellation": "cooperative",
+          "effects": "write",
+          "idempotency": "keyed"
+        },
+        "requires": {
+          "payments": {
+            "contract": "https://contracts.example.org/support/payments/1",
+            "operation": "refund"
+          }
+        },
+        "start": "go",
+        "steps": {
+          "go": {
+            "call": "payments",
+            "input": {
+              "object": {
+                "order": {
+                  "from": "/input/order"
+                },
+                "amount": {
+                  "from": "/input/order"
+                }
+              }
+            },
+            "success": "end",
+            "error": "end",
+            "fault": "end"
+          },
+          "end": {
+            "return": {
+              "object": {
+                "result": {
+                  "value": 1
+                },
+                "detail": {
+                  "from": "/steps/go/outcome"
+                }
+              }
+            }
+          }
+        }
+      },
+      "error": "WRONG_FIELDS",
+      "pointer": "/steps",
+      "findings": [
+        {
+          "status": "incompatible",
+          "location": "/steps/end/return/object/result/value",
+          "code": "TYPE_MISMATCH",
+          "expected": [
+            "string"
+          ],
+          "found": [
+            "integer"
+          ]
+        },
+        {
+          "status": "incompatible",
+          "location": "/steps/go/input/object/amount/from",
+          "code": "TYPE_MISMATCH",
+          "expected": [
+            "integer"
+          ],
+          "found": [
+            "string"
+          ]
+        }
+      ]
+    },
+    "wrong field and missing edge": {
+      "document": {
+        "schemaVersion": "1.2.0",
+        "id": "https://example.org/workflows/support/1",
+        "provides": {
+          "contract": "https://contracts.example.org/support/service/1",
+          "operation": "handle",
+          "input": {
+            "$ref": "https://schemas.example.org/support/request/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/support/result/1"
+          },
+          "errors": {
+            "unresolved": {
+              "$ref": "https://schemas.example.org/support/unresolved/1"
+            }
+          },
+          "interaction": "requestReply",
+          "permissions": [],
+          "cancellation": "cooperative",
+          "effects": "write",
+          "idempotency": "keyed"
+        },
+        "requires": {
+          "payments": {
+            "contract": "https://contracts.example.org/support/payments/1",
+            "operation": "refund"
+          }
+        },
+        "start": "go",
+        "steps": {
+          "go": {
+            "call": "payments",
+            "input": {
+              "object": {
+                "order": {
+                  "from": "/input/order"
+                },
+                "amount": {
+                  "from": "/input/order"
+                }
+              }
+            },
+            "success": "end",
+            "fault": "end"
+          },
+          "end": {
+            "return": {
+              "object": {
+                "result": {
+                  "value": "outcome"
+                },
+                "detail": {
+                  "from": "/steps/go/outcome"
+                }
+              }
+            }
+          }
+        }
+      },
+      "error": "WRONG_FIELDS",
+      "pointer": "/steps/go",
+      "findings": [
+        {
+          "status": "incompatible",
+          "location": "/steps/go",
+          "code": "MISSING_ERROR_EDGE"
+        },
+        {
+          "status": "incompatible",
+          "location": "/steps/go/input/object/amount/from",
+          "code": "TYPE_MISMATCH",
+          "expected": [
+            "integer"
+          ],
+          "found": [
+            "string"
+          ]
+        }
+      ]
     }
   },
   "scopes": [
@@ -7573,6 +9277,143 @@
       }
     }
   ],
+  "combines": [
+    {
+      "name": "items of a list",
+      "input": {
+        "type": "array",
+        "items": {
+          "$ref": "https://schemas.example.org/checking/order/1"
+        }
+      },
+      "state": {
+        "type": "string"
+      },
+      "combine": {
+        "from": "/item/id"
+      },
+      "status": "proven",
+      "diagnostics": []
+    },
+    {
+      "name": "items behind a reference",
+      "input": {
+        "$ref": "https://schemas.example.org/checking/1#/$defs/orders"
+      },
+      "state": {
+        "type": "string"
+      },
+      "combine": {
+        "from": "/item/id"
+      },
+      "status": "proven",
+      "diagnostics": []
+    },
+    {
+      "name": "field that no item has",
+      "input": {
+        "$ref": "https://schemas.example.org/checking/1#/$defs/orders"
+      },
+      "state": {
+        "type": "string"
+      },
+      "combine": {
+        "from": "/item/name"
+      },
+      "status": "incompatible",
+      "diagnostics": [
+        {
+          "status": "incompatible",
+          "location": "/binding/from",
+          "code": "MISSING_PATH",
+          "expected": [
+            "/item/name"
+          ],
+          "found": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "items behind alternatives",
+      "input": {
+        "anyOf": [
+          {
+            "$ref": "https://schemas.example.org/checking/1#/$defs/orders"
+          },
+          {
+            "type": "array",
+            "items": {
+              "$ref": "https://schemas.example.org/checking/order/1"
+            }
+          }
+        ]
+      },
+      "state": {
+        "type": "string"
+      },
+      "combine": {
+        "from": "/item/name"
+      },
+      "status": "runtime",
+      "diagnostics": [
+        {
+          "status": "runtime",
+          "location": "/binding/from",
+          "code": "CHECK_PATH"
+        }
+      ]
+    },
+    {
+      "name": "items by position",
+      "input": {
+        "type": "array",
+        "prefixItems": [
+          {
+            "$ref": "https://schemas.example.org/checking/order/1"
+          }
+        ],
+        "items": {
+          "$ref": "https://schemas.example.org/checking/order/1"
+        }
+      },
+      "state": {
+        "type": "string"
+      },
+      "combine": {
+        "from": "/item/name"
+      },
+      "status": "runtime",
+      "diagnostics": [
+        {
+          "status": "runtime",
+          "location": "/binding/from",
+          "code": "CHECK_PATH"
+        }
+      ]
+    },
+    {
+      "name": "list without items",
+      "input": {
+        "type": "array"
+      },
+      "state": {
+        "type": "string"
+      },
+      "combine": {
+        "from": "/item/name"
+      },
+      "status": "runtime",
+      "diagnostics": [
+        {
+          "status": "runtime",
+          "location": "/binding/from",
+          "code": "CHECK_PATH"
+        }
+      ]
+    }
+  ],
   "sets": [
     {
       "name": "enum",
@@ -7611,6 +9452,23 @@
       "name": "two references",
       "schema": {
         "$ref": "https://schemas.example.org/checking/1#/$defs/again"
+      },
+      "members": [
+        "refund",
+        "question"
+      ]
+    },
+    {
+      "name": "alternative that returns to itself",
+      "schema": {
+        "$ref": "https://schemas.example.org/checking/1#/$defs/echo"
+      },
+      "members": null
+    },
+    {
+      "name": "alternatives shared over 16 levels",
+      "schema": {
+        "$ref": "https://schemas.example.org/checking/1#/$defs/kind0"
       },
       "members": [
         "refund",

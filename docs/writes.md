@@ -30,8 +30,10 @@ provider must treat two deliveries of the same operation with the same key as
 one action and give the same answer.
 
 - The value must be a string that is not empty. A pointer that can never give
-  one is the compile error `INVALID_BUSINESS_KEY`. At run time it is an
-  evaluation fault with that code, or `MISSING_VALUE`. Nothing is sent.
+  one is the compile error `INVALID_BUSINESS_KEY`. It is reported alone,
+  without a finding for the reconcile operation that reads the same key. At
+  run time it is an evaluation fault with that code, or `MISSING_VALUE`.
+  Nothing is sent.
 - Choose a value that names the action. If a loop or a map can write twice
   for one order, the order number alone is too coarse, and the second write
   would be dropped as a duplicate.

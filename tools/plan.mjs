@@ -1,5 +1,5 @@
 import { openWorkflow } from './workflow.mjs'
-import { checkBindings } from './check-bindings.mjs'
+import { checkBindings, holder } from './check-bindings.mjs'
 import { calls } from './step-shape.mjs'
 import { verifyCheck } from './checks.mjs'
 import { digest, ordered } from './canonical.mjs'
@@ -57,6 +57,8 @@ export const compilePlan = (source, deps, file) => compile(source, deps, file, f
 
 // Compile and list every binding that depends on data. A binding that can
 // never succeed is an error since 1.2.0. In frozen versions it is only listed.
+// The error names every wrong field. One keeps its own code. Several are
+// WRONG_FIELDS at the place that holds them all.
 export function compile(source, { catalog, catalogIntegrity, lock, sources }, file, listed = true) {
   const { plan, sourceMap, requires, fail } = project(source, file)
   const { identities } = resolvePackage(lock, sources)
@@ -102,8 +104,8 @@ export function compile(source, { catalog, catalogIntegrity, lock, sources }, fi
   const valid = ajv.getSchema('https://example.org/sops/plan/' + plan.schemaVersion)
   if (!valid(result)) throw Error(ajv.errorsText(valid.errors))
   const diagnostics = strict || listed ? checkBindings(result.plan, { lock, sources }).findings : []
-  const wrong = strict && diagnostics.find(d => d.status === 'incompatible')
-  if (wrong) fail(wrong.code, wrong.location)
+  const wrong = strict ? diagnostics.filter(d => d.status === 'incompatible') : []
+  if (wrong.length) fail(wrong.length > 1 ? 'WRONG_FIELDS' : wrong[0].code, holder(wrong.map(d => d.location)), undefined, wrong)
   return { bundle:result, diagnostics }
 }
 

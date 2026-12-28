@@ -1,7 +1,7 @@
 // Check every binding of a compiled plan against what its step expects.
 import { escape } from './bindings.mjs'
 import { perLock } from './canonical.mjs'
-import { checker, record, union } from './compatibility.mjs'
+import { byLocation, checker, record, union } from './compatibility.mjs'
 import { calls, operations, planGraph } from './step-shape.mjs'
 import { stepTypes } from './step-types.mjs'
 
@@ -11,7 +11,8 @@ const boolean = { type: 'boolean' }
 const string = { type: 'string' }
 
 // The caller has verified the locked bytes. Findings name the authored field. `incompatible` can never succeed,
-// `runtime` depends on the data. `covered` names routes that never take `else`.
+// `runtime` depends on the data. `covered` names routes that never take `else`. The list is complete and in
+// the order of docs/checking.md, by location.
 export function checkBindings(plan, { lock, sources }) {
   const graph = planGraph(plan)
   const check = prepare(lock, { lock, sources })
@@ -41,9 +42,7 @@ export function checkBindings(plan, { lock, sources }) {
       const items = examine('input', aggregate === 'flattenOne' ? list({ type: 'array' }) : { type: 'array' })
       if (aggregate !== 'flattenOne') {
         examine('aggregate/seed', aggregate.state)
-        const item = items.items ?? {}
-        examine('aggregate/combine', aggregate.state, aggregate.combine,
-          record({ state: aggregate.state, item, index: { type: 'integer' } }))
+        examine('aggregate/combine', aggregate.state, aggregate.combine, combineScope(check, items, aggregate.state))
       }
     } else if (operation) {
       examine('input', node.map ? list(operation.input) : operation.input)
@@ -68,8 +67,17 @@ export function checkBindings(plan, { lock, sources }) {
       if (node.else && known?.every(key => cases.includes(key))) covered.push(node.id)
     } else examine('decide', boolean)
   }
-  return { findings, covered }
+  return { findings: findings.sort(byLocation), covered }
 }
+
+// What `combine` can read: the state so far, one member of the input and its position.
+export const combineScope = (check, input, state) => record({ state, item: check.items(input), index: { type: 'integer' } })
+
+// The innermost place that holds every one of these pointers.
+export const holder = pointers => pointers.map(pointer => pointer.split('/')).reduce((a, b) => {
+  const differs = a.findIndex((part, i) => part !== b[i])
+  return differs < 0 ? a : a.slice(0, differs)
+}).join('/')
 
 // A write names its business key and the operation that reports its status.
 // Both follow from the contract, so report them once at the slot.
@@ -79,7 +87,10 @@ function checkWrite(check, slot, { operation, reconcile }) {
   if (!businessKey) return []
   const found = (code, { status }) => status === 'proven' ? [] :
     [{ status, location: at, code: (status === 'runtime' ? 'CHECK_' : 'INVALID_') + code }]
-  return [...found('BUSINESS_KEY', check({ from: businessKey }, operation.input, string)),
-    ...(reconcile ? found('RECONCILE', check({ object: { key: { from: '/input' + businessKey }, effect: { from: '/effect' }, attempt: { from: '/attempt' } } },
+  // A key that can never be read is one mistake. The status operation is
+  // compared only with a key that can exist.
+  const key = check({ from: businessKey }, operation.input, string)
+  return [...found('BUSINESS_KEY', key),
+    ...(reconcile && key.status !== 'incompatible' ? found('RECONCILE', check({ object: { key: { from: '/input' + businessKey }, effect: { from: '/effect' }, attempt: { from: '/attempt' } } },
       record({ input: operation.input, effect: string, attempt: { type: 'integer', minimum: 1 } }), reconcile.input)) : [])]
 }

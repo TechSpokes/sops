@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { compilePlan } from '../tools/plan.mjs'
+import { compilePlan, digest } from '../tools/plan.mjs'
 import { planExample } from '../tools/plan-example.mjs'
 import { advancedReplay } from '../tools/advanced.mjs'
 import { replayHistory } from '../tools/history.mjs'
@@ -9,7 +9,7 @@ import { checkProfiles } from '../tools/profiles.mjs'
 import { views } from '../tools/views.mjs'
 import { readWorkflow, workflowGraph } from '../tools/workflow.mjs'
 import { fixture, source as advanced } from '../tools/advanced-example.mjs'
-import { deps, document, documents, host, source, vectors } from '../tools/support-example.mjs'
+import { deps, document, documents, host, input as request, source, vectors } from '../tools/support-example.mjs'
 
 const read = path => JSON.parse(readFileSync(new URL('../' + path, import.meta.url)))
 const { plans, runs, rejections } = read('conformance/outcomes.json')
@@ -35,6 +35,41 @@ test('every run replays at every prefix', () => {
 test('invalid documents are rejected with a code', () => {
   for (const [name, { document, error }] of Object.entries(rejections))
     assert.throws(() => compilePlan(JSON.stringify(document), deps()), { code: error }, name)
+})
+
+// The plan of a vector labelled as an earlier version.
+function labelled(key, version) {
+  const plan = { ...plans[key].plan, schemaVersion: version }
+  return { ...plans[key], plan, revision: digest(plan) }
+}
+// The state of a run before its last recorded event.
+function before(name) {
+  const { plan, history, payloads } = runs[name]
+  const { events, ...admission } = history
+  const bytes = new Map(Object.entries(payloads).map(([k, v]) => [k, Buffer.from(v)]))
+  return advancedReplay(plans[plan], deps().sources)({ ...admission, events: events.slice(0, -1) }, admission, bytes)
+}
+
+test('a step that reads several wrong fields ends the run with every one of them', () => {
+  const value = name => runs[name].expected.value
+  const missing = key => ({ pointer: '/steps/end/return/object/detail/object/' + key + '/from', code: 'MISSING_VALUE' })
+  // The document names b, a, 10. The list is in canonical key order.
+  assert.deepEqual(value('wrong-fields-three'), { fault: 'evaluation', step: 'end', code: 'WRONG_FIELDS',
+    fields: ['10', 'a', 'b'].map(missing) })
+  assert.deepEqual(value('wrong-fields-two').fields, ['10', 'b'].map(missing))
+  // One wrong field keeps its own code, and the reads after it are recorded.
+  assert.deepEqual(value('wrong-field-one'), { fault: 'evaluation', step: 'end', code: 'MISSING_VALUE' })
+  assert.match(runs['wrong-field-one'].trace, /^end -> terminated \/input\/order=\S+ \/input\/items\/0\/id=\S+ \/input\/items\/1\/id=\S+\n$/)
+  assert.equal(runs['wrong-fields-none'].expected.status, 'returned')
+  assert.deepEqual(value('wrong-fields-of-each-kind').fields.map(({ pointer, code }) => code + ' ' + pointer.split('/detail/object/')[1]),
+    ['EXPECTED_BOOLEAN a/choose/when/from', 'MISSING_VALUE b/project/capture/k/from', 'EXPECTED_ARRAY b/project/source/from', 'MISSING_VALUE c/from'])
+  assert.deepEqual(value('wrong-fields-in-two-members').fields.map(field => field.pointer),
+    ['/steps/go/parallel/a/input/object/order/from', '/steps/go/parallel/b/input/object/message/from'])
+  assert.deepEqual(before('wrong-fields-three').value, value('wrong-fields-three'))
+  // Plans of earlier versions stop at the first wrong field and report it alone.
+  for (const version of ['1.0.0', '1.1.0'])
+    assert.deepEqual(host(labelled('manyReads', version), { ...request, items: [] }).read().value,
+      { fault: 'evaluation', step: 'end', code: 'MISSING_VALUE' })
 })
 
 test('completion order changes neither the edge nor the result of a join', () => {

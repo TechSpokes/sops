@@ -15,12 +15,12 @@ function tokens(pointer, location) {
   return pointer.split('/').slice(1).map(t => t.replaceAll('~1', '/').replaceAll('~0', '~'))
 }
 
-function read(pointer, context, path) {
+function read(pointer, context, path, fail = problem) {
   let current = context
   for (const token of tokens(pointer, path)) {
     if (current === null || typeof current !== 'object' ||
         (Array.isArray(current) && !/^(0|[1-9][0-9]*)$/.test(token)) ||
-        !Object.hasOwn(current, token)) problem('MISSING_VALUE', path)
+        !Object.hasOwn(current, token)) return fail('MISSING_VALUE', path)
     current = current[token]
   }
   return structuredClone(current)
@@ -67,15 +67,22 @@ export function bindingTree(binding, location = '/binding') {
 }
 
 // Reports each value read from the caller's own scope. Reads inside a project
-// body follow from the reported source and captures.
-export function readBinding(binding, context, location = '/binding', onRead = () => {}) {
+// body follow from the reported source and captures. The first wrong field
+// ends the evaluation. With a list in `wrong` the binding is read to its end
+// instead: each wrong field is listed once with its pointer and code, and it
+// has no value. Nothing is read below a condition or a source without one.
+export function readBinding(binding, context, location = '/binding', onRead = () => {}, wrong) {
+  function fail(code, pointer) {
+    if (!wrong) problem(code, pointer)
+    if (!wrong.some(field => field.pointer === pointer && field.code === code)) wrong.push({ pointer, code })
+  }
   function evaluate(node, scope) {
     const run = child => evaluate(child, scope)
     const fields = () => Object.fromEntries(node.fields.map(([k,v]) => [k, run(v)]))
     switch (node.kind) {
       case 'from': {
-        const value = read(node.value, scope, node.at)
-        if (scope === context) onRead(node.value, value)
+        const value = read(node.value, scope, node.at, fail)
+        if (scope === context && value !== undefined) onRead(node.value, value)
         return value
       }
       case 'value': return structuredClone(node.value)
@@ -83,14 +90,16 @@ export function readBinding(binding, context, location = '/binding', onRead = ()
       case 'object': return fields()
       case 'choose': {
         const condition = run(node.when)
-        if (typeof condition !== 'boolean') problem('EXPECTED_BOOLEAN', node.when.at)
+        if (condition === undefined) return
+        if (typeof condition !== 'boolean') return fail('EXPECTED_BOOLEAN', node.when.at)
         return run(condition ? node.yes : node.no)
       }
       case 'project': {
         const source = run(node.source)
-        if (!Array.isArray(source)) problem('EXPECTED_ARRAY', node.source.at)
+        const list = Array.isArray(source)
+        if (source !== undefined && !list) fail('EXPECTED_ARRAY', node.source.at)
         const capture = fields()
-        return source.map((item, index) => evaluate(node.body, { item, index, capture }))
+        return list ? source.map((item, index) => evaluate(node.body, { item, index, capture })) : undefined
       }
     }
   }

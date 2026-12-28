@@ -27,6 +27,37 @@ bundle. `compilePlan` returns the bundle alone. A `runtime` finding is not a
 defect. It is a place where bad data ends a run after earlier calls may have
 completed, so tighten the schema where you can.
 
+### Every wrong field
+
+The check never stops at the first wrong field. Since 1.2.0 the compile error
+carries every `incompatible` finding of the document in `findings`. Each has
+its location, code, line and column, and what was expected and found there.
+
+- One finding keeps its own code and location.
+- Several findings have the code `WRONG_FIELDS`. Its location is the
+  innermost place that holds all of them, and its message says how many
+  fields are wrong and names each one.
+
+```text
+2 fields are wrong
+TYPE_MISMATCH /steps/go/input/object/amount/from at flow.yaml:9:24, expected integer, found string
+TYPE_MISMATCH /steps/go/input/object/order/from at flow.yaml:8:23, expected string, found integer
+```
+
+`check.mjs` prints this list and exits with status 1. Workflows of 1.0.0 and
+1.1.0 are frozen. They still compile and only list their findings.
+
+| Code | `expected` | `found` |
+| --- | --- | --- |
+| `TYPE_MISMATCH` | Types of the target | Types of the source |
+| `MISSING_PATH` | The path up to the key that cannot exist | Keys that exist there |
+| `MISSING_PROPERTY` | Required fields that are missing | Fields of the source |
+| `EXTRA_PROPERTY` | Fields of the target | Fields it does not have |
+| `UNLOCKED_SCHEMA` | Nothing | The reference |
+
+Both are lists of names without repeats in canonical key order. The other
+codes have neither.
+
 ### Exact rules
 
 Since 1.2.0 these rules decide which workflows compile, so every
@@ -36,7 +67,8 @@ would accept different documents. Whatever the rules do not call
 
 **Reading a schema.** Follow `$ref` to any resource, anchor or JSON Pointer in
 the lock until a schema without `$ref` remains. Annotations may stand next to
-it. With other keywords the schema counts as unknown. The annotations are
+a `$ref`. With other keywords beside it the schema counts as unknown, and so
+does a chain of references that returns to itself. The annotations are
 exactly `$id`, `$schema`, `$anchor`, `$comment`, `$defs`, `title`,
 `description`, `default`, `deprecated`, `examples`, `readOnly` and
 `writeOnly`. An object is closed if it has `additionalProperties: false` and
@@ -45,6 +77,17 @@ no `patternProperties`. The types are the `type` keyword, or else the type of
 an integer is a number. A source with `anyOf` or `oneOf` is compared once for
 each alternative. A finding is `incompatible` only if every alternative has
 one that is.
+
+A keyword that these rules do not name is never an error. `minimum` without
+`type`, or `minLength` next to a `$ref`, makes a schema unknown and nothing
+more, whatever a schema library says about such a schema.
+
+**Findings.** A place has one finding for each code. `incompatible` wins over
+`runtime`, and findings of the same status name together what is wrong
+there. Read the fields of an object, the captures of a `project` and the
+names in `required` in [canonical key order](plans.md), whatever order the
+document has. Every list of findings is ordered by location, key by key in
+that order with a place before the places inside it, and then by code.
 
 **Reading a path.** Start from the [scope of the
 step](outcomes.md#scope-of-a-step), where every object is closed. Take the
@@ -60,10 +103,20 @@ first rule that applies to the next key.
 5. Otherwise the key is unknown. This covers every index into a list.
 
 Nothing further is checked below a key that is unknown or cannot exist.
+Alternatives that lead back to themselves say nothing about a key, so it is
+unknown.
+
+`item` in a `project` body or in the `combine` of an aggregate is described
+by `items` of the list, after following `$ref`. Nothing describes it if the
+list has `prefixItems` or no `items`, or stands behind alternatives or a
+reference that cannot be read.
 
 **Comparing with the target.** Take the first rule that applies.
 
-1. The same `$ref` on both sides is proven.
+1. The same schema on both sides is proven, whatever its keywords. Two
+   references are the same schema if they lead to one place in the lock.
+   Reading a schema decides that, so a keyword beside one of them or a
+   reference outside the lock prevents it.
 2. A target of `false` or without a common type is a `TYPE_MISMATCH`.
 3. Two lists are compared by `items`. In this rule and the next, `type` must
    be exactly the string `array` or `object` on both sides. Any finding
@@ -80,6 +133,19 @@ Nothing further is checked below a key that is unknown or cannot exist.
 
 A finding inside a field that the source may leave out is always `runtime`.
 
+**Shared schemas and schemas that contain themselves.** A pair of schemas is
+the source and the target after following their references. It has one
+result wherever it is reached, so an implementation may remember it. No
+count limits the work, because a count depends on how the schemas are
+walked.
+
+Pairs that lead to each other form a circle, such as two trees with `left`
+and `right`. Inside a pair of a circle, the pairs of that circle are not
+compared, itself included. Each counts as unknown there, which is
+`CHECK_SCHEMA`, and is checked at run time. The pair keeps its other
+findings. This holds whichever pair is reached first, so the order of the
+work has no influence.
+
 A literal has exactly the fields and values that are written. An object in a
 binding is closed, all its fields are required, and each is compared at its
 own location. Both branches of a `choose` must fit.
@@ -94,6 +160,7 @@ own location. Both branches of a `choose` must fit.
 | `OPTIONAL_PROPERTY`, `CHECK_PROPERTY` | | A required field is optional in the source, or an open source leaves it undescribed |
 | `CHECK_ITEMS`, `CHECK_SCHEMA` | | Rules 3 and 5 |
 | `UNLOCKED_SCHEMA` | The lock has no such schema | |
+| `WRONG_FIELDS` | The document has several findings | |
 | `CHECK_STATE` | | A loop result may not fit as the next input |
 | `MISSING_ERROR_EDGE` | A declared error has no `error` edge | |
 | `UNKNOWN_CASE`, `INCOMPLETE_ROUTE` | See below | |
@@ -103,11 +170,13 @@ own location. Both branches of a `choose` must fit.
 following `$ref`, has a string `const`, an `enum` of strings only, or
 `anyOf` or `oneOf` in which every alternative is a known set. A case outside
 the set is an `UNKNOWN_CASE`. Without `else`, a set that is not known or not
-covered is an `INCOMPLETE_ROUTE`.
+covered is an `INCOMPLETE_ROUTE`. Alternatives that lead back to themselves
+are not a known set.
 
-[checking.json](../conformance/checking.json) has a case for each rule, a
-rejected document for each code and the scope after each kind of step. The
-codes for contracts are in [writes.json](../conformance/writes.json) and
+[checking.json](../conformance/checking.json) has a case for each rule in
+`bindings`, `combines` and `sets`, the scope after each kind of step, and a
+rejected document for each code with every finding. The codes for contracts
+are in [writes.json](../conformance/writes.json) and
 [checks.json](../conformance/checks.json). Regenerate it with
 `node tools/checking-example.mjs`.
 

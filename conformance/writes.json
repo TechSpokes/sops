@@ -1531,7 +1531,14 @@
           "businessKey": "/amount"
         }
       },
-      "error": "INVALID_BUSINESS_KEY /requires/payments"
+      "error": "INVALID_BUSINESS_KEY /requires/payments",
+      "findings": [
+        {
+          "status": "incompatible",
+          "location": "/requires/payments",
+          "code": "INVALID_BUSINESS_KEY"
+        }
+      ]
     },
     "key that cannot exist": {
       "document": {
@@ -1608,7 +1615,14 @@
           "businessKey": "/other"
         }
       },
-      "error": "INVALID_BUSINESS_KEY /requires/payments"
+      "error": "INVALID_BUSINESS_KEY /requires/payments",
+      "findings": [
+        {
+          "status": "incompatible",
+          "location": "/requires/payments",
+          "code": "INVALID_BUSINESS_KEY"
+        }
+      ]
     },
     "status operation that writes": {
       "document": {
@@ -1841,7 +1855,14 @@
           }
         }
       },
-      "error": "INVALID_RECONCILE /requires/payments"
+      "error": "INVALID_RECONCILE /requires/payments",
+      "findings": [
+        {
+          "status": "incompatible",
+          "location": "/requires/payments",
+          "code": "INVALID_RECONCILE"
+        }
+      ]
     }
   }
 }

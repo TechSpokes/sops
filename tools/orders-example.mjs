@@ -98,8 +98,10 @@ function rejected(cases, steps) {
   return Object.fromEntries(Object.entries(cases).map(([name, [change, error]]) => {
     try {
       compilePlan(JSON.stringify(doc), withOperation(deps(), change))
-    } catch ({ message }) {
-      if (message.startsWith(error)) return [name, { document: doc, change, error }]
+    } catch ({ message, findings }) {
+      // A contract can be wrong in several ways. The error then lists each.
+      if (message.startsWith(error)) return [name, { document: doc, change, error,
+        ...(findings && { findings: findings.map(({ line, col, ...finding }) => finding) }) }]
       throw Error(name + ': ' + message)
     }
     throw Error(name + ' was accepted')

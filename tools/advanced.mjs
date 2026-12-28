@@ -8,7 +8,7 @@ import { flattenOne, reduceOrdered } from './aggregate.mjs'
 import { resolve } from './offline-resources.mjs'
 import { replayHistory } from './history.mjs'
 import { digest } from './plan.mjs'
-import { perLock } from './canonical.mjs'
+import { comparePointers, perLock } from './canonical.mjs'
 import { evaluateCheck, verifyCheck } from './checks.mjs'
 import { proves } from './reconcile.mjs'
 import { operations } from './step-shape.mjs'
@@ -18,7 +18,7 @@ const signalValid = new Ajv({ ownProperties:true }).compile(
   JSON.parse(readFileSync(new URL('../schemas/signal/1.0.0.schema.json', import.meta.url))))
 const nonempty = s => typeof s === 'string' && s.length > 0
 const evaluationErrors = new Set(['MISSING_VALUE','EXPECTED_BOOLEAN','EXPECTED_STRING','EXPECTED_ARRAY','EXPECTED_LIST',
-  'EXPECTED_LISTS','INVALID_STATE','INVALID_CORRELATION','INVALID_BUSINESS_KEY','INVALID_BINDING_RESULT'])
+  'EXPECTED_LISTS','INVALID_STATE','INVALID_CORRELATION','INVALID_BUSINESS_KEY','INVALID_BINDING_RESULT','WRONG_FIELDS'])
 function boolean(value) {
   if (typeof value !== 'boolean') throw Error('EXPECTED_BOOLEAN')
   return value
@@ -91,6 +91,9 @@ export function advancedReplay({ plan, revision }, sources) {
   const nodes = new Map(plan.nodes.map(n => [n.id,n]))
   for (const operation of plan.nodes.flatMap(operations)) if (operation.effects === 'pure') verifyCheck(operation,plan.lock)
   const positional = !['1.0.0','1.1.0'].includes(plan.schemaVersion)
+  // Since 1.2.0 a step reads its bindings to the end and names every wrong
+  // field. Earlier plans keep the first wrong field.
+  const thorough = positional
 
   // `onEdge` receives each edge the workflow takes, in order. `pending` tells a
   // recorder that it may still append this transition. `outcome` is what later
@@ -113,7 +116,22 @@ export function advancedReplay({ plan, revision }, sources) {
     let reads = []
     let position = []
     const onRead = (pointer, value) => reads.push({ pointer, value })
-    const bind = b => readBinding(b, { input, steps, ...(entry && { entry }) }, undefined, onRead)
+    // The wrong fields of the step in hand, each at its place in the document.
+    const wrong = []
+    const at = field => '/steps/' + id + '/' + field
+    const bind = (b, field) => readBinding(b, { input, steps, ...(entry && { entry }) },
+      ...(thorough ? [at(field), onRead, wrong] : [undefined, onRead]))
+    // Call this when every binding of the step is read. One wrong field keeps
+    // its own code. Several end the run together, in the order of findings.
+    function settled(value) {
+      const fields = wrong.splice(0).sort((a,b) => comparePointers(a.pointer,b.pointer) || (a.code < b.code ? -1 : 1))
+      if (fields.length === 1) throw Error(fields[0].code)
+      if (fields.length) throw Object.assign(Error('WRONG_FIELDS'), { fields })
+      return value
+    }
+    // A binding with a scope of its own is read and settled alone.
+    const local = (b, scope, field, onRead) => thorough ? settled(readBinding(b, scope, at(field), onRead, wrong)) :
+      readBinding(b, scope, undefined, onRead)
     let cursor = 0
     function peek() {
       while (history.events[cursor]?.kind === 'migrated') cursor++
@@ -263,37 +281,39 @@ export function advancedReplay({ plan, revision }, sources) {
     }
 
     function evaluate(node) {
-      if (node.decide) return { edge:boolean(bind(node.decide)) ? 'then' : 'else' }
+      if (node.decide) return { edge:boolean(settled(bind(node.decide,'decide'))) ? 'then' : 'else' }
       if (node.select) {
-        const key = bind(node.select)
+        const key = settled(bind(node.select,node.type === 'boolean' ? 'decide' : 'route'))
         if (node.type === 'boolean') return { edge:boolean(key) ? 'then' : 'else', target:node.cases[key] }
         if (typeof key !== 'string') throw Error('EXPECTED_STRING')
         return Object.hasOwn(node.cases,key) ? { edge:'cases/' + escape(key), target:node.cases[key] } : { edge:'else' }
       }
       if (node.wait) {
-        const correlation = bind(node.wait.correlation)
+        const correlation = settled(bind(node.wait.correlation,'wait/correlation'))
         if (!nonempty(correlation)) throw Error('INVALID_CORRELATION')
         return batch(node,[{ itemPath:[], wait:node.wait, correlation }])
       }
       if (node.approval) {
-        const subject = digest(bind(node.approval.subject))
+        const subject = digest(settled(bind(node.approval.subject,'approval/subject')))
         return batch(node,[{ itemPath:[], approval:node.approval, subject }])
       }
       if (node.parallel) {
         const members = Object.keys(node.parallel).sort().map((branch,i) => {
           const { input, ...call } = node.parallel[branch]
-          return { branch, itemPath:[i], ...call, input:bind(input) }
+          return { branch, itemPath:[i], ...call, input:bind(input,'parallel/' + branch + '/input') }
         })
-        return batch(node,members,node)
+        return batch(node,settled(members),node)
       }
-      const value = bind(node.input)
+      const value = bind(node.input,'input')
       if (node.aggregate) {
         const a = node.aggregate
-        const output = a === 'flattenOne' ? flattenOne(value) :
-          reduceOrdered(value, bind(a.seed), (state,item,index) => readBinding(a.combine,{state,item,index}),
+        const output = a === 'flattenOne' ? flattenOne(settled(value)) :
+          reduceOrdered(value, settled(bind(a.seed,'aggregate/seed')),
+            (state,item,index) => local(a.combine,{state,item,index},'aggregate/combine'),
             value => schemas.validate(a.state.$ref,value))
         return { edge:'success', output, value:output }
       }
+      settled()
       const { slot, operation, reconcile } = node
       const call = (input,itemPath) => ({ input, itemPath, slot, operation, ...(reconcile && { reconcile }) })
       if (node.map) {
@@ -304,7 +324,7 @@ export function advancedReplay({ plan, revision }, sources) {
         let state = checked(node.operation.input,value,'INVALID_BINDING_RESULT')
         for (let index=0; ; index++) {
           const itemPath = position = [index]
-          if (boolean(readBinding(node.loop.done,{state,index},undefined,onRead)))
+          if (boolean(local(node.loop.done,{state,index},'loop/done',onRead)))
             return { edge:'success', output:state, value:state, itemPath }
           if (index === node.loop.maxIterations) return { edge:'exhausted', output:state, value:state, itemPath }
           leave(node.id,itemPath,'repeat')
@@ -335,15 +355,16 @@ export function advancedReplay({ plan, revision }, sources) {
       let result
       position = []
       try {
-        if (node.return) return finish(id,[],'returned',checked(plan.provides.output, bind(node.return),'INVALID_BINDING_RESULT'))
+        if (node.return) return finish(id,[],'returned',
+          checked(plan.provides.output, settled(bind(node.return,'return')),'INVALID_BINDING_RESULT'))
         if (node.fail) return finish(id,[],'terminated',{ code:node.fail,
-          value:checked(plan.provides.errors[node.fail],bind(node.payload),'INVALID_BINDING_RESULT') })
+          value:checked(plan.provides.errors[node.fail],settled(bind(node.payload,'payload')),'INVALID_BINDING_RESULT') })
         result = evaluate(node)
       } catch (error) {
         // A bad downstream binding cannot erase an already verified receipt.
         const code = error.code ?? error.message
         if (!evaluationErrors.has(code)) throw error
-        return finish(id,position,'terminated',{ fault:'evaluation', step:id, code })
+        return finish(id,position,'terminated',{ fault:'evaluation', step:id, code, ...(error.fields && { fields:error.fields }) })
       }
       if (result.status) return structuredClone(result)
       const { itemPath = [], edge, target = node[edge], output, ...data } = result
