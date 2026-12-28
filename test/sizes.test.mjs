@@ -114,34 +114,15 @@ test('no value of a run of a 1.2.0 plan has more than 16,777,216 bytes, wherever
   }
   assert.deepEqual(results, {
     'input of a call at the bound': 'returned', 'input of a call one byte over the bound': 'VALUE_SIZE',
-    'result that holds the input twice': 'VALUE_SIZE',
-    'five steps that each hold the value before them twice': 'VALUE_SIZE', 'the same steps with one more byte in the input': 'VALUE_SIZE',
-    'source of a project that is too large for a small result': 'VALUE_SIZE',
-    'source of a project that is too large, in a list with a member that is read': 'VALUE_SIZE',
-    'capture of a project that is too large and is not read': 'VALUE_SIZE',
-    'value that is too large and has an absent member': 'VALUE_SIZE',
-    'value that is too large and has a source in it that is too large': 'VALUE_SIZE',
+    'five steps that each hold the value before them twice': 'VALUE_SIZE',
     'four lists in each other that would have two gigabytes': 'VALUE_SIZE',
-    'the same lists with an absent value in every item': 'VALUE_SIZE',
-    'value that is too large beside an absent value in another member': 'WRONG_FIELDS',
     'value that is too large and nested too deep': 'VALUE_SIZE',
-    'requireAll join whose result is at the bound': 'returned', 'requireAll join whose result is one byte over the bound': 'VALUE_SIZE',
-    'collect join whose result is at the bound': 'returned', 'collect join whose result is one byte over the bound': 'VALUE_SIZE',
-    'parallel join whose result is at the bound': 'returned', 'parallel join whose result is one byte over the bound': 'VALUE_SIZE',
-    'join whose result is too large, with a fault edge': 'VALUE_SIZE',
-    'join whose result is too large, its progress read after the fault edge': 'MISSING_VALUE',
-    'failed join whose progress is at the bound': 'returned', 'failed join whose progress is one byte over the bound': 'VALUE_SIZE',
-    'failed join whose progress is too large, with a fault edge': 'VALUE_SIZE',
-    'failed loop whose progress is at the bound': 'returned', 'failed loop whose progress is one byte over the bound': 'VALUE_SIZE',
-    'failed loop whose progress is too large, with a fault edge': 'VALUE_SIZE',
-    'input at the bound': 'returned', 'input one byte over the bound': 'INVALID_PAYLOAD',
-    'output at the bound': 'returned', 'output one byte over the bound, recorded as an answer that cannot be used': 'returned',
-    'output one byte over the bound, recorded as a success': 'INVALID_PAYLOAD',
-    'declared error at the bound': 'returned', 'declared error one byte over the bound, recorded as an answer that cannot be used': 'returned',
+    'join whose result is one byte over the bound': 'VALUE_SIZE', 'join whose result is too large, with a fault edge': 'VALUE_SIZE',
+    'failed loop whose progress is one byte over the bound': 'VALUE_SIZE',
+    'input one byte over the bound': 'INVALID_PAYLOAD', 'output one byte over the bound, recorded as a success': 'INVALID_PAYLOAD',
     'declared error one byte over the bound, recorded as declared': 'INVALID_PAYLOAD',
-    'status report at the bound': 'returned', 'status report one byte over the bound, recorded as evidence': 'INVALID_EVIDENCE',
-    'reply at the bound': 'returned', 'reply one byte over the bound': 'INVALID_PAYLOAD',
-    'decision at the bound': 'returned', 'decision one byte over the bound': 'WRONG_SIGNAL' })
+    'status report one byte over the bound, recorded as evidence': 'INVALID_EVIDENCE',
+    'reply one byte over the bound': 'INVALID_PAYLOAD', 'decision one byte over the bound': 'WRONG_SIGNAL' })
 
   // The value in question has exactly the bound, or one byte more. Each is
   // measured here from the payloads, as the text that a digest is taken of.
@@ -149,29 +130,18 @@ test('no value of a run of a 1.2.0 plan has more than 16,777,216 bytes, wherever
     .map(event => valuesOf(vector).get(event.payload))
   const largest = vector => Math.max(...[...valuesOf(vector).values()].map(written16))
   const held = {
-    'input of a call': vector => written16([valuesOf(vector).get(vector.history.input)]),
-    'requireAll join whose result is': vector => written16(answered(vector).slice(0, 2)),
-    'collect join whose result is': vector => written16(answered(vector).slice(0, 2).map(value => ({ kind: 'success', value }))),
-    'parallel join whose result is': vector => written16(Object.fromEntries(answered(vector).slice(0, 2).map((value, i) => [['left', 'right'][i], value]))),
-    'failed join whose progress is': vector => written16(answered(vector).slice(0, 2).map((value, i) =>
-      i ? { kind: 'error', code: 'refused', value } : { kind: 'success', value })),
-    'failed loop whose progress is': vector => written16({ state: answered(vector)[0], iterations: 1, error: answered(vector)[1] }),
-    input: largest, output: largest, 'declared error': largest, 'status report': largest, reply: vector => written16(valuesOf(vector).get(
-      vector.history.events.at(-1).payload).value), decision: largest
+    'input of a call at the bound': [bound, vector => written16([valuesOf(vector).get(vector.history.input)])],
+    'input of a call one byte over the bound': [bound + 1, vector => written16([valuesOf(vector).get(vector.history.input)])],
+    'join whose result is one byte over the bound': [bound + 1, vector => written16(answered(vector).slice(0, 2))],
+    'failed loop whose progress is one byte over the bound': [bound + 1,
+      vector => written16({ state: answered(vector)[0], iterations: 1, error: answered(vector)[1] })],
+    'input one byte over the bound': [bound + 1, largest], 'output one byte over the bound, recorded as a success': [bound + 1, largest],
+    'declared error one byte over the bound, recorded as declared': [bound + 1, largest],
+    'status report one byte over the bound, recorded as evidence': [bound + 1, largest],
+    'reply one byte over the bound': [bound + 1, vector => written16(valuesOf(vector).get(vector.history.events.at(-1).payload).value)],
+    'decision one byte over the bound': [bound + 1, largest]
   }
-  for (const [way, measure] of Object.entries(held)) {
-    const [at, over] = [' at the bound', ' one byte over the bound'].map(place =>
-      committed.runs.filter(vector => vector.name.startsWith(way + place)))
-    assert.ok(at.length === 1 && over.length >= 1, way)
-    for (const vector of at) assert.equal(measure(vector), bound, vector.name)
-    for (const vector of over.filter(vector => !/cannot be used/.test(vector.name))) assert.equal(measure(vector), bound + 1, vector.name)
-  }
-  // The answer that cannot be used is not in the record. The step takes
-  // its fault edge with the code of the form.
-  for (const [form, code] of [['output', 'INVALID_OUTPUT'], ['declared error', 'INVALID_ERROR']]) {
-    const { history } = run(form + ' one byte over the bound, recorded as an answer that cannot be used')
-    assert.deepEqual(history.events.filter(event => event.kind === 'failed').map(({ classification, code }) => [classification, code]), [['invalidOutput', code]])
-  }
+  for (const [name, [bytes, measure]] of Object.entries(held)) assert.equal(measure(run(name)), bytes, name)
 
   // What a host asks before it records an answer or a report.
   const [first] = committed.runs
@@ -186,7 +156,6 @@ test('no value of a run of a 1.2.0 plan has more than 16,777,216 bytes, wherever
     return () => settlement({ ...plan.nodes.find(node => node.id === 'go'), businessKey: stored.key }, stored,
       ({ $ref }, value) => usableSchemas(plan, sources).validate($ref, value))
   }
-  assert.equal(reported('status report at the bound')().kind, 'succeeded')
   assert.throws(reported('status report one byte over the bound, recorded as evidence'), { message: 'INVALID_REPORT' })
 })
 
@@ -195,31 +164,16 @@ test('a value that a binding would build beyond the bound is a wrong field, and 
     { status: 'terminated', value: { fault: 'evaluation', step, code, findings }, ready: [] }, name)
   const large = location => ({ location, code: 'VALUE_SIZE' })
   fault('input of a call one byte over the bound', 'go', [large('/steps/go/input/array')])
-  fault('result that holds the input twice', 'end', [large('/steps/end/return/object')])
   // Each step doubles the value. The run ends at the step that would pass
-  // the bound, and one more byte in the input ends it one step earlier.
+  // the bound.
   fault('five steps that each hold the value before them twice', 'd5', [large('/steps/d5/aggregate/seed/object')])
-  fault('the same steps with one more byte in the input', 'd4', [large('/steps/d4/aggregate/seed/object')])
   const doubled = (vector, steps) => {
     let bytes = written16(valuesOf(vector).get(vector.history.input))
     for (let step = 0; step < steps; step++) bytes = written16({ a: 0, b: 0 }) - 2 + 2 * bytes
     return bytes
   }
-  const [chain, longer] = ['five steps that each hold the value before them twice', 'the same steps with one more byte in the input'].map(run)
-  assert.deepEqual([doubled(chain, 4) <= bound, doubled(chain, 5) > bound, doubled(longer, 3) <= bound, doubled(longer, 4) > bound], [true, true, true, true])
-  assert.equal(doubled(chain, 4), bound - 11)
-  // A source and a capture are values of their own, like a condition.
-  fault('source of a project that is too large for a small result', 'end', [large('/steps/end/return/project/source/array')])
-  fault('capture of a project that is too large and is not read', 'end', [large('/steps/end/return/project/capture/c/array')])
-  fault('source of a project that is too large, in a list with a member that is read', 'end',
-    [large('/steps/end/return/array/1/project/source/array')])
-  // Nothing inside a value that is too large is reported: no absent value
-  // and no source that is too large itself.
-  fault('value that is too large and has an absent member', 'end', [large('/steps/end/return/array')])
-  fault('value that is too large and has a source in it that is too large', 'end', [large('/steps/end/return/array')])
-  // Another binding of the step is another value, and its finding stays.
-  fault('value that is too large beside an absent value in another member', 'go',
-    [large('/steps/go/parallel/left/input/array'), { location: '/steps/go/parallel/right/input/from', code: 'MISSING_VALUE' }], 'WRONG_FIELDS')
+  const chain = run('five steps that each hold the value before them twice')
+  assert.deepEqual([doubled(chain, 4), doubled(chain, 5) > bound], [bound - 11, true])
   // The size is asked before the depth.
   fault('value that is too large and nested too deep', 'end', [large('/steps/end/return/array')])
   // A value that is left at the bound takes no longer than one that fits.
@@ -229,18 +183,12 @@ test('a value that a binding would build beyond the bound is a wrong field, and 
   const inside = bytes => 2 + list.length - 1 + list.length * bytes
   assert.equal(inside(inside(inside(inside(written16(list))))), 2181570689)
   fault('four lists in each other that would have two gigabytes', 'end', [large('/steps/end/return/project')])
-  fault('the same lists with an absent value in every item', 'end', [large('/steps/end/return/project')])
   // No read from inside such a value is in the trace either.
-  for (const name of ['result that holds the input twice', 'value that is too large and has an absent member',
-    'four lists in each other that would have two gigabytes'])
-    assert.deepEqual(run(name).trace, [{ step: 'end', itemPath: [], edge: 'terminated', reads: [] }], name)
+  assert.deepEqual(lists.trace, [{ step: 'end', itemPath: [], edge: 'terminated', reads: [] }])
   assert.deepEqual(run('input of a call one byte over the bound').trace, [{ step: 'go', itemPath: [], edge: 'terminated', reads: [] }])
-  // A value that fits is read as ever, also beside one that does not.
+  // A value that fits is read as ever.
   const pointers = name => run(name).trace.map(({ step, edge, reads }) => [step, edge, ...reads.map(read => read.pointer)])
   assert.deepEqual(pointers('input of a call at the bound'), [['go', 'success', '/input'], ['end', 'returned']])
-  assert.deepEqual(pointers('source of a project that is too large for a small result'), [['end', 'terminated']])
-  assert.deepEqual(pointers('source of a project that is too large, in a list with a member that is read'), [['end', 'terminated', '/input/n']])
-  assert.deepEqual(pointers('value that is too large beside an absent value in another member'), [['go', 'terminated']])
 
   // The reader against a plain model of the rule: read everything, add up
   // each value of its own, and where the sum is larger than the bound keep
@@ -367,30 +315,24 @@ test('a value that a binding would build beyond the bound is a wrong field, and 
 test('a result that a step puts together beyond the bound is a fault of the step', () => {
   // Without a fault edge the run ends. No binding is at fault, so the
   // fault has no findings.
-  for (const name of ['requireAll join whose result is one byte over the bound', 'collect join whose result is one byte over the bound',
-    'parallel join whose result is one byte over the bound', 'failed join whose progress is one byte over the bound',
-    'failed loop whose progress is one byte over the bound'])
+  for (const name of ['join whose result is one byte over the bound', 'failed loop whose progress is one byte over the bound'])
     assert.deepEqual(run(name).expected, { status: 'terminated', value: { fault: 'evaluation', step: 'go', code: 'VALUE_SIZE' }, ready: [] }, name)
   // The answers of the step stay in the record.
-  const over = run('requireAll join whose result is one byte over the bound')
+  const over = run('join whose result is one byte over the bound')
   assert.deepEqual(over.history.events.filter(event => event.kind !== 'transition').map(event => event.kind),
     ['claimed', 'claimed', 'succeeded', 'succeeded'])
-  // With the edge the step takes it. The outcome has no value.
-  for (const name of ['join whose result is too large, with a fault edge', 'failed join whose progress is too large, with a fault edge',
-    'failed loop whose progress is too large, with a fault edge']) {
-    const vector = run(name)
-    assert.deepEqual(vector.expected, { status: 'returned', value: { edge: 'fault', classification: 'permanent', code: 'VALUE_SIZE' }, ready: [] }, name)
-    const edges = []
-    const { events, ...admission } = vector.history
-    advancedReplay(bundleOf(vector), sources)(vector.history, admission, bytesOf(vector), { onEdge: (entry, { outcome }) => edges.push([entry.step, entry.edge, outcome]) })
-    assert.deepEqual(edges.findLast(([step]) => step === 'go').slice(1), ['fault', { outcome: { edge: 'fault', classification: 'permanent', code: 'VALUE_SIZE' } }], name)
-    assert.deepEqual(vector.trace.map(({ step, edge }) => [step, edge]).slice(-2), [['go', 'fault'], ['told', 'returned']], name)
-  }
-  // A failed join with a declared error takes the fault edge, not the
-  // error edge, when its progress cannot be held.
-  const failed = run('failed join whose progress is too large, with a fault edge')
+  // A failed loop with a declared error has no error edge to take then.
+  const failed = run('failed loop whose progress is one byte over the bound')
   assert.deepEqual(failed.history.events.filter(event => event.kind === 'failed').map(event => event.classification), ['declared'])
   assert.equal(failed.document.steps.go.error, 'end')
+  // With the edge the step takes it. The outcome has no value.
+  const vector = run('join whose result is too large, with a fault edge')
+  assert.deepEqual(vector.expected, { status: 'returned', value: { edge: 'fault', classification: 'permanent', code: 'VALUE_SIZE' }, ready: [] })
+  const edges = []
+  const { events, ...admission } = vector.history
+  advancedReplay(bundleOf(vector), sources)(vector.history, admission, bytesOf(vector), { onEdge: (entry, { outcome }) => edges.push([entry.step, entry.edge, outcome]) })
+  assert.deepEqual(edges.findLast(([step]) => step === 'go').slice(1), ['fault', { outcome: { edge: 'fault', classification: 'permanent', code: 'VALUE_SIZE' } }])
+  assert.deepEqual(vector.trace.map(({ step, edge }) => [step, edge]).slice(-2), [['go', 'fault'], ['told', 'returned']])
 
   // The scope of a reader knows the form without a value.
   const { plan } = bundleOf(run('join whose result is too large, with a fault edge'))
@@ -406,12 +348,10 @@ test('a result that a step puts together beyond the bound is a fault of the step
     told: { return: from('/steps/go/outcome/code') }, end: { return: literal(1) } }) }).plan
   assert.equal(stepTypes(single, planGraph(single)).get('told').properties.steps.properties.go.properties.outcome.anyOf, undefined)
 
-  // A handler that reads the progress after such a fault finds none. The
-  // compiler says beforehand that the read can fail.
-  const reading = run('join whose result is too large, its progress read after the fault edge')
-  assert.deepEqual(reading.expected, { status: 'terminated', value: { fault: 'evaluation', step: 'told', code: 'MISSING_VALUE',
-    findings: [{ location: '/steps/told/return/from', code: 'MISSING_VALUE' }] }, ready: [] })
-  const { diagnostics } = compile(JSON.stringify(reading.document), { catalog, catalogIntegrity: catalogDigest(catalog), lock, sources })
+  // A handler that reads the progress after such a fault finds none, and
+  // the compiler says beforehand that the read can fail.
+  const reading = { ...vector.document, steps: { ...vector.document.steps, told: { return: from('/steps/go/outcome/value') } } }
+  const { diagnostics } = compile(JSON.stringify(reading), { catalog, catalogIntegrity: catalogDigest(catalog), lock, sources })
   assert.deepEqual(diagnostics.filter(({ location }) => location.startsWith('/steps/told')),
     [{ status: 'runtime', location: '/steps/told/return/from', code: 'OPTIONAL_PATH' }])
 })

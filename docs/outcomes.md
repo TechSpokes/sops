@@ -297,9 +297,8 @@ and two if it is empty. So `1` has one level, `[]` and `[1]` have two, and
 have. Count without recursion, so that a value of any depth gets the same
 answer from every implementation.
 
-The limit is checked in two places: where a value enters the run, and where
-a binding has built one. A deeper value fits no schema, whatever the schema
-allows. The place decides what follows.
+The limit holds for every value of the run. A deeper value fits no schema,
+whatever the schema allows. The place decides what follows.
 
 | Where | What follows |
 | --- | --- |
@@ -307,44 +306,22 @@ allows. The place decides what follows.
 | A status report | It is no evidence, like one that does not fit its schema |
 | The input of a run, or the value of a reply | Refused like one that does not fit its schema. The run does not start, and the reply is not recorded. A replay refuses a history that holds one with `INVALID_PAYLOAD` |
 | A value that a binding built | A refused value of an [evaluation fault](#evaluation-faults), before any other check: `INVALID_STATE` for a seed or a combined state, `INVALID_BINDING_RESULT` for every other value, also for a condition, a key and an approval subject |
+| A value that a step puts together | A fault of the step, `VALUE_DEPTH`, like [one that is too large](#size-of-a-value) |
 
 A decision always has two levels. The limit is on nesting alone. The bytes
 of a value have [a bound of their own](#size-of-a-value).
 
-**Values that the engine assembles.** The engine puts values that passed
-this check into values of its own. Those are not checked where they arise.
-They can be deeper than 128 levels, and the run goes on.
-
-| Value | Levels at most |
-| --- | --- |
-| The result of a `requireAll` join | 129 |
-| The result of a `collect` join | 130. Each member has up to 129 |
-| The [progress](#progress-of-a-failed-loop-or-join) of a failed loop | 129 |
-| The progress of a failed join | 130. Each member has up to 129 |
-| The outcome of a step, `/steps/x/outcome` | One more than its `value`: up to 129 after one answer, 130 after a failed loop and 131 after a join |
-| `/entry` | As that outcome, so up to 131 |
-
-A binding can read any part of such a value. What a binding gives is a
-value that it has built, also when it only reads. So a binding that reads
-one of these values whole is refused by the fourth row above once the value
-has more than 128 levels. After two outputs of 128 levels,
-`/steps/x/output/0` can be read, `/steps/x/output` cannot, and a second map
-over that list ends with `INVALID_BINDING_RESULT` at its input. Only the
-result of a binding is checked. A `project` can go through such a list as
-its source and give something smaller.
-
-A JSON reader that follows 128 levels reads every value that enters a run.
-An implementation that keeps the assembled values as JSON needs one that
-follows 131.
+The result of a join holds its answers one or two levels down. So two
+outputs of 128 levels are a fault of the join, and two of 127 give a list
+of 128 that the next step can read whole.
 
 Plans of 1.0.0 and 1.1.0 keep every result they have. A value of more than
 128 levels is outside the portable range there, and a host may refuse it.
 The reference tools end with `VALUE_DEPTH` where they cannot follow one.
 
 `levels` in [checking.json](../conformance/checking.json) has a history at
-128 and at 129 levels for each of these ways in. It also has runs that
-read a part and the whole of a value that the engine assembled from
-answers of 128 levels. The values are JSON text in `payloads`.
+128 and at 129 levels for each of these ways in, and joins and a loop at
+the limit. The values are JSON text in `payloads`, and so is `expected`.
 
 ## Size of a value
 
@@ -430,12 +407,15 @@ This bounds the memory for a value. The time that a binding takes has no
 bound here: a condition, a source or a capture inside a `project` body is a
 value of its own for every item.
 
-**Values that a step puts together.** Unlike depth, the bound also holds
-for the result of a `requireAll` or a `collect` join and for the
+**Values that a step puts together.** The bound and the
+[limit on nesting](#depth-of-a-value) also hold for the result of a
+`requireAll` or a `collect` join and for the
 [progress](#progress-of-a-failed-loop-or-join) of a failed loop or join,
-because many small answers make a large one. The step measures the value
-from its parts before it builds it. With a larger one the step has no
-result and no progress.
+because many small answers make a large one, and a list of answers is
+deeper than each. The step measures the value from its parts before it
+builds it. With a value over either limit the step has no result and no
+progress. The code is `VALUE_SIZE`, or `VALUE_DEPTH` for a value that is
+only too deep.
 
 - With a `fault` edge the step takes it. The outcome is `{edge: fault,
   classification: permanent, code: VALUE_SIZE}` and has no `value`. This is
@@ -457,9 +437,9 @@ no larger than its input, and a loop the state that it was given or
 answered.
 
 **Records.** `/steps/x/outcome` and `/entry` hold a value with a few
-members beside it. They are records of the run and have no bound of their
-own. A binding that reads one whole gives a value, and that value has the
-bound. The bound is for each value. A run keeps one for every step that has
+members beside it. They are records of the run and have no limit of their
+own. A binding that reads one whole gives a value, and that value has both
+limits. The bound is for each value. A run keeps one for every step that has
 completed, so the scope of a step can hold many times the bound.
 
 Plans of 1.0.0 and 1.1.0 keep every result they have. A value of more than
@@ -467,9 +447,9 @@ Plans of 1.0.0 and 1.1.0 keep every result they have. A value of more than
 it.
 
 [sizes.json](../conformance/sizes.json) has values with their size in
-`measures`, and under `runs` a history at the bound and one byte beyond it
-for each row above, the steps that double a value, and joins and loops
-with and without a `fault` edge. A run that a replay accepts has its
+`measures`. Under `runs` it has a binding at the bound and one byte beyond
+it, the steps that double a value, a join with and without a `fault` edge,
+a loop, and a history one byte beyond the bound for each way in. A run that a replay accepts has its
 [trace](trace.md) in `trace`. The runs use the lock, the resource and the
 catalog of [checking.json](../conformance/checking.json). The large
 values are not in the file. A payload is its JSON text, or `{before, fill,

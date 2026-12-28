@@ -515,8 +515,8 @@ test('a run of a 1.2.0 plan uses no value of more than 128 levels, wherever it e
     const { events, ...admission } = history
     const replay = () => advancedReplay(bundle, sources)(history, admission, new Map(Object.entries(payloads).map(([key, text]) => [key, Buffer.from(text)])))
     if (error) assert.throws(replay, { message: error }, name)
-    else assert.deepEqual(replay(), expected, name)
-    results[name] = error ?? (expected.value?.code ?? expected.status)
+    else assert.deepEqual(replay(), JSON.parse(expected), name)
+    results[name] = error ?? (JSON.parse(expected).value?.code ?? JSON.parse(expected).status)
     deepest[name] = Math.max(...Object.values(payloads).map(text => levels(JSON.parse(text))))
   }
   assert.deepEqual(results, {
@@ -526,15 +526,9 @@ test('a run of a 1.2.0 plan uses no value of more than 128 levels, wherever it e
     'seed of 128 levels': 'returned', 'seed of 129 levels': 'INVALID_STATE',
     'combined state of 128 levels': 'returned', 'combined state of 129 levels': 'INVALID_STATE',
     'status report of 128 levels': 'returned', 'status report of 129 levels, recorded as evidence': 'INVALID_EVIDENCE',
-    'two outputs of 128 levels, one of them read': 'returned', 'two outputs of 128 levels, the list of them read': 'INVALID_BINDING_RESULT',
-    'two outputs of 128 levels, a second map over the list of them': 'INVALID_BINDING_RESULT',
-    'two outputs of 128 levels, a part of each taken by a project over the list': 'returned',
-    'two collected outputs of 128 levels, the value of one member read': 'returned',
-    'two collected outputs of 128 levels, one member read': 'INVALID_BINDING_RESULT',
+    'join of two outputs of 127 levels, the list of them read': 'returned', 'join of two outputs of 128 levels': 'VALUE_DEPTH',
+    'join of two outputs of 128 levels, with a fault edge': 'returned', 'failed loop with a state of 128 levels': 'returned',
     'output of 128 levels, the value of the outcome read': 'returned', 'output of 128 levels, the outcome read': 'INVALID_BINDING_RESULT',
-    'output of 128 levels, the entry record read': 'INVALID_BINDING_RESULT',
-    'failed loop with a state of 128 levels, the state in its progress read': 'returned',
-    'failed loop with a state of 128 levels, its progress read': 'INVALID_BINDING_RESULT',
     'output of 128 levels': 'returned', 'output of 129 levels, recorded as an answer that cannot be used': 'returned',
     'output of 129 levels, recorded as a success': 'INVALID_PAYLOAD',
     'declared error of 128 levels': 'returned', 'declared error of 129 levels, recorded as an answer that cannot be used': 'returned',
@@ -543,20 +537,25 @@ test('a run of a 1.2.0 plan uses no value of more than 128 levels, wherever it e
   // Each way in has a record at 128 levels and one at 129.
   for (const way of ['input', 'subject', 'result', 'seed', 'combined state', 'status report', 'output', 'declared error', 'reply'])
     for (const count of [128, 129]) assert.ok(Object.keys(results).some(name => name.startsWith(way + ' of ' + count + ' levels')), way + ' ' + count)
-  // A value that the engine assembles is not checked where it arises. The
-  // run goes on, a part of it is read, and a binding that reads it whole
-  // has built a value of more than 128 levels. The fault names that binding.
+  // A value that a step puts together has the same limit. Two answers of
+  // 127 levels make a list of 128, which the next step reads whole. Two of
+  // 128 are a fault of the step: the run ends there, or takes `fault`.
   const level = name => exact.levels.find(vector => vector.name === name)
-  const assembled = Object.entries(results).filter(([name]) => / read$| over the list/.test(name))
-  assert.deepEqual(assembled.map(([, code]) => code).sort(), [...Array(6).fill('INVALID_BINDING_RESULT'), ...Array(5).fill('returned')])
-  for (const [name, code] of assembled) {
-    const { history, expected } = level(name)
-    assert.equal(deepest[name], 128, name)
-    assert.ok(history.events.filter(event => event.kind === 'succeeded' || event.kind === 'failed').length >= 1, name)
-    if (code === 'returned') assert.deepEqual([expected.status, expected.value], ['returned', 1], name)
-    else assert.deepEqual(expected.value, { fault: 'evaluation', step: 'use', code,
-      findings: [{ location: '/steps/use/input/from', code }] }, name)
-  }
+  const result = name => JSON.parse(level(name).expected)
+  const edges = name => level(name).history.events.filter(event => event.kind === 'transition').map(({ step, edge }) => step + ' ' + edge)
+  assert.deepEqual([deepest['join of two outputs of 127 levels, the list of them read'], deepest['join of two outputs of 128 levels']], [127, 128])
+  assert.deepEqual(edges('join of two outputs of 127 levels, the list of them read').slice(0, 2), ['go success', 'use success'])
+  assert.deepEqual(result('join of two outputs of 128 levels'), { status: 'terminated', value: { fault: 'evaluation', step: 'go', code: 'VALUE_DEPTH' }, ready: [] })
+  assert.deepEqual(edges('join of two outputs of 128 levels, with a fault edge')[0], 'go fault')
+  // The progress of a failed loop holds the state one level down, so it
+  // takes `fault` although a declared error had decided the edge.
+  assert.deepEqual(edges('failed loop with a state of 128 levels').slice(0, 3), ['go repeat', 'go repeat', 'go fault'])
+  // The outcome of a step is a record. Read whole it is a value that a
+  // binding built, and that binding is named.
+  assert.deepEqual(result('output of 128 levels, the outcome read').value, { fault: 'evaluation', step: 'use', code: 'INVALID_BINDING_RESULT',
+    findings: [{ location: '/steps/use/input/from', code: 'INVALID_BINDING_RESULT' }] })
+  // A reader with a limit of 128 levels can open the file.
+  assert.ok(levels(exact) <= 128)
   // A status report is counted as a whole. One of 129 levels is no
   // evidence, also when the output in it has 128.
   const reported = level('status report of 128 levels'), beyond = level('status report of 129 levels, recorded as evidence')

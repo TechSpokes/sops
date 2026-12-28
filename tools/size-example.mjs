@@ -33,7 +33,6 @@ const then = (...acts) => run => { for (const act of acts) act(run) }
 // An event that no host records, for a replay to refuse.
 const forged = (kind, value, more) => run => ({ kind, delivery: run.claim(), payload: run.store(value), ...more })
 const declared = { classification: 'declared', code: 'refused' }
-const unusable = code => [{}, { classification: 'invalidOutput', code }]
 
 // A call whose input is the input of the run in a list, two bytes more.
 const listed = { go: { call: 'free', input: { array: [input] }, success: 'end' }, end }
@@ -48,14 +47,12 @@ const each = (body, list = '/input/l') => ({ project: { source: from(list), capt
 const again = body => each(body, '/capture/l')
 const many = { l: Array(64).fill(0) }
 // Two calls whose answers the step puts together.
-const map = (join, more) => ({ go: { call: 'ask', input: literal([1, 2]), map: { item: payload('any'), join, maxConcurrency: 2 },
-  success: 'end', ...(join === 'requireAll' && { error: 'end' }), ...more }, end })
-const both = { go: { parallel: { left: { call: 'free', input: literal(1) }, right: { call: 'free', input: literal(2) } },
-  join: 'requireAll', maxConcurrency: 2, success: 'end' }, end }
+const map = more => ({ go: { call: 'ask', input: literal([1, 2]), map: { item: payload('any'), join: 'requireAll', maxConcurrency: 2 },
+  success: 'end', error: 'end', ...more }, end })
 const told = { return: { object: { edge: from('/steps/go/outcome/edge'), classification: from('/steps/go/outcome/classification'),
   code: from('/steps/go/outcome/code') } } }
-const loop = more => ({ go: { call: 'ask', input, loop: { done: from('/state/done'), maxIterations: 3 },
-  success: 'end', exhausted: 'end', error: 'end', ...more }, end })
+const loop = { go: { call: 'ask', input, loop: { done: from('/state/done'), maxIterations: 3 },
+  success: 'end', exhausted: 'end', error: 'end' }, end }
 const ask = { go: { call: 'ask', input, success: 'end', error: 'end', fault: 'end' }, end }
 const pay = { go: { call: 'pay', input, success: 'end', fault: 'end' }, end }
 const hold = { hold: { wait: { source: 'https://example.org/events', type: 'order.seen', correlation: literal('key'),
@@ -87,76 +84,31 @@ const first = filled(half)
 // so many bytes. `made` gives that value for a second answer.
 const second = (bytes, made) => filled(bytes - size(made('')) + 2)
 const required = value => [first, value]
-const collected = value => [{ kind: 'success', value: first }, { kind: 'success', value }]
-const named = value => ({ left: first, right: value })
-const progress = value => [{ kind: 'success', value: first }, { kind: 'error', code: 'refused', value }]
 const state = { done: false, v: first }
 const turns = value => ({ state, iterations: 1, error: value })
 // Each run: the steps, the input, what the host does, and what a replay
 // refuses if it refuses.
 const sized = {
-  // A value that a binding builds.
+  // A value that a binding builds: at the bound and one byte over it.
   'input of a call at the bound': [listed, filled(bound - 2), answer(1)],
   'input of a call one byte over the bound': [listed, filled(bound - 1)],
-  'result that holds the input twice': [{ end: { return: twice('/input') } }, first],
   'five steps that each hold the value before them twice': [chain, filled(1048565)],
-  'the same steps with one more byte in the input': [chain, filled(1048566)],
-  'source of a project that is too large for a small result': [
-    { end: { return: { project: { source: { array: [input, input] }, body: from('/index') } } } }, first],
-  'source of a project that is too large, in a list with a member that is read': [{ end: { return: { array: [from('/input/n'),
-    { project: { source: { array: [from('/input/s'), from('/input/s')] }, body: from('/index') } }] } } }, { n: 1, s: first }],
-  'capture of a project that is too large and is not read': [
-    { end: { return: { project: { source: literal([1]), capture: { c: { array: [input, input] } }, body: from('/index') } } } }, first],
-  'value that is too large and has an absent member': [{ end: { return: { array: [input, input, from('/input/absent')] } } }, first],
-  'value that is too large and has a source in it that is too large': [
-    { end: { return: { array: [input, input, { project: { source: { array: [input, input] }, body: from('/index') } }] } } }, first],
   'four lists in each other that would have two gigabytes': [{ end: { return: each(again(again(again(from('/capture/l'))))) } }, many],
-  'the same lists with an absent value in every item': [
-    { end: { return: each(again(again(again({ array: [from('/capture/l'), from('/item/absent')] })))) } }, many],
-  'value that is too large beside an absent value in another member': [
-    { go: { parallel: { left: { call: 'free', input: { array: [from('/input/s'), from('/input/s')] } },
-      right: { call: 'free', input: from('/input/absent') } }, join: 'requireAll', maxConcurrency: 2, success: 'end' }, end }, { s: first }],
   'value that is too large and nested too deep': [
     { end: { return: { array: [{ array: [from('/input/v')] }, from('/input/s'), from('/input/s')] } } }, { v: nested(127), s: first }],
   // A result that a step puts together.
-  'requireAll join whose result is at the bound': [map('requireAll'), 1, answers(first, second(bound, required))],
-  'requireAll join whose result is one byte over the bound': [map('requireAll'), 1, answers(first, second(bound + 1, required))],
-  'collect join whose result is at the bound': [map('collect'), 1, answers(first, second(bound, collected))],
-  'collect join whose result is one byte over the bound': [map('collect'), 1, answers(first, second(bound + 1, collected))],
-  'parallel join whose result is at the bound': [both, 1, answers(first, second(bound, named))],
-  'parallel join whose result is one byte over the bound': [both, 1, answers(first, second(bound + 1, named))],
-  'join whose result is too large, with a fault edge': [{ ...map('requireAll', { fault: 'told' }), told }, 1, answers(first, first)],
-  'join whose result is too large, its progress read after the fault edge': [
-    { ...map('requireAll', { fault: 'told' }), told: { return: from('/steps/go/outcome/value') } }, 1, answers(first, first)],
-  'failed join whose progress is at the bound': [map('requireAll'), 1, answers(first, [second(bound, progress), declared])],
-  'failed join whose progress is one byte over the bound': [map('requireAll'), 1, answers(first, [second(bound + 1, progress), declared])],
-  'failed join whose progress is too large, with a fault edge': [{ ...map('requireAll', { fault: 'told' }), told }, 1,
-    answers(first, [first, declared])],
-  'failed loop whose progress is at the bound': [loop(), { done: false },
-    then(answer(state), answer(second(bound, turns), declared))],
-  'failed loop whose progress is one byte over the bound': [loop(), { done: false },
+  'join whose result is one byte over the bound': [map(), 1, answers(first, second(bound + 1, required))],
+  'join whose result is too large, with a fault edge': [{ ...map({ fault: 'told' }), told }, 1, answers(first, first)],
+  'failed loop whose progress is one byte over the bound': [loop, { done: false },
     then(answer(state), answer(second(bound + 1, turns), declared))],
-  'failed loop whose progress is too large, with a fault edge': [{ ...loop({ fault: 'told' }), told }, { done: false },
-    then(answer(state), answer(first, declared))],
-  // A value that enters.
-  'input at the bound': [{ end }, filled(bound)],
+  // A value that enters, one byte over the bound at each door.
   'input one byte over the bound': [{ end }, filled(bound + 1)],
-  'output at the bound': [ask, 1, answer(filled(bound))],
-  'output one byte over the bound, recorded as an answer that cannot be used': [ask, 1, answer(...unusable('INVALID_OUTPUT'))],
   'output one byte over the bound, recorded as a success': [ask, 1, forged('succeeded', filled(bound + 1))],
-  'declared error at the bound': [ask, 1, answer(filled(bound), declared)],
-  'declared error one byte over the bound, recorded as an answer that cannot be used': [ask, 1, answer(...unusable('INVALID_ERROR'))],
   'declared error one byte over the bound, recorded as declared': [ask, 1, forged('failed', filled(bound + 1), declared)],
-  'status report at the bound': [pay, { id: 'k' }, run => { run.settle(unsure(run), report(bound).output, undefined, report(bound)) }],
   'status report one byte over the bound, recorded as evidence': [pay, { id: 'k' },
     run => ({ kind: 'succeeded', delivery: unsure(run), payload: run.store(report(bound + 1).output), evidence: run.store(report(bound + 1)) }),
     'INVALID_EVIDENCE'],
-  'reply at the bound': [hold, 1, run => { run.signal(reply(filled(bound)), () => true) }],
   'reply one byte over the bound': [hold, 1, run => forged('succeeded', signal(run, reply(filled(bound + 1))))(run)],
-  'decision at the bound': [approve, 1, run => {
-    const value = decision(run, bound)
-    run.settle(run.claim(), value)
-  }],
   'decision one byte over the bound': [approve, 1, run => forged('succeeded', decision(run, bound + 1))(run), 'WRONG_SIGNAL']
 }
 

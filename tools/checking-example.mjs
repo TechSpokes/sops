@@ -532,25 +532,24 @@ function unsure(run) {
   run.append({ kind: 'uncertain', delivery })
   return delivery
 }
-// Two calls that each answer with a value of 128 levels, and a step that
-// reads from what the join made of them.
-const twice = (join, reads, more) => ({ go: { call: 'free', input: literal([1, 2]), map: { item: payload('any'), join, maxConcurrency: 2 }, success: 'use' },
-  use: { call: 'free', input: typeof reads === 'string' ? from(reads) : reads, success: 'end', ...more }, end })
-const again = { map: { item: payload('any'), join: 'requireAll', maxConcurrency: 2 } }
-// One call that answers with a value of 128 levels, and the same step after it.
-const once = reads => ({ go: { call: 'free', input: literal(1), success: 'use' }, use: twice('collect', reads).use, end })
-// A loop whose second call fails with a declared error of 128 levels after a
-// state of 128 levels.
-const turns = reads => ({ go: { call: 'ask', input: from('/input'), loop: { done: from('/state/done'), maxIterations: 3 },
-  success: 'end', exhausted: 'end', error: 'use', fault: 'end' }, use: twice('collect', reads).use, end })
+// Two calls in a join, and a step that reads the list that the join makes
+// of their answers. `more` is for the join, such as a `fault` edge.
+const twice = (reads, more) => ({ go: { call: 'free', input: literal([1, 2]), map: { item: payload('any'), join: 'requireAll', maxConcurrency: 2 }, success: 'use', ...more },
+  use: { call: 'free', input: from(reads), success: 'end' }, end })
+// One call, and the same step after it.
+const once = reads => ({ go: { call: 'free', input: literal(1), success: 'use' }, use: twice(reads).use, end })
+// A loop whose second call fails with a declared error after a state of
+// 128 levels. The progress would hold that state one level down.
+const turns = { go: { call: 'ask', input: from('/input'), loop: { done: from('/state/done'), maxIterations: 3 },
+  success: 'end', exhausted: 'end', error: 'end', fault: 'end' }, end }
 function failing(run) {
   run.settle(run.claim(), { done: false, v: nested(127) })
-  run.settle(run.claim(), nested(128), { classification: 'declared', code: 'refused' })
+  run.settle(run.claim(), 1, { classification: 'declared', code: 'refused' })
 }
-// Answer every call that is ready, the first two with 128 levels.
-function deep(run) {
+// Answer every call that is ready with a value of so many levels.
+const deep = count => run => {
   for (const request of run.read().ready) run.claim(request)
-  for (const { delivery } of run.history.events.filter(event => event.kind === 'claimed')) run.settle(delivery, nested(128))
+  for (const { delivery } of run.history.events.filter(event => event.kind === 'claimed')) run.settle(delivery, nested(count))
 }
 const then = (first, value = 1) => run => {
   first(run)
@@ -574,22 +573,16 @@ const depths = {
   'status report of 128 levels': [pay, { id: 'k' }, run => { run.settle(unsure(run), nested(127), undefined, report(nested(127))) }],
   'status report of 129 levels, recorded as evidence': [pay, { id: 'k' },
     run => ({ kind: 'succeeded', delivery: unsure(run), payload: run.store(nested(128)), evidence: run.store(report(nested(128))) }), 'INVALID_EVIDENCE'],
-  // Values that the engine assembles from answers of 128 levels are deeper.
-  // A part of them can be read. A binding that reads one whole has built a
-  // value of more than 128 levels.
-  'two outputs of 128 levels, one of them read': [twice('requireAll', '/steps/go/output/0'), {}, then(deep)],
-  'two outputs of 128 levels, the list of them read': [twice('requireAll', '/steps/go/output'), {}, then(deep)],
-  'two outputs of 128 levels, a second map over the list of them': [twice('requireAll', '/steps/go/output', again), {}, then(deep)],
-  // Only what a binding gives is checked, not what it goes through.
-  'two outputs of 128 levels, a part of each taken by a project over the list': [
-    twice('requireAll', { project: { source: from('/steps/go/output'), body: from('/item/0') } }), {}, then(deep)],
-  'two collected outputs of 128 levels, the value of one member read': [twice('collect', '/steps/go/output/1/value'), {}, then(deep)],
-  'two collected outputs of 128 levels, one member read': [twice('collect', '/steps/go/output/1'), {}, then(deep)],
-  'output of 128 levels, the value of the outcome read': [once('/steps/go/outcome/value'), {}, then(deep)],
-  'output of 128 levels, the outcome read': [once('/steps/go/outcome'), {}, then(deep)],
-  'output of 128 levels, the entry record read': [once('/entry'), {}, then(deep)],
-  'failed loop with a state of 128 levels, the state in its progress read': [turns('/steps/go/outcome/value/state'), { done: false }, then(failing)],
-  'failed loop with a state of 128 levels, its progress read': [turns('/steps/go/outcome/value'), { done: false }, then(failing)],
+  // A value that a step puts together has the same limit. A list of two
+  // answers has one level more than the deeper one.
+  'join of two outputs of 127 levels, the list of them read': [twice('/steps/go/output'), {}, then(deep(127))],
+  'join of two outputs of 128 levels': [twice('/steps/go/output'), {}, then(deep(128))],
+  'join of two outputs of 128 levels, with a fault edge': [twice('/steps/go/output', { fault: 'end' }), {}, then(deep(128))],
+  'failed loop with a state of 128 levels': [turns, { done: false }, failing],
+  // The outcome of a step is a record with the value in it. A binding that
+  // reads it whole has built a value of 129 levels.
+  'output of 128 levels, the value of the outcome read': [once('/steps/go/outcome/value'), {}, then(deep(128))],
+  'output of 128 levels, the outcome read': [once('/steps/go/outcome'), {}, then(deep(128))],
   'output of 128 levels': [ask, {}, answer(nested(128))],
   'output of 129 levels, recorded as an answer that cannot be used': [ask, {},
     answer({}, { classification: 'invalidOutput', code: 'INVALID_OUTPUT' })],
@@ -663,7 +656,9 @@ export function vectors() {
       }
       // A run that waits is kept as it stands.
       if (run.read().status !== 'pending') run.finish()
-      return { name, document: doc, ...own, history, payloads: stored(), expected: run.read() }
+      // The result is JSON text like the payloads, so the file stays
+      // within the limit that it is about.
+      return { name, document: doc, ...own, history, payloads: stored(), expected: JSON.stringify(run.read()) }
     } catch ({ message }) {
       if (message !== refusal) throw Error(name + ': ' + message)
       return { name, document: doc, ...own, history, payloads: stored(), error: message }

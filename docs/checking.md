@@ -339,9 +339,7 @@ without a way out. `faults` has runs that end with an
 [evaluation fault](outcomes.md#evaluation-faults), over the operations in
 `catalog`. `levels` has histories with values at and beyond the
 [depth of a value](outcomes.md#depth-of-a-value). A run there with a
-`catalog` of its own was compiled with that one. The file itself is nested
-132 levels deep, because it holds values beyond the limit. A JSON reader
-with a limit of 128 levels cannot open it.
+`catalog` of its own was compiled with that one.
 [sizes.json](../conformance/sizes.json) has the same for the
 [size of a value](outcomes.md#size-of-a-value), with large values written
 as a short description. The codes for contracts

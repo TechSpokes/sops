@@ -198,13 +198,15 @@ export function advancedReplay({ plan, revision }, sources) {
     const seen = new Set()
     // Since 1.2.0 the result that a step puts together from its answers is
     // a value of the run like each of them. It only refers to them, so it is
-    // measured part by part and nothing is copied. One that is too large is
-    // a fault of the step, and the result is not used.
+    // measured part by part and nothing is copied. One that is too large or
+    // nested too deep is a fault of the step, and the result is not used.
     function assembled(node, result) {
-      if (!thorough || size(result.value,largestValue) <= largestValue) return result
-      if (!node.fault) throw Error('VALUE_SIZE')
+      if (!thorough) return result
+      const code = size(result.value,largestValue) > largestValue ? 'VALUE_SIZE' : shallow(result.value) ? undefined : 'VALUE_DEPTH'
+      if (!code) return result
+      if (!node.fault) throw Object.assign(Error(code), { assembled:true })
       const { itemPath } = result
-      return { edge:'fault', classification:'permanent', code:'VALUE_SIZE', ...(itemPath && { itemPath }) }
+      return { edge:'fault', classification:'permanent', code, ...(itemPath && { itemPath }) }
     }
 
     // Consume this frozen batch in journal order, including a possible
@@ -444,7 +446,7 @@ export function advancedReplay({ plan, revision }, sources) {
       } catch (error) {
         // A bad downstream binding cannot erase an already verified receipt.
         const code = error.code ?? error.message
-        if (!evaluationErrors.has(code)) throw error
+        if (!evaluationErrors.has(code) && !error.assembled) throw error
         return finish(id,position,'terminated',{ fault:'evaluation', step:id, code, ...(error.findings && { findings:error.findings }) })
       }
       if (result.status) return structuredClone(result)
