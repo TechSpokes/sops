@@ -147,6 +147,14 @@ the edge the run is terminated, as in 1.1.
 
 - A fault never takes the `error` edge. A payment provider that is down is
   never reported as `declined`.
+- An implementation may record a fault for a condition that these pages do
+  not cover, for example a called workflow whose stored result can no
+  longer be read. It records `failed`, classified `permanent` or
+  `transient`, with a code of its own that contains a dot, such as
+  `acme.RESULT_UNREADABLE`. No code of these pages contains a dot. A reader
+  routes on the classification and takes an unknown code as a plain
+  string. Only a recorded fault can have such a code. An evaluation fault
+  is computed, so its codes are the ones listed here.
 - An uncertain delivery takes no edge. It must be reconciled first.
   [What an answer proves](writes.md#what-an-answer-proves) says which
   attempts are uncertain. An operation that only reads never is.

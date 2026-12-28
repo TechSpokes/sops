@@ -690,6 +690,30 @@ test('the synthetic host starts what the deployment in force binds, and keeps a 
   assert.ok(startedBy(one, tree.runs.get(one.child).admission.parent))
 })
 
+test('a result of a child that does not fit the contract of the slot is an answer that cannot be used', () => {
+  const large = { order: 'A1', amount: 300 }
+  // The stored result of the child is replaced by one that the contract
+  // of the slot does not allow.
+  const recorded = result => {
+    const tree = hostTree(committed.plans.orders, large, { workflows: { review: committed.plans.review }, sources })
+    const call = tree.parent.claim()
+    const child = tree.start(call)
+    tree.runs.set(call.child, { admission: child.admission, read: () => result })
+    tree.report(call)
+    const { kind, classification, code, payload } = tree.parent.history.events.at(-1)
+    return [kind, classification, code, JSON.parse(tree.parent.payloads.get(payload)), tree.parent.read().value?.code]
+  }
+  const declared = (code, value) => ({ status: 'terminated', value: { code, value } })
+  // An output of another form, a declared error of another form, and a
+  // code that the contract does not declare. The step takes `fault`.
+  assert.deepEqual(recorded({ status: 'returned', value: { reviewer: 7 } }), ['failed', 'invalidOutput', 'INVALID_OUTPUT', {}, 'unavailable'])
+  assert.deepEqual(recorded(declared('rejected', { reason: 7 })), ['failed', 'invalidOutput', 'INVALID_ERROR', {}, 'unavailable'])
+  assert.deepEqual(recorded(declared('other', {})), ['failed', 'invalidOutput', 'INVALID_ERROR', {}, 'unavailable'])
+  // What fits is recorded as it is.
+  assert.deepEqual(recorded({ status: 'returned', value: { reviewer: 'alice' } }).slice(0, 4), ['succeeded', undefined, undefined, { reviewer: 'alice' }])
+  assert.deepEqual(recorded(declared('rejected', { reason: 'no' })).slice(0, 4), ['failed', 'declared', 'rejected', { reason: 'no' }])
+})
+
 test('a run can move more than once and take a receipt in between', () => {
   const compiled = plans()
   const f = fixture(order, compiled.first, digest('old'), { sources })

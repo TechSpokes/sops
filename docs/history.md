@@ -38,6 +38,9 @@ Histories at 1.0.0 stay valid and are read by the same tools.
   [child workflow](children.md). `parent` is part of the trusted admission.
 - The event `migrated` moves an open run to another plan, to another
   deployment or to both. See [moving a running execution](migration.md).
+  A move of the deployment alone came later in this draft and did not
+  change the history version. A reader from before it refuses a `migrated`
+  event whose `from` and `to` are equal.
 
 Only a declared failure with a matching contract code and validated payload
 may follow an authored business error edge. Refusal, invalid output, transient

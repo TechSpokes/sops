@@ -19,8 +19,9 @@ The check is given the record with its trusted admission, both plans with
 their locked resources, and the deployment revision that the move puts in
 force. The deployment in force is `current.deployment` of the admission, or
 `deployment` of the header if the run has not moved. The check asks whether
-the two deployment revisions are equal. Of the deployments themselves it
-reads only what they bind to the slots, for
+the two deployment revisions are equal. A move that names no deployment
+keeps the one in force. Of the deployments themselves the check reads
+only what they bind to the slots, for
 [open calls to a provider](#open-calls-to-a-provider).
 
 First apply these rules in order. None of them names a step.
@@ -218,7 +219,10 @@ corrected workflow, and every child that starts from then on is that one.
 - Nothing of the plan can differ, so the check allows it, unless an
   [open call to a provider](#open-calls-to-a-provider) would get another
   binding.
-- The proof has the same fields, with `from` equal to `to`.
+- The proof has the same fields, with `from` equal to `to`. It proves the
+  state of the record at the move and nothing of either deployment. The
+  deployment is in the `migrated` event. The trusted admission holds only
+  the last one in `current`, so an earlier one rests on the record.
 - The `migrated` event records the new deployment, `current` names it, and
   the [audit](#audit) repeats the check as for any move.
 

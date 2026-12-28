@@ -60,6 +60,7 @@ which is `sha256-` and 64 hexadecimal digits.
 | `terminated` by an evaluation fault | `failed`, `permanent`, the same code | `fault` |
 | `cancelled` | `failed`, `permanent`, code `cancelled` | `fault` |
 | Another run has its ID | `failed`, `permanent`, code `WRONG_CHILD` | `fault` |
+| A result that does not fit the contract of the slot | `failed`, `invalidOutput`, code `INVALID_OUTPUT`, or `INVALID_ERROR` for a declared error | `fault` |
 
 Deliver the result only after the child has committed its terminal event, and
 repeat until the parent has recorded it. A second delivery changes nothing. A

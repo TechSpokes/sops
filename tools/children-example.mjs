@@ -2,6 +2,7 @@
 // Every run is an ordinary fixture with its own history.
 import { fixture } from './advanced-example.mjs'
 import { childAdmission, childOutcome, startedBy, wrongChild } from './children.mjs'
+import { usableSchemas } from './locked-schemas.mjs'
 import { checkMigration, migrate } from './migrate.mjs'
 import { digest } from './plan.mjs'
 import { isDeepStrictEqual } from 'node:util'
@@ -101,6 +102,18 @@ export function hostTree(bundle, input, { workflows, providers, sources, executi
     const header = run.admission.parent
     if (!startedBy(delivery, header)) return parent.settle(delivery, { execution: delivery.child, parent: header ?? null }, wrongChild)
     const { value, failure } = childOutcome(run.read())
+    // A result that does not fit the contract of the slot is an answer
+    // that cannot be used, as from a provider. A child has no status
+    // operation, so the call ends there.
+    const { bundle } = deployments.get(parent.admission.current?.deployment ?? parent.admission.deployment)
+    const request = parent.read().outstanding?.find(({ effect }) => effect === delivery.effect)
+    if (request && !['1.0.0', '1.1.0'].includes(bundle.plan.schemaVersion) && (!failure || failure.classification === 'declared')) {
+      const { output, errors } = request.operation
+      const schemas = usableSchemas(bundle.plan, sources)
+      const fits = failure ? Object.hasOwn(errors, failure.code) && schemas.validate(errors[failure.code].$ref, value) :
+        schemas.validate(output.$ref, value)
+      if (!fits) return parent.settle(delivery, {}, { classification: 'invalidOutput', code: failure ? 'INVALID_ERROR' : 'INVALID_OUTPUT' })
+    }
     return parent.settle(delivery, value, failure)
   }
   // An uncertain start is settled by looking for the child. Another run
