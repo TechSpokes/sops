@@ -35,58 +35,53 @@ To look at in the same way:
 
 | Point | Where it is written today |
 | --- | --- |
-| The register keeps the price list, the orders and the last number given | In the details of two operations of the register |
 | The customer keeps the receipt between paying and collecting | In the details of an operation of the customer |
 | The barista takes tickets in the order they arrive | In the details of an operation of the barista |
 
-### Open: data that must outlive the runs
+### Data that must outlive the runs
 
-The counter has a procedure that stores drinks. Nothing in the file tells an
-engine that the drinks must be stored somewhere that is not on the run. The
-only sign is a sentence in an operation, which a person can read and an
-engine cannot.
+Written into the example. A schema describes the shape and the behaviour of a
+thing. It does not hold the values of one instance.
 
-A schema describes the shape and the behaviour of a thing. It does not hold
-the values of one instance, and it does not say where they are stored.
-
-Direction, not yet written into the drafts or the example: a unit that must
-keep something outside the context requires that from its environment. The
-need bubbles up, or a unit provides the storage. The need is written where
-the work is, as a step that says "store" or "retrieve the price list".
+A unit that must keep something asks for it in a step. The register gets the
+price list and the orders, and the counter gets the drinks, from a store unit
+that the shop wires. The store has one procedure to retrieve and one to store
+each thing it keeps. Its five operations are the only ones that reach a place
+that outlives the run. The other operations of the register and the counter
+work from what they receive.
 
 Dropped: a place outside the run that a step reads and writes. State is not
 an address inside the run.
 
-Tried on a copy in memory, with the price list only. Today the operation of
-`coffee.price-order` receives an order and must return a price. The price
-list is named only in its `details`, and the check reports nothing. With a
-first step that calls `coffee.retrieve-price-list`, the check of the unit
-document reports that the register asks for it, that the shop has no unit
-wired to give it, and that the shop does not ask for it outside. With a unit
-that provides it and a wire, the check reports nothing.
+| Case | Result |
+| --- | --- |
+| One order from payment to pickup | The drink is collected. The store gave the price list and kept the orders and the drinks |
+| A drink put on the counter in one run and taken two runs later | Taken. No operation outside the store remembers anything |
+| The same file without the store and its wires | Five findings: the register and the counter ask for procedures that no unit gives |
+| Two orders recorded at the same moment | Both get number 1, and one order is lost |
 
-Seen in the same run: six of the twelve operations must return a value they
-never receive. They are the price, the order number, the drink taken, the
-drinks listed, the receipt held and the payment outcome. The first five are
-kept from before the run. The last comes from the bank. The comparison is by
-field name, so it is a hint for a reader and not a check.
+Open: two procedures that get, change and store the same thing at the same
+time. Nothing in the drafts says that a unit finishes one procedure before it
+starts the next. Tried, not agreed: when every unit does, the two orders get
+numbers 1 and 2. A unit that waits for a procedure which calls it back would
+then wait for ever. "The barista takes tickets in the order they arrive" is
+the same point.
 
-To settle: where a procedure is written when no unit in the file executes
-it. This is the case when the shop asks outside for its price list. Nothing
-in the file then says what a price list looks like.
+Open: where a procedure is written when no unit in the file executes it. This
+is the case when a root asks outside for what it keeps. Nothing in the file
+then says what the kept thing looks like.
+
+Seen while writing the store: a step cannot pass a fixed value. One procedure
+that retrieves any kept thing by its name would need each step to pass that
+name, and a step passes only what it reads from the context. So the store has
+one procedure for each thing it keeps.
 
 ### What the drafts cannot say
 
 | Point | Where it showed |
 | --- | --- |
-| A step that calls a procedure cannot route on what comes back. Routing takes a second step with its own operation. Two of the twelve operations only turn a value into a landing point | Step |
+| A step that calls a procedure cannot route on what comes back. Routing takes a second step with its own operation. Two of the sixteen operations only turn a value into a landing point | Step |
 | How a run starts by itself. One unit depends on a procedure, and none of its own procedures calls it: the part where that unit decides to ask is written nowhere. The program played that part | Unit, procedure |
-
-### What the drafts say wrongly
-
-| Point | Proposed |
-| --- | --- |
-| The context draft checks the whole context when a procedure is entered. `data` is empty then, so any procedure whose `data` has a required member is refused at the door | On entry, check `authority` and `parameters`. At `end`, check the whole context |
 
 ### What the drafts do not say
 
@@ -105,7 +100,7 @@ context.
 
 | Case | Reported before any run |
 | --- | --- |
-| The example as it is, 34 places read | Nothing |
+| The example as it is, 43 places read | Nothing |
 | A place under `/data` that no step writes | Yes |
 | A place under `/data` written only by a step that cannot run before | Yes |
 | A place the schema of the context does not name | Yes |
@@ -118,7 +113,7 @@ need the schema in `passes` to know whether the name is needed.
 
 | Point | Count |
 | --- | --- |
-| A step that calls or triggers a procedure says nearly the same sentence as the interaction of its unit with that procedure | 11 of 11 |
+| A step that calls or triggers a procedure says nearly the same sentence as the interaction of its unit with that procedure | 19 of 19 |
 | The example had to bring its own schemas for the context, `meta` and the error, because the specification gives none yet | 3 |
 
 ### What held

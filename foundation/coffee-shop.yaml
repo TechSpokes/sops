@@ -136,15 +136,19 @@ units:
           schema: { $ref: coffee-shop.schemas.yaml#/components/schemas/PriceOrderContext }
         steps:
           start:
+            definition: The register gets the price list.
+            writes: { prices: /data/prices }
+            redirects: [ price ]
+            calls: coffee.retrieve-price-list
+          price:
             definition: The register looks up the price of the drink in the size ordered.
-            reads: { order: /parameters/order }
+            reads: { order: /parameters/order, prices: /data/prices }
             writes: { price: /data/price }
             redirects: [ end ]
-            passes: { $ref: coffee-shop.schemas.yaml#/components/schemas/PriceOrderParameters }
-            expects: { $ref: coffee-shop.schemas.yaml#/components/schemas/PriceOrderData }
+            passes: { $ref: coffee-shop.schemas.yaml#/components/schemas/OrderAndPrices }
+            expects: { $ref: coffee-shop.schemas.yaml#/components/schemas/PriceGiven }
             operation:
-              definition: Returns the price of the drink in the size ordered.
-              details: The register keeps the price list.
+              definition: Returns the price of the drink in the size ordered, from the price list it receives.
           end: {}
           error: {}
       - id: coffee.record-order
@@ -154,15 +158,25 @@ units:
           schema: { $ref: coffee-shop.schemas.yaml#/components/schemas/RecordOrderContext }
         steps:
           start:
-            definition: The register stores the paid order and gives it a number.
-            reads: { order: /parameters/order, price: /parameters/price }
-            writes: { number: /data/number }
-            redirects: [ ticket ]
-            passes: { $ref: coffee-shop.schemas.yaml#/components/schemas/RecordOrderParameters }
-            expects: { $ref: coffee-shop.schemas.yaml#/components/schemas/NumberGiven }
+            definition: The register gets the orders recorded so far.
+            writes: { orders: /data/orders }
+            redirects: [ number ]
+            calls: coffee.retrieve-orders
+          number:
+            definition: The register gives the order the next number and adds it to the orders.
+            reads: { orders: /data/orders, order: /parameters/order, price: /parameters/price }
+            writes: { number: /data/number, orders: /data/orders }
+            redirects: [ keep ]
+            passes: { $ref: coffee-shop.schemas.yaml#/components/schemas/OrderToRecord }
+            expects: { $ref: coffee-shop.schemas.yaml#/components/schemas/OrderRecorded }
             operation:
-              definition: Stores the order with its price and returns the next order number.
-              details: The register keeps the orders and the last number given. Numbers go up by one.
+              definition: Returns the number after the highest number in the orders it receives, and those orders with this order added under that number.
+              details: The first order gets number 1.
+          keep:
+            definition: The register stores the orders.
+            reads: { orders: /data/orders }
+            redirects: [ ticket ]
+            calls: coffee.store-orders
           ticket:
             definition: The register sends the numbered order to the barista's station and does not wait.
             details: The cashier must be free for the next customer while the drink is made.
@@ -185,6 +199,12 @@ units:
     depends:
       - procedure: coffee.print-receipt
         definition: The register sends the numbered order to be printed and waits for the receipt.
+      - procedure: coffee.retrieve-price-list
+        definition: The register asks for the price list and waits for it.
+      - procedure: coffee.retrieve-orders
+        definition: The register asks for the orders recorded so far and waits for them.
+      - procedure: coffee.store-orders
+        definition: The register hands over the orders to be kept and waits until they are kept.
     triggers:
       - procedure: coffee.print-ticket
         definition: The register sends the numbered order to the barista's station and does not wait.
@@ -347,12 +367,24 @@ units:
           schema: { $ref: coffee-shop.schemas.yaml#/components/schemas/PutDrinkContext }
         steps:
           start:
-            definition: The counter receives the drink and keeps it.
-            reads: { drink: /parameters/drink }
-            redirects: [ end ]
-            passes: { $ref: coffee-shop.schemas.yaml#/components/schemas/PutDrinkParameters }
+            definition: The counter gets the drinks that are waiting.
+            writes: { drinks: /data/drinks }
+            redirects: [ add ]
+            calls: coffee.retrieve-drinks
+          add:
+            definition: The counter adds the drink after the drinks that are waiting.
+            reads: { drinks: /data/drinks, drink: /parameters/drink }
+            writes: { drinks: /data/drinks }
+            redirects: [ keep ]
+            passes: { $ref: coffee-shop.schemas.yaml#/components/schemas/DrinkToAdd }
+            expects: { $ref: coffee-shop.schemas.yaml#/components/schemas/DrinksGiven }
             operation:
-              definition: Keeps the drink it receives until it is taken.
+              definition: Returns the drinks it receives with the drink added at the end.
+          keep:
+            definition: The counter stores the drinks that are waiting.
+            reads: { drinks: /data/drinks }
+            redirects: [ end ]
+            calls: coffee.store-drinks
           end: {}
           error: {}
       - id: coffee.take-drink
@@ -362,14 +394,24 @@ units:
           schema: { $ref: coffee-shop.schemas.yaml#/components/schemas/TakeDrinkContext }
         steps:
           start:
-            definition: The counter gives back the drink with the number asked for.
-            reads: { number: /parameters/number }
-            writes: { drink: /data/drink }
-            redirects: [ end ]
-            passes: { $ref: coffee-shop.schemas.yaml#/components/schemas/TakeDrinkParameters }
-            expects: { $ref: coffee-shop.schemas.yaml#/components/schemas/TakeDrinkData }
+            definition: The counter gets the drinks that are waiting.
+            writes: { drinks: /data/drinks }
+            redirects: [ take ]
+            calls: coffee.retrieve-drinks
+          take:
+            definition: The counter takes the drink with the number asked for out of the drinks that are waiting.
+            reads: { drinks: /data/drinks, number: /parameters/number }
+            writes: { drink: /data/drink, drinks: /data/drinks }
+            redirects: [ keep ]
+            passes: { $ref: coffee-shop.schemas.yaml#/components/schemas/DrinkToTake }
+            expects: { $ref: coffee-shop.schemas.yaml#/components/schemas/DrinkTaken }
             operation:
-              definition: Returns the drink kept under the number it receives and stops keeping it. Returns nothing when no drink has that number.
+              definition: Returns the drink with the number it receives, and the drinks it receives without that drink. Returns no drink when none has that number.
+          keep:
+            definition: The counter stores the drinks that are waiting.
+            reads: { drinks: /data/drinks }
+            redirects: [ end ]
+            calls: coffee.store-drinks
           end: {}
           error: {}
       - id: coffee.list-drinks
@@ -379,12 +421,10 @@ units:
           schema: { $ref: coffee-shop.schemas.yaml#/components/schemas/ListDrinksContext }
         steps:
           start:
-            definition: The counter shows the drinks it keeps.
+            definition: The counter gets the drinks that are waiting.
             writes: { drinks: /data/drinks }
             redirects: [ end ]
-            expects: { $ref: coffee-shop.schemas.yaml#/components/schemas/ListDrinksData }
-            operation:
-              definition: Returns the drinks it keeps, in the order they were put.
+            calls: coffee.retrieve-drinks
           end: {}
           error: {}
     provides:
@@ -394,6 +434,106 @@ units:
         definition: The counter gives back the drink with a given number.
       - procedure: coffee.list-drinks
         definition: The counter shows which drinks are waiting.
+    depends:
+      - procedure: coffee.retrieve-drinks
+        definition: The counter asks for the drinks that are waiting and waits for them.
+      - procedure: coffee.store-drinks
+        definition: The counter hands over the drinks that are waiting to be kept, and waits until they are kept.
+
+  - id: coffee.shop.store
+    name: Store
+    definition: The place where the shop keeps what must outlast an order.
+    details: What is kept here belongs to no run. The store keeps things and gives them back. It decides nothing.
+    procedures:
+      - id: coffee.retrieve-price-list
+        name: Retrieve price list
+        definition: Gives the price list of the shop.
+        context:
+          schema: { $ref: coffee-shop.schemas.yaml#/components/schemas/RetrievePriceListContext }
+        steps:
+          start:
+            definition: The store gives the price list of the shop.
+            writes: { prices: /data/prices }
+            redirects: [ end ]
+            expects: { $ref: coffee-shop.schemas.yaml#/components/schemas/RetrievePriceListData }
+            operation:
+              definition: Returns the price list of the shop.
+              details: Nothing in the shop changes the price list. Whoever runs the shop puts it there.
+          end: {}
+          error: {}
+      - id: coffee.retrieve-orders
+        name: Retrieve orders
+        definition: Gives the orders recorded so far.
+        context:
+          schema: { $ref: coffee-shop.schemas.yaml#/components/schemas/RetrieveOrdersContext }
+        steps:
+          start:
+            definition: The store gives the orders recorded so far.
+            writes: { orders: /data/orders }
+            redirects: [ end ]
+            expects: { $ref: coffee-shop.schemas.yaml#/components/schemas/RetrieveOrdersData }
+            operation:
+              definition: Returns the orders recorded so far.
+              details: The list is empty when no order was recorded.
+          end: {}
+          error: {}
+      - id: coffee.store-orders
+        name: Store orders
+        definition: Keeps the orders it receives.
+        context:
+          schema: { $ref: coffee-shop.schemas.yaml#/components/schemas/StoreOrdersContext }
+        steps:
+          start:
+            definition: The store keeps the orders it receives in place of the ones it kept before.
+            reads: { orders: /parameters/orders }
+            redirects: [ end ]
+            passes: { $ref: coffee-shop.schemas.yaml#/components/schemas/StoreOrdersParameters }
+            operation:
+              definition: Keeps the orders it receives in place of the ones kept before.
+          end: {}
+          error: {}
+      - id: coffee.retrieve-drinks
+        name: Retrieve drinks
+        definition: Gives the drinks that are waiting.
+        context:
+          schema: { $ref: coffee-shop.schemas.yaml#/components/schemas/RetrieveDrinksContext }
+        steps:
+          start:
+            definition: The store gives the drinks that are waiting.
+            writes: { drinks: /data/drinks }
+            redirects: [ end ]
+            expects: { $ref: coffee-shop.schemas.yaml#/components/schemas/RetrieveDrinksData }
+            operation:
+              definition: Returns the drinks that are waiting.
+              details: The list is empty when no drink is waiting.
+          end: {}
+          error: {}
+      - id: coffee.store-drinks
+        name: Store drinks
+        definition: Keeps the drinks it receives.
+        context:
+          schema: { $ref: coffee-shop.schemas.yaml#/components/schemas/StoreDrinksContext }
+        steps:
+          start:
+            definition: The store keeps the drinks it receives in place of the ones it kept before.
+            reads: { drinks: /parameters/drinks }
+            redirects: [ end ]
+            passes: { $ref: coffee-shop.schemas.yaml#/components/schemas/StoreDrinksParameters }
+            operation:
+              definition: Keeps the drinks it receives in place of the ones kept before.
+          end: {}
+          error: {}
+    provides:
+      - procedure: coffee.retrieve-price-list
+        definition: The store gives the price list of the shop.
+      - procedure: coffee.retrieve-orders
+        definition: The store gives the orders recorded so far.
+      - procedure: coffee.store-orders
+        definition: The store keeps the orders it receives.
+      - procedure: coffee.retrieve-drinks
+        definition: The store gives the drinks that are waiting.
+      - procedure: coffee.store-drinks
+        definition: The store keeps the drinks it receives.
 
 wiring:
   - procedure: coffee.take-order
@@ -435,3 +575,18 @@ wiring:
   - procedure: coffee.list-drinks
     unit: coffee.shop.counter
     definition: The counter says which drinks are waiting.
+  - procedure: coffee.retrieve-price-list
+    unit: coffee.shop.store
+    definition: The price list is kept in the store.
+  - procedure: coffee.retrieve-orders
+    unit: coffee.shop.store
+    definition: Recorded orders are read from the store.
+  - procedure: coffee.store-orders
+    unit: coffee.shop.store
+    definition: Recorded orders are kept in the store.
+  - procedure: coffee.retrieve-drinks
+    unit: coffee.shop.store
+    definition: Waiting drinks are read from the store.
+  - procedure: coffee.store-drinks
+    unit: coffee.shop.store
+    definition: Waiting drinks are kept in the store.

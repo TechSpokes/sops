@@ -50,6 +50,20 @@ components:
         drink: { type: string }
         size: { enum: [small, medium, large] }
         name: { type: string }
+    PriceList:
+      description: The price of each drink in each size. The first key is the drink, the second is the size.
+      type: object
+      additionalProperties:
+        type: object
+        additionalProperties: { $ref: '#/components/schemas/Price' }
+    RecordedOrder:
+      description: A paid order with the number it was given.
+      type: object
+      required: [number, order, price]
+      properties:
+        number: { $ref: '#/components/schemas/OrderNumber' }
+        order: { $ref: '#/components/schemas/Order' }
+        price: { $ref: '#/components/schemas/Price' }
 
     # Stand-ins for objects the specification will give
 
@@ -117,6 +131,7 @@ components:
       type: object
       required: [price]
       properties:
+        prices: { $ref: '#/components/schemas/PriceList' }
         price: { $ref: '#/components/schemas/Price' }
     PriceOrderContext:
       allOf:
@@ -153,6 +168,9 @@ components:
       type: object
       required: [number, receipt]
       properties:
+        orders:
+          type: array
+          items: { $ref: '#/components/schemas/RecordedOrder' }
         number: { $ref: '#/components/schemas/OrderNumber' }
         receipt: { $ref: '#/components/schemas/Receipt' }
     RecordOrderContext:
@@ -271,6 +289,10 @@ components:
         drink: { $ref: '#/components/schemas/Drink' }
     PutDrinkData:
       type: object
+      properties:
+        drinks:
+          type: array
+          items: { $ref: '#/components/schemas/Drink' }
     PutDrinkContext:
       allOf:
         - $ref: '#/components/schemas/Context'
@@ -287,6 +309,9 @@ components:
       type: object
       properties:
         drink: { $ref: '#/components/schemas/Drink' }
+        drinks:
+          type: array
+          items: { $ref: '#/components/schemas/Drink' }
     TakeDrinkContext:
       allOf:
         - $ref: '#/components/schemas/Context'
@@ -310,6 +335,84 @@ components:
             parameters: { $ref: '#/components/schemas/ListDrinksParameters' }
             data: { $ref: '#/components/schemas/ListDrinksData' }
 
+    RetrievePriceListParameters:
+      type: object
+    RetrievePriceListData:
+      type: object
+      required: [prices]
+      properties:
+        prices: { $ref: '#/components/schemas/PriceList' }
+    RetrievePriceListContext:
+      allOf:
+        - $ref: '#/components/schemas/Context'
+        - properties:
+            parameters: { $ref: '#/components/schemas/RetrievePriceListParameters' }
+            data: { $ref: '#/components/schemas/RetrievePriceListData' }
+
+    RetrieveOrdersParameters:
+      type: object
+    RetrieveOrdersData:
+      type: object
+      required: [orders]
+      properties:
+        orders:
+          type: array
+          items: { $ref: '#/components/schemas/RecordedOrder' }
+    RetrieveOrdersContext:
+      allOf:
+        - $ref: '#/components/schemas/Context'
+        - properties:
+            parameters: { $ref: '#/components/schemas/RetrieveOrdersParameters' }
+            data: { $ref: '#/components/schemas/RetrieveOrdersData' }
+
+    StoreOrdersParameters:
+      type: object
+      required: [orders]
+      properties:
+        orders:
+          type: array
+          items: { $ref: '#/components/schemas/RecordedOrder' }
+    StoreOrdersData:
+      type: object
+    StoreOrdersContext:
+      allOf:
+        - $ref: '#/components/schemas/Context'
+        - properties:
+            parameters: { $ref: '#/components/schemas/StoreOrdersParameters' }
+            data: { $ref: '#/components/schemas/StoreOrdersData' }
+
+    RetrieveDrinksParameters:
+      type: object
+    RetrieveDrinksData:
+      type: object
+      required: [drinks]
+      properties:
+        drinks:
+          type: array
+          items: { $ref: '#/components/schemas/Drink' }
+    RetrieveDrinksContext:
+      allOf:
+        - $ref: '#/components/schemas/Context'
+        - properties:
+            parameters: { $ref: '#/components/schemas/RetrieveDrinksParameters' }
+            data: { $ref: '#/components/schemas/RetrieveDrinksData' }
+
+    StoreDrinksParameters:
+      type: object
+      required: [drinks]
+      properties:
+        drinks:
+          type: array
+          items: { $ref: '#/components/schemas/Drink' }
+    StoreDrinksData:
+      type: object
+    StoreDrinksContext:
+      allOf:
+        - $ref: '#/components/schemas/Context'
+        - properties:
+            parameters: { $ref: '#/components/schemas/StoreDrinksParameters' }
+            data: { $ref: '#/components/schemas/StoreDrinksData' }
+
     # What a step passes or expects, where it is not the whole of parameters or data
 
     PaymentGiven:
@@ -326,3 +429,62 @@ components:
       type: object
       properties:
         receipt: { $ref: '#/components/schemas/Receipt' }
+    OrderAndPrices:
+      type: object
+      required: [order, prices]
+      properties:
+        order: { $ref: '#/components/schemas/Order' }
+        prices: { $ref: '#/components/schemas/PriceList' }
+    PriceGiven:
+      type: object
+      required: [price]
+      properties:
+        price: { $ref: '#/components/schemas/Price' }
+    OrderToRecord:
+      type: object
+      required: [orders, order, price]
+      properties:
+        orders:
+          type: array
+          items: { $ref: '#/components/schemas/RecordedOrder' }
+        order: { $ref: '#/components/schemas/Order' }
+        price: { $ref: '#/components/schemas/Price' }
+    OrderRecorded:
+      type: object
+      required: [number, orders]
+      properties:
+        number: { $ref: '#/components/schemas/OrderNumber' }
+        orders:
+          type: array
+          items: { $ref: '#/components/schemas/RecordedOrder' }
+    DrinkToAdd:
+      type: object
+      required: [drinks, drink]
+      properties:
+        drinks:
+          type: array
+          items: { $ref: '#/components/schemas/Drink' }
+        drink: { $ref: '#/components/schemas/Drink' }
+    DrinksGiven:
+      type: object
+      required: [drinks]
+      properties:
+        drinks:
+          type: array
+          items: { $ref: '#/components/schemas/Drink' }
+    DrinkToTake:
+      type: object
+      required: [drinks, number]
+      properties:
+        drinks:
+          type: array
+          items: { $ref: '#/components/schemas/Drink' }
+        number: { $ref: '#/components/schemas/OrderNumber' }
+    DrinkTaken:
+      type: object
+      required: [drinks]
+      properties:
+        drink: { $ref: '#/components/schemas/Drink' }
+        drinks:
+          type: array
+          items: { $ref: '#/components/schemas/Drink' }
