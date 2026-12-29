@@ -25,8 +25,8 @@ for (const section of rules) {
   })
 }
 
-test('README states the same five rules', () => {
-  const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8').replaceAll('\r\n','\n')
+test('the index of versions 1 states the same five rules', () => {
+  const readme = readFileSync(new URL('../docs/README.md', import.meta.url), 'utf8').replaceAll('\r\n','\n')
   const section = readme.split(/^## /m).find(text => title(text) === 'Design rules')
   const stated = [...section.matchAll(/^(\d)\. \*\*(.+?)\.\*\*/gm)].map(([, number, rule]) => number + '. ' + rule)
   assert.deepEqual(stated, rules.map(title))

@@ -1,9 +1,102 @@
 # SOPs documentation
 
-This page is the index of versions 1.0, 1.1 and 1.2: one workflow, written as
-steps and compiled to a plan. [Version 2.0](v2/README.md) is a draft of
-another format, which describes a whole system so that it can be checked and
-built. It has its own pages under `v2`.
+The current version is **2.0**. Its pages start at [SOPs 2.0](v2/README.md).
+
+The rest of this page is the index of versions 1.0, 1.1 and 1.2. They
+describe one workflow, written as steps and compiled to a plan. They are
+released and frozen: their pages, schemas, examples and tools stay as they
+are, for those who use them. Version 2.0 is another format and does not
+extend them.
+
+## Try a workflow
+
+Use Node.js 24 and npm from the repository root. Install the locked
+dependencies, run the reference tests and check the generated diagrams.
+
+```sh
+npm ci --ignore-scripts
+npm test
+node tools/render-review.mjs --check
+```
+
+These checks use synthetic data. They require no API keys or running service.
+To inspect one file, run this example from the root as an ES module.
+
+```js
+import { readFileSync } from 'node:fs'
+import { readWorkflow } from './tools/workflow.mjs'
+
+const file = 'examples/workflows/repeated-review.yaml'
+const workflow = readWorkflow(readFileSync(file, 'utf8'), file)
+console.log(workflow.start, Object.keys(workflow.steps))
+```
+
+The [reader](../tools/workflow.mjs) validates the document structure, control
+flow and availability of step outputs. Resolving the operation catalog,
+checking provider compatibility and running the workflow are separate steps.
+
+## Follow the data
+
+In [repeated review](../examples/workflows/repeated-review.yaml), the workflow
+provides one operation, `reviewChecklist`. Two required slots identify
+the reviewer and publisher. The first step reads an array from the input.
+
+```yaml
+review:
+  actor: reviewer
+  call: reviewer
+  input: { from: /input/requirements }
+  map:
+    item: { $ref: https://schemas.example.org/requirement/1 }
+    join: requireAll
+    maxConcurrency: 4
+  success: assemble
+  error: unresolved
+```
+
+The host may process up to four items concurrently. With `requireAll`,
+the next step receives findings in input order at `/steps/review/output`.
+A declared operation error leads to `unresolved` after issued work settles.
+An uncertain delivery requires reconciliation. Replay reads the recorded
+outcomes without invoking the providers again.
+
+| Workflow | What to inspect | Compiled example |
+| --- | --- | --- |
+| [Coffee shop](../examples/workflows/coffee-shop.yaml) | Calls, payment failure and explicit returns | [1.0.0 plan](../examples/plans/coffee-shop.json) |
+| [Repeated review](../examples/workflows/repeated-review.yaml) | Typed items, concurrency and ordered assembly | [1.0.0 plan](../examples/plans/repeated-review.json) |
+| [Advanced workflow](../examples/workflows/advanced.yaml) | Decisions, waits, approvals, loops, parallel calls and aggregation | [1.1.0 plan](../examples/plans/advanced.json) and [diagrams](advanced-views.md) |
+| [Support request](../examples/support/workflow.yaml) | Routes, error codes, provider faults and a shared handler | [1.2.0 plan](../examples/support/plan.json) and [diagrams](support-views.md) |
+| [Orders](../examples/orders/workflow.yaml) | Standard checks, business keys and a child workflow with an approval | [1.2.0 plan](../examples/orders/plan.json) |
+
+## Design rules
+
+1. **A decision selects an edge by exact key.** `decide` reads an existing
+   boolean and `route` a string. Neither computes.
+2. **Analysis is a separate step.** Call an operation that returns a boolean,
+   then decide on it.
+3. **Non-deterministic work lives in operations.** Each answer is recorded
+   once. Replay reads the record.
+4. **Branching uses flat named edges.** There are no nested blocks.
+5. **Large data travels by reference.** Pass identifiers and digests.
+
+See [each rule with an example](rules.md) and what is not offered.
+
+## Choose your next step
+
+- **Author a workflow.** Start with the [1.0 grammar](workflow.md),
+  then use [1.1 control flow](advanced.md) when needed. The original
+  `base.sops` and actor-based `.sops` files are [historical examples](baseline.md).
+- **Build an application.** Read the [package](package.md) and
+  [provider binding](provider-bindings.md) formats. Keep credentials
+  and authorization in the host. Check the [execution profiles](profiles.md)
+  before dispatch.
+- **Implement an engine.** Check [profile requirements](profiles.md)
+  and run the [locked offline distribution](expanded.md). The suite
+  version is independent of the workflow and package schema versions.
+- **Explore the design.** The tables below lead to the schemas, reference
+  behavior, portability experiments and migration notes.
+
+## A first workflow
 
 For a first workflow, open [repeated review](../examples/workflows/repeated-review.yaml)
 next to its [compiled plan](../examples/plans/repeated-review.json).

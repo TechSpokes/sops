@@ -1,6 +1,10 @@
 # SOPs 2.0
 
-Version 2.0.0, draft.
+Version 2.0.0, the current version of SOPs.
+
+It is not frozen yet. It may still change until two things are done: a
+reader who did not write these pages has applied them, and a real business
+has been described with it.
 
 A SOPs document describes a system in one file, in YAML or JSON:
 
@@ -152,10 +156,10 @@ They need Node.js 24 and no network.
 | `node tools/v2/describe.mjs <document> <step>` | Prints the operation of a step, complete, for its implementer |
 | `tools/v2/run.mjs` | A small engine, used by the tests to run the examples. It keeps everything in memory |
 
-## Versions 1
+## Earlier versions
 
 Versions 1.0, 1.1 and 1.2 describe one workflow as states and transitions.
 They are frozen, and their pages, schemas and tools are unchanged. Version
 2.0 is another format, with another aim: to describe a whole system so that
-it can be checked and built. Start at the [index](../README.md) for versions
-1.
+it can be checked and built. It does not extend them. Their
+[index](../README.md) is kept for those who use them.

@@ -1,9 +1,9 @@
 # Working in this repository
 
-SOPs is a draft specification for portable workflows written in YAML or
-JSON. This repository holds the JSON Schemas, documentation, examples and
-offline reference tools. It contains no production engine, storage or
-provider adapter.
+SOPs is a specification for describing a business or a system in YAML or
+JSON, so that it can be checked and built. This repository holds the JSON
+Schemas, documentation, examples and offline reference tools. It contains no
+production engine, storage or provider adapter.
 
 ## Set up and check
 
@@ -29,36 +29,38 @@ node conformance/check.mjs
 There is no linter and no build step. All checks use synthetic data. They
 need no credentials, private registry or running service.
 
-## Two formats
+## Versions
 
-Versions 1.0, 1.1 and 1.2 describe one workflow and compile it to a plan.
-They are released and frozen. Version 2.0 is a draft of another format that
-describes a whole system: units, procedures, steps and operations. The two
-share nothing but the repository. Everything of version 2.0 is under a `v2`
-folder or has `2.0.0` in its name.
+Version 2.0 is the current version. It describes a whole system: units,
+procedures, steps and operations. It is not frozen yet. Everything of
+version 2.0 is under a `v2` folder or has `2.0.0` in its name.
+
+Versions 1.0, 1.1 and 1.2 are the earlier versions. They describe one
+workflow and compile it to a plan. They are released and frozen. The two
+formats share nothing but the repository.
 
 ## Where things are
 
 | Path | Content |
 | --- | --- |
-| `schemas/<name>/<version>.schema.json` | Published formats, one file per version |
-| `docs/` | Specification text. Start at `docs/README.md` |
-| `contracts/` | Published standard contracts |
-| `examples/` | Workflows, compiled plans, histories and locks |
-| `tools/` | Reference reader, compiler, replay, views and distribution builders |
-| `conformance/` | Portable vectors, the Rust and TypeScript runners, distribution pins |
-| `releases/` | Frozen sources of the published distributions |
-| `test/` | `node:test` suites. Those of version 2.0 are `test/v2-*.test.mjs` |
 | `docs/v2/` | The text of version 2.0. Start at `docs/v2/README.md` |
 | `schemas/unit`, `schemas/context`, `schemas/log` | The schemas of version 2.0 |
 | `tools/v2/` | Its reference tools: `check.mjs`, `describe.mjs`, `run.mjs` |
 | `examples/v2/` | Four complete systems, each with schemas, stand-in implementations and `expected.json` |
 | `conformance/v2/` | One small document for each finding of the check, and what each must produce |
+| `schemas/<name>/<version>.schema.json` | Published formats, one file per version |
+| `docs/` | The text of versions 1. Start at `docs/README.md` |
+| `contracts/` | Published standard contracts |
+| `examples/` | Workflows, compiled plans, histories and locks of versions 1 |
+| `tools/` | Reference reader, compiler, replay, views and distribution builders |
+| `conformance/` | Portable vectors, the Rust and TypeScript runners, distribution pins |
+| `releases/` | Frozen sources of the published distributions |
+| `test/` | `node:test` suites. Those of version 2.0 are `test/v2-*.test.mjs` |
 
-`tools/workflow.mjs` reads and validates a source document. `tools/plan.mjs`
-compiles it. `tools/advanced.mjs` replays a plan of any version. `tools/check.mjs`
-reports weak spots. `tools/test-workflow.mjs` runs the scripts in
-`examples/scripts`. `tools/support-example.mjs`,
+For versions 1, `tools/workflow.mjs` reads and validates a source document.
+`tools/plan.mjs` compiles it. `tools/advanced.mjs` replays a plan of any
+version. `tools/check.mjs` reports weak spots. `tools/test-workflow.mjs` runs
+the scripts in `examples/scripts`. `tools/support-example.mjs`,
 `tools/orders-example.mjs`, `tools/migration-example.mjs` and
 `tools/checking-example.mjs` write the 1.2 vectors.
 
