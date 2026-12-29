@@ -1,0 +1,77 @@
+# Where a system runs
+
+A document describes a system. It does not run it.
+
+The place where the system runs is called the host in this document: an
+engine with its implementations, its storage and its clock. The specification
+does not define the host. It defines what a document needs from it.
+
+## What stays out of the document
+
+| Not in the document | Why |
+| --- | --- |
+| When a run starts, and what starts it | The same system runs every night in one place and on a button in another |
+| The code of an operation | An operation is described. Its implementation is hooked on the step by the engine |
+| Where kept things are stored | A file, a database: the choice of whoever runs the system |
+| The value of a setting | It changes from place to place |
+| Who may start a run or act as a unit | It belongs to the organization that runs the system |
+| The clock | An engine reads it. The document only says how long a step waits |
+
+## What the host does
+
+**It starts a run.** It asks the root for a procedure the root `provides`, and
+gives the `authority` and the `parameters`. Nothing else starts a run.
+
+**It hooks an implementation on every operation.** One for each step that has
+an `operation`, by the address of the step.
+
+**It keeps what units keep.** Each thing an operation `stores` is kept for the
+unit that executed it, and given back to the operations that retrieve it.
+
+**It gives the settings.** A thing that an operation retrieves and that no
+operation stores must be there before the first run.
+
+**It gives what the root depends on.** A `depends` of the root is unresolved
+in the root. The host answers it. A `triggers` of the root is unheard, unless
+the host listens.
+
+**It keeps the limits.** When the `within` of a step has passed, the step
+takes its error exit.
+
+**It decides who may act.** `authority` says on whose behalf a run goes. The
+host decides whether that authority may start the run, and who may answer as
+a unit: which person may approve as the team lead.
+
+**It writes the [log](log.md).**
+
+## What a document needs
+
+All of it is derived from the document. Nothing is written twice.
+
+| The host needs | Derived from |
+| --- | --- |
+| The procedures a run can start at | `provides` of the root |
+| The operations to implement, each complete | Every step with an `operation` |
+| Which of them may be asked again | `repeatable` |
+| What to keep, for which unit, in which shape | `retrieves` and `stores` |
+| What to give before the first run | What is retrieved and stored by nothing |
+| What to answer | `depends` of the root |
+
+`node tools/v2/describe.mjs <document>` prints the list:
+
+```text
+What Support needs from the place where it runs
+  to start      org.example.handle-refund, executed by Refund desk
+  to implement  10 operations, 3 of them repeatable
+  to keep       limit for Refund desk. No operation stores it: it must be given
+  to keep       orders for Order system. No operation stores it: it must be given
+```
+
+`node tools/v2/describe.mjs <document> <address of a step>` prints the
+operation of that step, complete, as its implementer receives it.
+
+## No format for the host
+
+This version gives no format for describing a host: no file that maps an
+operation to its code, or a run to its schedule. A host is described by the
+engine that is one.

@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/sops/log/2.0.0",
+  "title": "Log entry 2.0.0",
+  "description": "One execution: a step, or a procedure that was entered. The names are those of an OpenTelemetry span.",
+  "type": "object",
+  "required": ["trace_id", "span_id", "name", "status", "resource"],
+  "properties": {
+    "trace_id": { "description": "The id of the run.", "type": "string", "minLength": 1 },
+    "span_id": { "description": "This execution.", "type": "string", "minLength": 1 },
+    "parent_span_id": { "description": "The execution this one is inside, or the step that triggered it.", "type": "string", "minLength": 1 },
+    "name": { "description": "The address of the step, or the id of the procedure that was entered.", "type": "string", "minLength": 1 },
+    "start_time": { "type": "string" },
+    "end_time": { "type": "string" },
+    "status": {
+      "type": "object",
+      "required": ["code"],
+      "properties": {
+        "code": { "enum": ["unset", "ok", "error"] },
+        "description": { "type": "string" }
+      }
+    },
+    "resource": {
+      "type": "object",
+      "required": ["unit"],
+      "properties": { "unit": { "description": "The unit that executed.", "type": "string" } }
+    },
+    "attributes": { "type": "object" }
+  }
+}

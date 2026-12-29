@@ -6,6 +6,21 @@ to providers and replay recorded outcomes. This repository contains the
 conformance tools. Applications supply a compatible engine, durable
 storage and provider adapters.
 
+## Version 2.0, draft
+
+[SOPs 2.0](docs/v2/README.md) describes a whole system in one file: its
+parts and what each gives and asks for, what happens in what order, and each
+piece of work that someone must build. A program checks the file and says what
+nobody provides, before anything is built.
+
+```sh
+node tools/v2/check.mjs examples/v2/refund/sops.yaml
+node tools/v2/describe.mjs examples/v2/refund/sops.yaml
+```
+
+It is another format than the workflows below, which stay as they are. See
+the [four examples](docs/v2/examples.md).
+
 ## Try a workflow
 
 Use Node.js 24 and npm from the repository root. Install the locked

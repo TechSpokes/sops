@@ -29,6 +29,14 @@ node conformance/check.mjs
 There is no linter and no build step. All checks use synthetic data. They
 need no credentials, private registry or running service.
 
+## Two formats
+
+Versions 1.0, 1.1 and 1.2 describe one workflow and compile it to a plan.
+They are released and frozen. Version 2.0 is a draft of another format that
+describes a whole system: units, procedures, steps and operations. The two
+share nothing but the repository. Everything of version 2.0 is under a `v2`
+folder or has `2.0.0` in its name.
+
 ## Where things are
 
 | Path | Content |
@@ -40,7 +48,12 @@ need no credentials, private registry or running service.
 | `tools/` | Reference reader, compiler, replay, views and distribution builders |
 | `conformance/` | Portable vectors, the Rust and TypeScript runners, distribution pins |
 | `releases/` | Frozen sources of the published distributions |
-| `test/` | `node:test` suites |
+| `test/` | `node:test` suites. Those of version 2.0 are `test/v2-*.test.mjs` |
+| `docs/v2/` | The text of version 2.0. Start at `docs/v2/README.md` |
+| `schemas/unit`, `schemas/context`, `schemas/log` | The schemas of version 2.0 |
+| `tools/v2/` | Its reference tools: `check.mjs`, `describe.mjs`, `run.mjs` |
+| `examples/v2/` | Four complete systems, each with schemas, stand-in implementations and `expected.json` |
+| `conformance/v2/` | One small document for each finding of the check, and what each must produce |
 
 `tools/workflow.mjs` reads and validates a source document. `tools/plan.mjs`
 compiles it. `tools/advanced.mjs` replays a plan of any version. `tools/check.mjs`
@@ -66,6 +79,25 @@ reports weak spots. `tools/test-workflow.mjs` runs the scripts in
   reader, compiler or replay. The same input must give the same bytes.
 - **Errors carry a stable upper-case code**, such as `STALE_SNAPSHOT`, followed
   by detail. Tests and consumers match on the code.
+
+## Version 2.0
+
+- **The pages in `docs/v2` define the format.** The cases and the examples
+  with their expected results are the authority for a program that reads it.
+  The schemas and the tools are examples.
+- **The definition pages use neutral examples**, with `org.example` ids. The
+  coffee shop and the other three systems appear in `docs/v2/examples.md` and
+  under `examples/v2` only.
+- **A finding has a stable code.** A new finding needs a row in
+  `docs/v2/check.md`, a case in `conformance/v2/cases` and its entry in
+  `conformance/v2/expected.json`. `test/v2-check.test.mjs` fails when a code
+  has no case.
+- **The cases are a fixed set.** Add one by hand when a finding needs it. Do
+  not generate them.
+- **A sentence about behavior goes into a page after a test runs it.** Run
+  one suite with `node --test test/v2-run.test.mjs`.
+- **A rule belongs to a schema or to a named finding.** Do not add a check
+  that refuses what a schema accepts.
 
 ## Conventions
 

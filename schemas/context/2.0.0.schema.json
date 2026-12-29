@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/sops/context/2.0.0",
+  "title": "Context 2.0.0",
+  "description": "The keys every context has during a run. The schema of a procedure's context adds the shape of authority, parameters and data.",
+  "type": "object",
+  "required": ["authority", "parameters", "data", "meta"],
+  "properties": {
+    "authority": { "description": "On whose behalf the system runs." },
+    "parameters": { "description": "What was given when the procedure was asked.", "type": "object" },
+    "data": { "description": "The current state.", "type": "object" },
+    "meta": { "$ref": "#/$defs/meta" }
+  },
+  "$defs": {
+    "meta": {
+      "type": "object",
+      "required": ["run", "execution", "errors"],
+      "properties": {
+        "run": { "description": "The id of the run. The trace_id of the run in the log.", "type": "string", "minLength": 1 },
+        "execution": { "description": "The id of this execution of the procedure. The span_id of its entry in the log.", "type": "string", "minLength": 1 },
+        "step": { "description": "The step the procedure is at.", "type": "string" },
+        "errors": { "type": "array", "items": { "$ref": "#/$defs/error" } }
+      }
+    },
+    "error": {
+      "description": "The system did not work. The names are those of RFC 9457.",
+      "type": "object",
+      "required": ["type", "title", "instance"],
+      "properties": {
+        "type": { "description": "What kind of thing did not work.", "enum": ["input", "work", "output", "time"] },
+        "title": { "type": "string" },
+        "detail": { "type": "string" },
+        "instance": { "description": "The address of the step where it happened.", "type": "string" },
+        "errors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["pointer", "detail"],
+            "properties": {
+              "pointer": { "type": "string" },
+              "detail": { "type": "string" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

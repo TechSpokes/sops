@@ -1,0 +1,145 @@
+{
+  "cannot-route-calls": [
+    { "code": "CANNOT_ROUTE", "level": "invalid", "at": "org.example.answer-letter.file" }
+  ],
+  "cannot-route-no-work": [
+    { "code": "CANNOT_ROUTE", "level": "invalid", "at": "org.example.answer-letter.copy" }
+  ],
+  "cross-boundary-missing-wire": [
+    { "code": "CROSS_BOUNDARY", "level": "error", "at": "org.example.office" }
+  ],
+  "cross-boundary-nobody": [
+    { "code": "UNWRITTEN", "level": "report", "at": "org.example.file-letter" },
+    { "code": "CROSS_BOUNDARY", "level": "error", "at": "org.example.office" }
+  ],
+  "cross-boundary-relation": [
+    { "code": "UNUSED", "level": "report", "at": "org.example.office.clerk depends org.example.file-letter" },
+    { "code": "CROSS_BOUNDARY", "level": "error", "at": "org.example.answer-letter.file" }
+  ],
+  "cross-boundary-step": [
+    { "code": "CROSS_BOUNDARY", "level": "error", "at": "org.example.answer-letter.file" }
+  ],
+  "duplicate-id": [
+    { "code": "DUPLICATE_ID", "level": "invalid", "at": "org.example.office.archive" }
+  ],
+  "duplicate-name": [
+    { "code": "DUPLICATE_NAME", "level": "invalid", "at": "Clerk" }
+  ],
+  "malformed-missing-definition": [
+    { "code": "MALFORMED", "level": "invalid", "at": "/units/0" }
+  ],
+  "malformed-no-steps": [
+    { "code": "MALFORMED", "level": "invalid", "at": "/units/1/procedures/0" }
+  ],
+  "malformed-step-key": [
+    { "code": "MALFORMED", "level": "invalid", "at": "/units/1/procedures/0/steps" }
+  ],
+  "malformed-unknown-key": [
+    { "code": "MALFORMED", "level": "invalid", "at": "/" }
+  ],
+  "malformed-version": [
+    { "code": "MALFORMED", "level": "invalid", "at": "/sops" }
+  ],
+  "misplaced-key-concurrency": [
+    { "code": "MISPLACED_KEY", "level": "invalid", "at": "org.example.answer-letter.file" }
+  ],
+  "misplaced-key-each-list": [
+    { "code": "MISPLACED_KEY", "level": "invalid", "at": "org.example.answer-letter.file" }
+  ],
+  "misplaced-key-end": [
+    { "code": "MISPLACED_KEY", "level": "invalid", "at": "org.example.file-letter.end" }
+  ],
+  "misplaced-key-routing-expects": [
+    { "code": "MISPLACED_KEY", "level": "invalid", "at": "org.example.answer-letter.sort" }
+  ],
+  "misplaced-key-routing-writes": [
+    { "code": "MISPLACED_KEY", "level": "invalid", "at": "org.example.answer-letter.sort" }
+  ],
+  "misplaced-key-triggers": [
+    { "code": "MISPLACED_KEY", "level": "invalid", "at": "org.example.answer-letter.tell" },
+    { "code": "MISPLACED_KEY", "level": "invalid", "at": "org.example.answer-letter.tell" }
+  ],
+  "misplaced-key-within": [
+    { "code": "MISPLACED_KEY", "level": "invalid", "at": "org.example.answer-letter.copy" }
+  ],
+  "missing-step": [
+    { "code": "MISSING_STEP", "level": "invalid", "at": "org.example.file-letter" }
+  ],
+  "no-definition": [
+    { "code": "NO_DEFINITION", "level": "report", "at": "org.example.office.clerk depends org.example.file-letter" },
+    { "code": "NO_DEFINITION", "level": "report", "at": "org.example.answer-letter.file" }
+  ],
+  "no-landing-point": [
+    { "code": "NO_LANDING_POINT", "level": "invalid", "at": "org.example.answer-letter.file" }
+  ],
+  "no-schema-context": [
+    { "code": "NO_SCHEMA", "level": "report", "at": "org.example.file-letter" }
+  ],
+  "no-schema-expects": [
+    { "code": "NO_SCHEMA", "level": "report", "at": "org.example.file-letter.start" }
+  ],
+  "no-schema-passes": [
+    { "code": "NO_SCHEMA", "level": "report", "at": "org.example.file-letter.start" }
+  ],
+  "not-provided": [
+    { "code": "UNWRITTEN", "level": "report", "at": "org.example.sign-letter" },
+    { "code": "NOT_PROVIDED", "level": "error", "at": "org.example.office provides org.example.sign-letter" }
+  ],
+  "nothing-written-later": [
+    { "code": "NOTHING_WRITTEN", "level": "error", "at": "org.example.answer-letter.start" }
+  ],
+  "nothing-written-nowhere": [
+    { "code": "NOTHING_WRITTEN", "level": "error", "at": "org.example.answer-letter.file" }
+  ],
+  "procedure-twice": [
+    { "code": "PROCEDURE_TWICE", "level": "invalid", "at": "org.example.file-letter" }
+  ],
+  "root-depends": [
+    { "code": "ROOT_DEPENDS", "level": "report", "at": "org.example.office depends org.example.file-letter" }
+  ],
+  "too-much-work": [
+    { "code": "TOO_MUCH_WORK", "level": "invalid", "at": "org.example.answer-letter.file" }
+  ],
+  "two-shapes": [
+    { "code": "TWO_SHAPES", "level": "invalid", "at": "org.example.answer-letter.sort.operation" }
+  ],
+  "unknown-schema": [
+    { "code": "UNKNOWN_SCHEMA", "level": "error", "at": "org.example.file-letter.start" }
+  ],
+  "unknown-step": [
+    { "code": "UNKNOWN_STEP", "level": "invalid", "at": "org.example.answer-letter.file" },
+    { "code": "UNKNOWN_STEP", "level": "invalid", "at": "org.example.answer-letter.file" }
+  ],
+  "unnamed-place": [
+    { "code": "UNNAMED_PLACE", "level": "error", "at": "org.example.answer-letter.file" },
+    { "code": "UNNAMED_PLACE", "level": "error", "at": "org.example.answer-letter.file" }
+  ],
+  "unread-list": [
+    { "code": "UNREAD_LIST", "level": "invalid", "at": "org.example.answer-letter.file" }
+  ],
+  "unused": [
+    { "code": "UNUSED", "level": "report", "at": "org.example.office.archive depends org.example.answer-letter" }
+  ],
+  "unwritten-procedure": [
+    { "code": "UNWRITTEN", "level": "report", "at": "org.example.stamp-letter" }
+  ],
+  "unwritten-unit": [
+    { "code": "UNWRITTEN", "level": "report", "at": "org.example.office.courier" }
+  ],
+  "valid": [],
+  "wire-not-provided": [
+    { "code": "WIRE_NOT_PROVIDED", "level": "invalid", "at": "org.example.office wires org.example.file-letter" }
+  ],
+  "wire-outside": [
+    { "code": "WIRE_OUTSIDE", "level": "invalid", "at": "org.example.office wires org.example.file-letter" }
+  ],
+  "wire-to-itself": [
+    { "code": "WIRE_NOT_PROVIDED", "level": "invalid", "at": "org.example.office wires org.example.file-letter" }
+  ],
+  "wire-twice": [
+    { "code": "WIRE_TWICE", "level": "invalid", "at": "org.example.office wires org.example.file-letter" }
+  ],
+  "writes-outside-data": [
+    { "code": "WRITES_OUTSIDE_DATA", "level": "invalid", "at": "org.example.answer-letter.file" }
+  ]
+}

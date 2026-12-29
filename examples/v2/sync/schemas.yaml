@@ -1,0 +1,145 @@
+# The schemas of the sync example. See sops.yaml in this folder.
+openapi: 3.2.0
+info:
+  title: Customer sync schemas
+  version: 2.0.0
+paths: {}
+components:
+  schemas:
+
+    # What the business handles
+
+    Time:
+      description: A moment, as a date and a time in UTC.
+      type: string
+      pattern: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$'
+    Customer:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        email: { type: string }
+    Result:
+      enum: [created, updated, refused]
+    Mark:
+      description: The mark of a page. Null when there is no page.
+      type: [string, 'null']
+    Totals:
+      type: object
+      required: [created, updated, refused]
+      properties:
+        created: { type: integer, minimum: 0 }
+        updated: { type: integer, minimum: 0 }
+        refused: { type: integer, minimum: 0 }
+
+    # The keys every context has. The sync runs on behalf of whatever started it.
+
+    Context:
+      allOf:
+        - $ref: ../../../schemas/context/2.0.0.schema.json
+        - properties:
+            authority: { type: string }
+
+    # One context for each procedure
+
+    SyncCustomersParameters:
+      type: object
+    SyncCustomersData:
+      type: object
+      required: [started, totals]
+      properties:
+        since: { $ref: '#/components/schemas/Time' }
+        started: { $ref: '#/components/schemas/Time' }
+        customers:
+          type: array
+          items: { $ref: '#/components/schemas/Customer' }
+        next: { $ref: '#/components/schemas/Mark' }
+        results:
+          type: array
+          items: { $ref: '#/components/schemas/Result' }
+        totals: { $ref: '#/components/schemas/Totals' }
+    SyncCustomersContext:
+      allOf:
+        - $ref: '#/components/schemas/Context'
+        - properties:
+            parameters: { $ref: '#/components/schemas/SyncCustomersParameters' }
+            data: { $ref: '#/components/schemas/SyncCustomersData' }
+
+    ListChangedCustomersParameters:
+      type: object
+      properties:
+        since: { $ref: '#/components/schemas/Time' }
+        page: { $ref: '#/components/schemas/Mark' }
+    ListChangedCustomersData:
+      type: object
+      required: [customers, next]
+      properties:
+        customers:
+          type: array
+          items: { $ref: '#/components/schemas/Customer' }
+        next: { $ref: '#/components/schemas/Mark' }
+    ListChangedCustomersContext:
+      allOf:
+        - $ref: '#/components/schemas/Context'
+        - properties:
+            parameters: { $ref: '#/components/schemas/ListChangedCustomersParameters' }
+            data: { $ref: '#/components/schemas/ListChangedCustomersData' }
+
+    SaveCustomerParameters:
+      type: object
+      required: [customer]
+      properties:
+        customer: { $ref: '#/components/schemas/Customer' }
+    SaveCustomerData:
+      type: object
+      required: [result]
+      properties:
+        result: { $ref: '#/components/schemas/Result' }
+    SaveCustomerContext:
+      allOf:
+        - $ref: '#/components/schemas/Context'
+        - properties:
+            parameters: { $ref: '#/components/schemas/SaveCustomerParameters' }
+            data: { $ref: '#/components/schemas/SaveCustomerData' }
+
+    TotalsGiven:
+      type: object
+      required: [totals]
+      properties:
+        totals: { $ref: '#/components/schemas/Totals' }
+    SendReportData:
+      type: object
+    SendReportContext:
+      allOf:
+        - $ref: '#/components/schemas/Context'
+        - properties:
+            parameters: { $ref: '#/components/schemas/TotalsGiven' }
+            data: { $ref: '#/components/schemas/SendReportData' }
+
+    # What a step passes or expects, where it is not the whole of parameters or data
+
+    Times:
+      type: object
+      required: [started]
+      properties:
+        since: { $ref: '#/components/schemas/Time' }
+        started: { $ref: '#/components/schemas/Time' }
+    PageCounted:
+      type: object
+      required: [results]
+      properties:
+        results:
+          type: array
+          items: { $ref: '#/components/schemas/Result' }
+        totals: { $ref: '#/components/schemas/Totals' }
+    NextGiven:
+      type: object
+      required: [next]
+      properties:
+        next: { $ref: '#/components/schemas/Mark' }
+    StartedGiven:
+      type: object
+      required: [started]
+      properties:
+        started: { $ref: '#/components/schemas/Time' }

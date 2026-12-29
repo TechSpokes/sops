@@ -1,0 +1,180 @@
+# A company takes on a new employee: three teams work at the same time, and
+# the welcome waits for the first day. Written in SOPs 2.0.0.
+# See docs/v2/examples.md.
+sops: 2.0.0
+id: org.example.company
+name: Company
+definition: A company that takes on a new employee.
+
+provides:
+  - procedure: org.example.onboard-employee
+    definition: The company prepares everything a new employee needs on the first day.
+
+units:
+  - id: org.example.company.people
+    name: People team
+    definition: The team that hires and looks after employees.
+    procedures:
+      - id: org.example.onboard-employee
+        name: Onboard employee
+        definition: Gets the account, the laptop and the pay of a new employee ready, and welcomes them on the first day.
+        context:
+          schema: { $ref: schemas.yaml#/components/schemas/OnboardEmployeeContext }
+        steps:
+          start:
+            definition: The people team asks for the account, the laptop and the pay at the same time, and waits for all three, two weeks at most.
+            details: The three do not depend on each other. A laptop takes days, and nothing waits for it but the end of this step.
+            reads: { employee: /parameters/employee }
+            writes: { account: /data/account, laptop: /data/laptop, payroll: /data/payroll }
+            redirects: [ wait ]
+            within: P14D
+            concurrency: 0
+            calls:
+              - org.example.create-account
+              - org.example.prepare-laptop
+              - org.example.enroll-in-payroll
+          wait:
+            definition: Nothing happens until the first day of the employee.
+            reads: { day: /parameters/employee/first-day }
+            redirects: [ welcome ]
+            passes: { $ref: schemas.yaml#/components/schemas/DayGiven }
+            operation:
+              definition: Returns when the day it receives has come.
+              details: A day that has passed already has come. Waiting again changes nothing.
+              repeatable: true
+          welcome:
+            definition: The people team asks for the welcome message to be sent and does not wait.
+            reads: { employee: /parameters/employee, account: /data/account }
+            redirects: [ end ]
+            triggers: org.example.send-welcome
+          end: {}
+          error: {}
+    provides:
+      - procedure: org.example.onboard-employee
+        definition: The people team takes on a new employee.
+    depends:
+      - procedure: org.example.create-account
+        definition: The people team asks for an account and waits for it.
+      - procedure: org.example.prepare-laptop
+        definition: The people team asks for a laptop and waits until it is ready.
+      - procedure: org.example.enroll-in-payroll
+        definition: The people team asks for the employee to be added to the payroll and waits.
+    triggers:
+      - procedure: org.example.send-welcome
+        definition: The people team asks for the welcome message and does not wait.
+
+  - id: org.example.company.it
+    name: IT
+    definition: The team that gives employees their accounts and equipment.
+    procedures:
+      - id: org.example.create-account
+        name: Create account
+        definition: Creates the account of an employee.
+        context:
+          schema: { $ref: schemas.yaml#/components/schemas/CreateAccountContext }
+        steps:
+          start:
+            definition: IT creates the account.
+            reads: { employee: /parameters/employee }
+            writes: { account: /data/account }
+            redirects: [ end ]
+            passes: { $ref: schemas.yaml#/components/schemas/EmployeeGiven }
+            expects: { $ref: schemas.yaml#/components/schemas/CreateAccountData }
+            operation:
+              definition: Creates an account for the employee, adds it to the accounts, and returns its name.
+              details: Two employees never get the same name. When the name is taken, a number is added.
+              retrieves: { accounts: { $ref: schemas.yaml#/components/schemas/Accounts } }
+              stores: { accounts: { $ref: schemas.yaml#/components/schemas/Accounts } }
+          end: {}
+          error: {}
+      - id: org.example.prepare-laptop
+        name: Prepare laptop
+        definition: Gets a laptop ready for an employee.
+        context:
+          schema: { $ref: schemas.yaml#/components/schemas/PrepareLaptopContext }
+        steps:
+          start:
+            definition: A technician sets the laptop up.
+            reads: { employee: /parameters/employee }
+            writes: { laptop: /data/laptop }
+            redirects: [ end ]
+            passes: { $ref: schemas.yaml#/components/schemas/EmployeeGiven }
+            expects: { $ref: schemas.yaml#/components/schemas/PrepareLaptopData }
+            operation:
+              definition: Sets up a laptop for the employee and returns its serial number.
+              details: A person does this work. It takes days.
+          end: {}
+          error: {}
+    provides:
+      - procedure: org.example.create-account
+        definition: IT creates an account and answers with its name.
+      - procedure: org.example.prepare-laptop
+        definition: IT prepares a laptop and answers with its serial number.
+
+  - id: org.example.company.finance
+    name: Finance
+    definition: The team that pays employees.
+    procedures:
+      - id: org.example.enroll-in-payroll
+        name: Enroll in payroll
+        definition: Adds an employee to the payroll.
+        context:
+          schema: { $ref: schemas.yaml#/components/schemas/EnrollInPayrollContext }
+        steps:
+          start:
+            definition: Finance adds the employee to the payroll.
+            reads: { employee: /parameters/employee }
+            writes: { payroll: /data/payroll }
+            redirects: [ end ]
+            passes: { $ref: schemas.yaml#/components/schemas/EmployeeGiven }
+            expects: { $ref: schemas.yaml#/components/schemas/EnrollInPayrollData }
+            operation:
+              definition: Adds the employee to the payroll and returns the date of the first pay.
+              details: The first pay is on the last day of the month of the first day.
+              retrieves: { payroll: { $ref: schemas.yaml#/components/schemas/Payroll } }
+              stores: { payroll: { $ref: schemas.yaml#/components/schemas/Payroll } }
+          end: {}
+          error: {}
+    provides:
+      - procedure: org.example.enroll-in-payroll
+        definition: Finance adds an employee to the payroll and answers with the date of the first pay.
+
+  - id: org.example.company.mailer
+    name: Mailer
+    definition: The service that sends messages to employees.
+    procedures:
+      - id: org.example.send-welcome
+        name: Send welcome
+        definition: Sends the welcome message to a new employee.
+        context:
+          schema: { $ref: schemas.yaml#/components/schemas/SendWelcomeContext }
+        steps:
+          start:
+            definition: The mailer sends the welcome message.
+            reads: { employee: /parameters/employee, account: /parameters/account }
+            redirects: [ end ]
+            passes: { $ref: schemas.yaml#/components/schemas/SendWelcomeParameters }
+            operation:
+              definition: Sends the employee a welcome message with the name of the account.
+          end: {}
+          error: {}
+    provides:
+      - procedure: org.example.send-welcome
+        definition: The mailer sends the welcome message.
+
+wiring:
+  - procedure: org.example.onboard-employee
+    unit: org.example.company.people
+    definition: New employees are taken on by the people team.
+  - procedure: org.example.create-account
+    unit: org.example.company.it
+    definition: Accounts are created by IT.
+  - procedure: org.example.prepare-laptop
+    unit: org.example.company.it
+    definition: Laptops are prepared by IT.
+  - procedure: org.example.enroll-in-payroll
+    unit: org.example.company.finance
+    definition: The payroll is kept by finance.
+  - procedure: org.example.send-welcome
+    unit: org.example.company.mailer
+    definition: Welcome messages are sent by the mailer.

@@ -1,0 +1,118 @@
+# Document
+
+A document is one file that describes one system.
+
+## Form
+
+A document is written in YAML or in JSON. It holds one root
+[unit](unit.md), with everything the root encloses written inside it.
+
+| Key | Holds |
+| --- | --- |
+| `sops` | The version of this specification: `2.0.0`. Required |
+| The keys of a unit | The root: `id`, `name`, `definition`, and whatever a unit holds |
+| `components` | Optional. Schemas written in the document, under `components.schemas` |
+
+```yaml
+sops: 2.0.0
+id: org.example.office
+name: Office
+definition: An office that answers letters.
+
+provides:
+  - procedure: org.example.answer-letter
+    definition: The office answers a letter.
+
+units:
+  - id: org.example.office.clerk
+    name: Clerk
+    definition: The person who answers letters.
+    procedures:
+      - id: org.example.answer-letter
+        name: Answer letter
+        definition: Writes the answer to a letter.
+        context:
+          schema: { $ref: 'schemas.yaml#/components/schemas/AnswerLetterContext' }
+        steps:
+          start:
+            definition: The clerk writes the answer.
+            reads:  { letter: /parameters/letter }
+            writes: { answer: /data/answer }
+            redirects: [ end ]
+            passes:  { $ref: 'schemas.yaml#/components/schemas/LetterGiven' }
+            expects: { $ref: 'schemas.yaml#/components/schemas/AnswerGiven' }
+            operation:
+              definition: Returns an answer to the letter it receives.
+          end: {}
+          error: {}
+    provides:
+      - procedure: org.example.answer-letter
+        definition: The clerk answers a letter.
+
+wiring:
+  - procedure: org.example.answer-letter
+    unit: org.example.office.clerk
+    definition: Letters are answered by the clerk.
+```
+
+This is a whole document: one unit that executes one procedure of one step.
+
+## What is in a document
+
+| Thing | Written in | Defined in |
+| --- | --- | --- |
+| The parts of the system, and what each gives and asks | Units, interactions, wires | [Unit](unit.md) |
+| What happens, in what order | Procedures and their steps | [Procedure](procedure.md), [step](step.md) |
+| Each piece of work someone must build | Operations | [Operation](operation.md) |
+| The data of one run | The schema of a context | [Context](context.md) |
+
+Everything written is a [concept](concept.md): it has an `id`, a `name` and a
+`definition` in plain language.
+
+## Schemas
+
+A schema says what a thing is as data. A document refers to schemas. It does
+not hold their rules in another form: what a schema accepts is accepted, and
+nothing else in the document refuses it.
+
+A reference is an object with `$ref`, as
+[OpenAPI](https://spec.openapis.org/oas/v3.2.0.html) writes it. It names a
+place in the document itself, or in another file. A path is relative to the
+file that holds the reference.
+
+```yaml
+schema: { $ref: '#/components/schemas/Letter' }               # in this document
+schema: { $ref: 'schemas.yaml#/components/schemas/Letter' }   # in a file next to it
+```
+
+Schemas are [JSON Schema 2020-12](https://json-schema.org/draft/2020-12),
+the dialect of OpenAPI 3.1 and later. A file of schemas can be an OpenAPI
+document with no paths, so that the tools made for OpenAPI read it.
+
+## Keys that are not in the format
+
+A key that the format does not have is refused. A document is not extended
+with keys of its own: a sentence that matters goes in `details`.
+
+## Published schemas
+
+| Schema | Describes |
+| --- | --- |
+| [`schemas/unit/2.0.0.schema.json`](../../schemas/unit/2.0.0.schema.json) | The form of a document |
+| [`schemas/context/2.0.0.schema.json`](../../schemas/context/2.0.0.schema.json) | The keys every context has |
+| [`schemas/log/2.0.0.schema.json`](../../schemas/log/2.0.0.schema.json) | A log entry |
+
+The schema of the form says which keys exist and what each may hold. What
+relates one part of a document to another, a wire to its unit or a step to
+its landing point, is said by the [check](check.md).
+
+## One file
+
+A root is written in one file. Its schemas may be in other files. A root
+that is cut over several files is not part of this version.
+
+## Version
+
+`sops: 2.0.0` names this specification. Version 2.0 is another format than
+the workflows of versions 1.0, 1.1 and 1.2. A document of one is not a
+document of the other, and nothing of versions 1 changes.

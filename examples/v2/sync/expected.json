@@ -1,0 +1,53 @@
+{
+  "findings": [],
+  "start": [
+    {
+      "procedure": "org.example.sync-customers",
+      "unit": "org.example.sync.job"
+    }
+  ],
+  "implement": [
+    "org.example.sync-customers.start",
+    "org.example.sync-customers.count",
+    "org.example.sync-customers.more",
+    "org.example.sync-customers.mark",
+    "org.example.list-changed-customers.start",
+    "org.example.save-customer.start",
+    "org.example.save-customer.refused",
+    "org.example.send-report.start"
+  ],
+  "repeatable": [
+    "org.example.list-changed-customers.start",
+    "org.example.save-customer.start"
+  ],
+  "keep": [
+    {
+      "unit": "org.example.sync.job",
+      "name": "last-sync",
+      "given": false
+    }
+  ],
+  "give": [],
+  "hear": [],
+  "decisions": [
+    {
+      "address": "org.example.sync-customers.more",
+      "units": [
+        "org.example.sync.job"
+      ],
+      "outcomes": [
+        "fetch",
+        "mark"
+      ],
+      "knows": [
+        {
+          "place": "/data/next",
+          "from": [
+            "org.example.sync-customers.fetch"
+          ]
+        }
+      ],
+      "kept": []
+    }
+  ]
+}

@@ -1,5 +1,10 @@
 # SOPs documentation
 
+This page is the index of versions 1.0, 1.1 and 1.2: one workflow, written as
+steps and compiled to a plan. [Version 2.0](v2/README.md) is a draft of
+another format, which describes a whole system so that it can be checked and
+built. It has its own pages under `v2`.
+
 For a first workflow, open [repeated review](../examples/workflows/repeated-review.yaml)
 next to its [compiled plan](../examples/plans/repeated-review.json).
 Follow `start` to `review`, then compare the bindings on `assemble`

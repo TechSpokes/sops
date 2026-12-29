@@ -1,0 +1,151 @@
+// What the pages in docs/v2 say an engine does, run on small documents: the
+// cases of conformance/v2, changed in memory where a test needs it.
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { fileURLToPath } from 'node:url'
+import * as onboarding from '../examples/v2/onboarding/implementations.mjs'
+import * as refund from '../examples/v2/refund/implementations.mjs'
+import * as sync from '../examples/v2/sync/implementations.mjs'
+import { readSystem } from '../tools/v2/read.mjs'
+import { createEngine } from '../tools/v2/run.mjs'
+
+const path = relative => fileURLToPath(new URL(`../${relative}`, import.meta.url))
+const office = name => readSystem(path(`conformance/v2/cases/${name}.yaml`))
+const example = name => readSystem(path(`examples/v2/${name}/sops.yaml`))
+const answer = 'org.example.answer-letter'
+const steps = system => system.procedures.get(answer).steps
+const code = {
+  [`${answer}.start`]: ({ letter }) => ({ answer: `Dear ${letter.from}` }),
+  'org.example.file-letter.start': () => ({ reference: 'R-1' })
+}
+const letter = { authority: 'sender', parameters: { letter: { from: 'Ada', text: 'Hello' } } }
+
+test('a step writes the members it names, from an operation and from a called procedure', async () => {
+  const { data } = await createEngine(office('valid'), { implementations: code }).start(answer, letter)
+  assert.deepEqual(data, { answer: 'Dear Ada', reference: 'R-1' })
+})
+
+test('a member that does not come back is not written, and what is at the place stays', async () => {
+  const system = office('valid')
+  steps(system).file.redirects = ['again']
+  steps(system).again = { reads: { letter: '/parameters/letter' }, writes: { answer: '/data/answer', note: '/data/note' }, redirects: ['end'], operation: { definition: 'Returns a note.' } }
+  const engine = createEngine(system, { implementations: { ...code, [`${answer}.again`]: () => ({ note: 'Filed.' }) } })
+  assert.deepEqual((await engine.start(answer, letter)).data, { answer: 'Dear Ada', reference: 'R-1', note: 'Filed.' })
+})
+
+test('a step with no work moves values', async () => {
+  const system = office('valid')
+  steps(system).file = { reads: { answer: '/data/answer' }, writes: { answer: '/data/note' }, redirects: ['end'] }
+  const { data } = await createEngine(system, { implementations: code }).start(answer, letter)
+  assert.deepEqual(data, { answer: 'Dear Ada', note: 'Dear Ada' })
+})
+
+test('at `end` the whole context is checked', async () => {
+  const system = office('valid')
+  Object.assign(steps(system).start, { writes: { answer: '/data/note' }, redirects: ['end'] })
+  const { error } = await createEngine(system, { implementations: code }).start(answer, letter)
+  assert.deepEqual(error, { type: 'output', title: 'The context does not match its schema', instance: `${answer}.end`, errors: [{ pointer: '#/data', detail: 'answer is missing' }] })
+})
+
+test('what comes back to a step that routes is one of its landing points', async () => {
+  const system = office('misplaced-key-routing-writes')
+  steps(system).sort.writes = { route: '/data/route' }
+  const run = sort => createEngine(system, { implementations: { ...code, [`${answer}.sort`]: () => sort } }).start(answer, letter)
+  assert.deepEqual((await run('end')).data, { answer: 'Dear Ada', route: 'end' })
+  assert.deepEqual((await run('file')).data, { answer: 'Dear Ada', route: 'file', reference: 'R-1' })
+  const { error } = await run('shred')
+  assert.equal(error.type, 'output')
+  assert.deepEqual(error.errors, [{ pointer: '#', detail: 'came back: "shred". Allowed: file, end' }])
+})
+
+test('each: every item is checked before the first call, and the results keep the order of the items', async () => {
+  const system = office('valid')
+  delete system.procedures.get(answer).context
+  Object.assign(steps(system).start, { reads: { letter: '/parameters/letters' }, each: '/parameters/letters', concurrency: 0, writes: { answer: '/data/answers' }, redirects: ['end'] })
+  let asked = 0
+  const slow = async ({ letter }) => {
+    asked++
+    if (letter.from === 'Ada') await new Promise(resolve => setTimeout(resolve, 5))
+    return { answer: `Dear ${letter.from}` }
+  }
+  const engine = createEngine(system, { implementations: { [`${answer}.start`]: slow } })
+  const wrong = await engine.start(answer, { authority: 'sender', parameters: { letters: [{ from: 'Ada', text: 'Hello' }, { from: 'Bo' }, { text: 1 }] } })
+  assert.equal(wrong.error.type, 'input')
+  assert.deepEqual(wrong.error.errors, [
+    { pointer: '#/1/letter', detail: 'text is missing' },
+    { pointer: '#/2/letter', detail: 'from is missing' },
+    { pointer: '#/2/letter/text', detail: 'must be string' }
+  ])
+  assert.equal(asked, 0)
+  const right = await engine.start(answer, { authority: 'sender', parameters: { letters: [{ from: 'Ada', text: 'Hello' }, { from: 'Bo', text: 'Hi' }] } })
+  assert.deepEqual(right.data, { answers: ['Dear Ada', 'Dear Bo'] })
+})
+
+test('several procedures: two that return the same member is an error', async () => {
+  const system = office('valid')
+  steps(system).file.calls = ['org.example.file-letter', 'org.example.file-letter']
+  const { error } = await createEngine(system, { implementations: code }).start(answer, letter)
+  assert.equal(error.type, 'output')
+  assert.deepEqual(error.errors, [{ pointer: '#/reference', detail: 'returned again by org.example.file-letter' }])
+})
+
+test('several procedures: one that returns an error sends the step to its error exit, and the others are not undone', async () => {
+  const world = onboarding.createWorld()
+  const implementations = { ...onboarding.implementations(world), 'org.example.prepare-laptop.start': () => { throw new Error('no laptop is left') } }
+  const engine = createEngine(example('onboarding'), { implementations })
+  const { error } = await engine.start('org.example.onboard-employee', { authority: 'hiring manager', parameters: { employee: { name: 'Ada Park', 'first-day': '2030-02-11' } } })
+  assert.deepEqual(error, { type: 'work', title: 'The operation failed', instance: 'org.example.prepare-laptop.start', errors: [{ pointer: '#', detail: 'no laptop is left' }] })
+  assert.deepEqual(engine.kept['org.example.company.it'].accounts, { 'ada.park': 'Ada Park' })
+})
+
+test('a name in `stores` that does not come back leaves the kept thing as it is', async () => {
+  const world = sync.createWorld()
+  const first = createEngine(example('sync'), { implementations: sync.implementations(world) })
+  await first.start('org.example.sync-customers', { authority: 'nightly schedule' })
+  world.now = '2030-01-03T02:00:00Z'
+  const silent = { ...sync.implementations(world), 'org.example.sync-customers.mark': () => ({ returns: {}, stores: {} }) }
+  const second = createEngine(example('sync'), { implementations: silent, kept: first.kept })
+  assert.equal((await second.start('org.example.sync-customers', { authority: 'nightly schedule' })).data.started, '2030-01-03T02:00:00Z')
+  assert.deepEqual(second.kept['org.example.sync.job'], { 'last-sync': '2030-01-02T02:00:00Z' })
+})
+
+test('an error in a triggered procedure reaches nobody, and the log tells it', async () => {
+  const world = refund.createWorld()
+  const implementations = { ...refund.implementations(world), 'org.example.send-message.start': () => { throw new Error('the mail is down') } }
+  const engine = createEngine(example('refund'), { implementations, kept: refund.given() })
+  const result = await engine.start('org.example.handle-refund', { authority: 'customer', parameters: { request: { customer: 'ada@example.org', order: 'A-1', reason: 'It arrived broken' } } })
+  assert.equal(result.error, undefined)
+  assert.equal(await engine.settle(), 1)
+  const failed = engine.log.filter(entry => entry.status.code === 'error').map(entry => entry.name)
+  assert.deepEqual(failed, ['org.example.send-message', 'org.example.send-message.start'])
+  assert.equal(new Set(engine.log.map(entry => entry.trace_id)).size, 1)
+})
+
+test('the host answers what the root depends on, with the authority of the run', async () => {
+  const system = office('root-depends')
+  const heard = []
+  const outside = { 'org.example.file-letter': (data, { authority }) => { heard.push([data, authority]); return { reference: 'R-9' } } }
+  const given = await createEngine(system, { implementations: code, outside }).start(answer, letter)
+  assert.deepEqual(given.data, { answer: 'Dear Ada', reference: 'R-9' })
+  assert.deepEqual(heard, [[{ answer: 'Dear Ada' }, 'sender']])
+  const missing = await createEngine(system, { implementations: code }).start(answer, letter)
+  assert.equal(missing.error.title, 'org.example.file-letter is unresolved in this root, and nothing was given for it')
+})
+
+test('a trigger of the root is unheard, unless the host listens', async () => {
+  const system = office('root-depends')
+  const root = system.root
+  root.triggers = root.depends
+  delete root.depends
+  root.units[0].triggers = root.units[0].depends
+  delete root.units[0].depends
+  steps(system).file = { reads: { answer: '/data/answer' }, redirects: ['end'], triggers: 'org.example.file-letter' }
+  const quiet = createEngine(system, { implementations: code })
+  assert.deepEqual((await quiet.start(answer, letter)).data, { answer: 'Dear Ada' })
+  assert.equal(await quiet.settle(), 1)
+  const heard = []
+  const listening = createEngine(system, { implementations: code, outside: { 'org.example.file-letter': data => { heard.push(data) } } })
+  await listening.start(answer, letter)
+  await listening.settle()
+  assert.deepEqual(heard, [{ answer: 'Dear Ada' }])
+})

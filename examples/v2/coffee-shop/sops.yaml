@@ -1,0 +1,488 @@
+# A coffee shop, written in SOPs 2.0.0. See docs/v2/examples.md.
+sops: 2.0.0
+id: coffee.shop
+name: Coffee shop
+definition: A shop where customers order, pay for and collect prepared drinks.
+
+provides:
+  - procedure: coffee.order-drink
+    definition: A customer comes into the shop and orders a drink.
+  - procedure: coffee.list-drinks
+    definition: The shop says which drinks are waiting at the counter.
+
+units:
+  - id: coffee.shop.customer
+    name: Customer
+    definition: A person in the shop who wants a drink.
+    procedures:
+      - id: coffee.order-drink
+        name: Order drink
+        definition: Orders a drink, pays for it and keeps the receipt.
+        context:
+          schema: { $ref: schemas.yaml#/components/schemas/OrderDrinkContext }
+        steps:
+          start:
+            definition: The customer says which drink, which size and a name, pays, and waits for the receipt.
+            reads: { order: /parameters/order, card: /parameters/card }
+            writes: { payment: /data/payment, receipt: /data/receipt }
+            redirects: [ got ]
+            calls: coffee.take-order
+          got:
+            definition: Decides whether there is a receipt to keep.
+            reads: { receipt: /data/receipt }
+            redirects: [ keep, end ]
+            passes: { $ref: schemas.yaml#/components/schemas/ReceiptHeld }
+            operation:
+              definition: Returns `keep` when there is a receipt, and `end` when there is none.
+          keep:
+            definition: The customer keeps the receipt until the drink is collected.
+            reads: { receipt: /data/receipt }
+            redirects: [ end ]
+            passes: { $ref: schemas.yaml#/components/schemas/ReceiptGiven }
+            operation:
+              definition: Adds the receipt it receives to the receipts the customer holds.
+              retrieves: { receipts: { $ref: schemas.yaml#/components/schemas/Receipts } }
+              stores: { receipts: { $ref: schemas.yaml#/components/schemas/Receipts } }
+          end: {}
+          error: {}
+      - id: coffee.announce-order
+        name: Announce order
+        definition: Tells the customer that the order can be collected.
+        context:
+          schema: { $ref: schemas.yaml#/components/schemas/AnnounceOrderContext }
+        steps:
+          start:
+            definition: The customer hears the call and looks for the receipt with that number.
+            reads: { number: /parameters/number, name: /parameters/name }
+            writes: { receipt: /data/receipt }
+            redirects: [ held ]
+            passes: { $ref: schemas.yaml#/components/schemas/AnnounceOrderParameters }
+            expects: { $ref: schemas.yaml#/components/schemas/ReceiptHeld }
+            operation:
+              definition: Returns the receipt held for the number called and takes it out of the receipts the customer holds. Returns nothing when none has that number.
+              details: A customer who has left holds no receipt for that number.
+              retrieves: { receipts: { $ref: schemas.yaml#/components/schemas/Receipts } }
+              stores: { receipts: { $ref: schemas.yaml#/components/schemas/Receipts } }
+          held:
+            definition: Decides whether the customer goes to the counter.
+            reads: { receipt: /data/receipt }
+            redirects: [ collect, end ]
+            passes: { $ref: schemas.yaml#/components/schemas/ReceiptHeld }
+            operation:
+              definition: Returns `collect` when there is a receipt, and `end` when there is none.
+          collect:
+            definition: The customer shows the receipt at the counter and waits for the drink.
+            details: The customer asks only after hearing the order announced.
+            reads: { receipt: /data/receipt }
+            writes: { drink: /data/drink }
+            redirects: [ end ]
+            calls: coffee.hand-over-drink
+          end: {}
+          error: {}
+    provides:
+      - procedure: coffee.order-drink
+        definition: The customer orders a drink when coming into the shop.
+      - procedure: coffee.announce-order
+        definition: The customer hears the name or number being called.
+    depends:
+      - procedure: coffee.take-order
+        definition: The customer says which drink, which size and a name, pays, and waits for the receipt.
+      - procedure: coffee.hand-over-drink
+        definition: The customer shows the receipt at the counter and waits for the drink.
+        details: The customer asks only after hearing the order announced.
+
+  - id: coffee.shop.cashier
+    name: Cashier
+    definition: The person who takes orders and money.
+    procedures:
+      - id: coffee.take-order
+        name: Take order
+        definition: Takes what the customer wants and the payment for it, and returns a receipt.
+        context:
+          schema: { $ref: schemas.yaml#/components/schemas/TakeOrderContext }
+        steps:
+          start:
+            definition: The cashier enters the order and waits for the price.
+            reads: { order: /parameters/order }
+            writes: { price: /data/price }
+            redirects: [ pay ]
+            calls: coffee.price-order
+          pay:
+            definition: The cashier asks for the price to be collected and waits for paid or refused.
+            reads: { price: /data/price, card: /parameters/card }
+            writes: { outcome: /data/payment }
+            redirects: [ paid ]
+            calls: coffee.take-payment
+          paid:
+            definition: Decides whether the order goes on.
+            reads: { payment: /data/payment }
+            redirects: [ record, end ]
+            passes: { $ref: schemas.yaml#/components/schemas/PaymentGiven }
+            operation:
+              definition: Returns `record` when the payment is paid, and `end` when it is refused.
+          record:
+            definition: The cashier asks for the paid order to be recorded and waits for the receipt.
+            details: An order is recorded only after it is paid. The cashier does not wait for the drink.
+            reads: { order: /parameters/order, price: /data/price }
+            writes: { receipt: /data/receipt }
+            redirects: [ end ]
+            calls: coffee.record-order
+          end: {}
+          error: {}
+    provides:
+      - procedure: coffee.take-order
+        definition: The cashier takes the order and answers with the receipt, or says that the payment was refused.
+    depends:
+      - procedure: coffee.price-order
+        definition: The cashier enters the order and waits for the price.
+      - procedure: coffee.take-payment
+        definition: The cashier asks for the price to be collected and waits for paid or refused.
+      - procedure: coffee.record-order
+        definition: The cashier asks for the paid order to be recorded and waits for the receipt.
+        details: An order is recorded only after it is paid. The cashier does not wait for the drink.
+
+  - id: coffee.shop.terminal
+    name: Payment terminal
+    definition: The device that takes card payments.
+    procedures:
+      - id: coffee.take-payment
+        name: Take payment
+        definition: Collects the price of one order and says whether it was paid or refused.
+        context:
+          schema: { $ref: schemas.yaml#/components/schemas/TakePaymentContext }
+        steps:
+          start:
+            definition: The terminal reads the card and collects the price.
+            reads: { price: /parameters/price, card: /parameters/card }
+            writes: { outcome: /data/outcome }
+            redirects: [ end ]
+            passes: { $ref: schemas.yaml#/components/schemas/TakePaymentParameters }
+            expects: { $ref: schemas.yaml#/components/schemas/TakePaymentData }
+            operation:
+              definition: Collects the price from the card and returns `paid` or `refused`.
+              details: A refused card is an outcome, not a failure. The operation fails only when the terminal cannot get an answer.
+          end: {}
+          error: {}
+    provides:
+      - procedure: coffee.take-payment
+        definition: The terminal reads the card and answers paid or refused.
+
+  - id: coffee.shop.register
+    name: Register
+    definition: The point-of-sale terminal that prices and records orders.
+    procedures:
+      - id: coffee.price-order
+        name: Price order
+        definition: Gives the price of an order.
+        context:
+          schema: { $ref: schemas.yaml#/components/schemas/PriceOrderContext }
+        steps:
+          start:
+            definition: The register looks up the price of the drink in the size ordered.
+            reads: { order: /parameters/order }
+            writes: { price: /data/price }
+            redirects: [ end ]
+            passes: { $ref: schemas.yaml#/components/schemas/PriceOrderParameters }
+            expects: { $ref: schemas.yaml#/components/schemas/PriceOrderData }
+            operation:
+              definition: Returns the price of the drink in the size ordered, from the price list.
+              retrieves: { prices: { $ref: schemas.yaml#/components/schemas/PriceList } }
+          end: {}
+          error: {}
+      - id: coffee.record-order
+        name: Record order
+        definition: Stores a paid order, gives it a number and returns its receipt.
+        context:
+          schema: { $ref: schemas.yaml#/components/schemas/RecordOrderContext }
+        steps:
+          start:
+            definition: The register stores the paid order and gives it a number.
+            reads: { order: /parameters/order, price: /parameters/price }
+            writes: { number: /data/number }
+            redirects: [ ticket ]
+            passes: { $ref: schemas.yaml#/components/schemas/RecordOrderParameters }
+            expects: { $ref: schemas.yaml#/components/schemas/NumberGiven }
+            operation:
+              definition: Adds the order with its price to the orders and returns its number, one above the highest number so far.
+              retrieves: { orders: { $ref: schemas.yaml#/components/schemas/Orders } }
+              stores: { orders: { $ref: schemas.yaml#/components/schemas/Orders } }
+          ticket:
+            definition: The register sends the numbered order to the barista's station and does not wait.
+            details: The cashier must be free for the next customer while the drink is made.
+            reads: { number: /data/number, order: /parameters/order }
+            redirects: [ print ]
+            triggers: coffee.print-ticket
+          print:
+            definition: The register sends the numbered order to be printed and waits for the receipt.
+            reads: { number: /data/number, order: /parameters/order, price: /parameters/price }
+            writes: { receipt: /data/receipt }
+            redirects: [ end ]
+            calls: coffee.print-receipt
+          end: {}
+          error: {}
+    provides:
+      - procedure: coffee.price-order
+        definition: The register answers with the price of the order entered.
+      - procedure: coffee.record-order
+        definition: The register stores the order, numbers it and answers with the printed receipt.
+    depends:
+      - procedure: coffee.print-receipt
+        definition: The register sends the numbered order to be printed and waits for the receipt.
+    triggers:
+      - procedure: coffee.print-ticket
+        definition: The register sends the numbered order to the barista's station and does not wait.
+        details: The cashier must be free for the next customer while the drink is made.
+
+  - id: coffee.shop.receipt-printer
+    name: Receipt printer
+    definition: The printer at the till.
+    procedures:
+      - id: coffee.print-receipt
+        name: Print receipt
+        definition: Prints the receipt of one order, with its number.
+        context:
+          schema: { $ref: schemas.yaml#/components/schemas/PrintReceiptContext }
+        steps:
+          start:
+            definition: The printer prints the receipt of the order.
+            reads: { number: /parameters/number, order: /parameters/order, price: /parameters/price }
+            writes: { receipt: /data/receipt }
+            redirects: [ end ]
+            passes: { $ref: schemas.yaml#/components/schemas/PrintReceiptParameters }
+            expects: { $ref: schemas.yaml#/components/schemas/PrintReceiptData }
+            operation:
+              definition: Prints the receipt and returns what is printed on it.
+          end: {}
+          error: {}
+    provides:
+      - procedure: coffee.print-receipt
+        definition: The printer prints the receipt and answers when it is printed.
+
+  - id: coffee.shop.ticket-printer
+    name: Ticket printer
+    definition: The printer at the barista's station.
+    procedures:
+      - id: coffee.print-ticket
+        name: Print ticket
+        definition: Prints the ticket of one order, with its number and the drink to make.
+        context:
+          schema: { $ref: schemas.yaml#/components/schemas/PrintTicketContext }
+        steps:
+          start:
+            definition: The printer prints the ticket of the order.
+            reads: { number: /parameters/number, order: /parameters/order }
+            writes: { ticket: /data/ticket }
+            redirects: [ tell ]
+            passes: { $ref: schemas.yaml#/components/schemas/PrintTicketParameters }
+            expects: { $ref: schemas.yaml#/components/schemas/PrintTicketData }
+            operation:
+              definition: Prints the ticket and returns what is printed on it.
+          tell:
+            definition: The printed ticket tells the barista to make the drink on it. The printer does not wait.
+            reads: { ticket: /data/ticket }
+            redirects: [ end ]
+            triggers: coffee.prepare-drink
+          end: {}
+          error: {}
+    provides:
+      - procedure: coffee.print-ticket
+        definition: The printer prints the ticket when an order arrives.
+    triggers:
+      - procedure: coffee.prepare-drink
+        definition: A printed ticket tells the barista to make the drink on it. The printer does not wait.
+
+  - id: coffee.shop.barista
+    name: Barista
+    definition: The person who makes drinks.
+    procedures:
+      - id: coffee.prepare-drink
+        name: Prepare drink
+        definition: Makes the drink on a ticket.
+        context:
+          schema: { $ref: schemas.yaml#/components/schemas/PrepareDrinkContext }
+        steps:
+          start:
+            definition: The barista makes the drink on the ticket.
+            reads: { ticket: /parameters/ticket }
+            writes: { drink: /data/drink }
+            redirects: [ hand ]
+            passes: { $ref: schemas.yaml#/components/schemas/PrepareDrinkParameters }
+            expects: { $ref: schemas.yaml#/components/schemas/PrepareDrinkData }
+            operation:
+              definition: Makes the drink on the ticket and returns it with what the ticket says.
+              details: The barista takes tickets in the order they arrive.
+          hand:
+            definition: The barista hands the finished drink with its ticket to the counter and does not wait.
+            reads: { drink: /data/drink }
+            redirects: [ end ]
+            triggers: coffee.stage-drink
+          end: {}
+          error: {}
+    provides:
+      - procedure: coffee.prepare-drink
+        definition: The barista takes tickets in the order they arrive and makes each drink.
+    triggers:
+      - procedure: coffee.stage-drink
+        definition: The barista hands the finished drink with its ticket to the counter and does not wait.
+
+  - id: coffee.shop.server
+    name: Server
+    definition: The person at the pickup counter who hands drinks to customers.
+    procedures:
+      - id: coffee.stage-drink
+        name: Stage drink
+        definition: Takes a finished drink with its ticket and keeps it for collection.
+        context:
+          schema: { $ref: schemas.yaml#/components/schemas/StageDrinkContext }
+        steps:
+          start:
+            definition: The server takes the drink from the barista, puts it on the counter and waits until the counter has it.
+            reads: { drink: /parameters/drink }
+            redirects: [ call ]
+            calls: coffee.put-drink
+          call:
+            definition: The server calls out the name or number of the staged drink and does not wait.
+            details: A customer who has left does not hear it. The drink stays at the counter.
+            reads: { number: /parameters/drink/number, name: /parameters/drink/name }
+            redirects: [ end ]
+            triggers: coffee.announce-order
+          end: {}
+          error: {}
+      - id: coffee.hand-over-drink
+        name: Hand over drink
+        definition: Gives the drink of an order to the holder of its receipt.
+        context:
+          schema: { $ref: schemas.yaml#/components/schemas/HandOverDrinkContext }
+        steps:
+          start:
+            definition: The server reads the number on the receipt, asks the counter for the drink with that number and waits for it.
+            details: A drink is handed over once. It then leaves the counter.
+            reads: { number: /parameters/receipt/number }
+            writes: { drink: /data/drink }
+            redirects: [ end ]
+            calls: coffee.take-drink
+          end: {}
+          error: {}
+    provides:
+      - procedure: coffee.stage-drink
+        definition: The server takes the drink from the barista and keeps it at the counter.
+      - procedure: coffee.hand-over-drink
+        definition: The server checks the receipt against the ticket and hands over the drink.
+    depends:
+      - procedure: coffee.put-drink
+        definition: The server puts each finished drink on the counter and waits until the counter has it.
+      - procedure: coffee.take-drink
+        definition: The server asks the counter for the drink with the number on a receipt and waits for it.
+    triggers:
+      - procedure: coffee.announce-order
+        definition: The server calls out the name or number of a staged drink and does not wait.
+        details: A customer who has left does not hear it. The drink stays at the counter.
+
+  - id: coffee.shop.counter
+    name: Counter
+    definition: The place where finished drinks wait to be collected.
+    details: What is on the counter belongs to no single order. A drink stays there until it is taken.
+    procedures:
+      - id: coffee.put-drink
+        name: Put drink
+        definition: Receives a finished drink and keeps it.
+        context:
+          schema: { $ref: schemas.yaml#/components/schemas/PutDrinkContext }
+        steps:
+          start:
+            definition: The counter receives the drink and keeps it.
+            reads: { drink: /parameters/drink }
+            redirects: [ end ]
+            passes: { $ref: schemas.yaml#/components/schemas/PutDrinkParameters }
+            operation:
+              definition: Adds the drink it receives after the drinks that are waiting.
+              retrieves: { drinks: { $ref: schemas.yaml#/components/schemas/Drinks } }
+              stores: { drinks: { $ref: schemas.yaml#/components/schemas/Drinks } }
+          end: {}
+          error: {}
+      - id: coffee.take-drink
+        name: Take drink
+        definition: Gives back the drink with a given number and no longer keeps it.
+        context:
+          schema: { $ref: schemas.yaml#/components/schemas/TakeDrinkContext }
+        steps:
+          start:
+            definition: The counter gives back the drink with the number asked for.
+            reads: { number: /parameters/number }
+            writes: { drink: /data/drink }
+            redirects: [ end ]
+            passes: { $ref: schemas.yaml#/components/schemas/TakeDrinkParameters }
+            expects: { $ref: schemas.yaml#/components/schemas/TakeDrinkData }
+            operation:
+              definition: Returns the waiting drink with the number it receives and takes it out of the drinks that are waiting. Returns nothing when no drink has that number.
+              retrieves: { drinks: { $ref: schemas.yaml#/components/schemas/Drinks } }
+              stores: { drinks: { $ref: schemas.yaml#/components/schemas/Drinks } }
+          end: {}
+          error: {}
+      - id: coffee.list-drinks
+        name: List drinks
+        definition: Says which drinks are waiting.
+        context:
+          schema: { $ref: schemas.yaml#/components/schemas/ListDrinksContext }
+        steps:
+          start:
+            definition: The counter shows the drinks it keeps.
+            writes: { drinks: /data/drinks }
+            redirects: [ end ]
+            expects: { $ref: schemas.yaml#/components/schemas/ListDrinksData }
+            operation:
+              definition: Returns the drinks that are waiting, in the order they were put.
+              retrieves: { drinks: { $ref: schemas.yaml#/components/schemas/Drinks } }
+          end: {}
+          error: {}
+    provides:
+      - procedure: coffee.put-drink
+        definition: The counter receives a finished drink and keeps it.
+      - procedure: coffee.take-drink
+        definition: The counter gives back the drink with a given number.
+      - procedure: coffee.list-drinks
+        definition: The counter shows which drinks are waiting.
+
+wiring:
+  - procedure: coffee.order-drink
+    unit: coffee.shop.customer
+    definition: A drink is ordered by the customer.
+  - procedure: coffee.take-order
+    unit: coffee.shop.cashier
+    definition: Orders in the shop are taken by the cashier.
+  - procedure: coffee.price-order
+    unit: coffee.shop.register
+    definition: Orders are priced by the register.
+  - procedure: coffee.take-payment
+    unit: coffee.shop.terminal
+    definition: Payments are collected by the terminal.
+  - procedure: coffee.record-order
+    unit: coffee.shop.register
+    definition: Paid orders are recorded by the register.
+  - procedure: coffee.print-receipt
+    unit: coffee.shop.receipt-printer
+    definition: Receipts are printed at the till.
+  - procedure: coffee.print-ticket
+    unit: coffee.shop.ticket-printer
+    definition: Tickets are printed at the barista's station.
+  - procedure: coffee.prepare-drink
+    unit: coffee.shop.barista
+    definition: Drinks are made by the barista.
+  - procedure: coffee.stage-drink
+    unit: coffee.shop.server
+    definition: Finished drinks are received by the server at the pickup counter.
+  - procedure: coffee.announce-order
+    unit: coffee.shop.customer
+    definition: The call for a staged drink goes to the customer.
+  - procedure: coffee.hand-over-drink
+    unit: coffee.shop.server
+    definition: Drinks are handed over by the server.
+  - procedure: coffee.put-drink
+    unit: coffee.shop.counter
+    definition: Finished drinks are kept on the counter.
+  - procedure: coffee.take-drink
+    unit: coffee.shop.counter
+    definition: Drinks are taken from the counter.
+  - procedure: coffee.list-drinks
+    unit: coffee.shop.counter
+    definition: The counter says which drinks are waiting.

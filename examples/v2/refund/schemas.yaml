@@ -1,0 +1,212 @@
+# The schemas of the refund example. See sops.yaml in this folder.
+openapi: 3.2.0
+info:
+  title: Refund schemas
+  version: 2.0.0
+paths: {}
+components:
+  schemas:
+
+    # What the business handles
+
+    Amount:
+      description: An amount in cents.
+      type: integer
+      minimum: 0
+    Request:
+      type: object
+      required: [customer, order, reason]
+      properties:
+        customer: { type: string }
+        order: { type: string }
+        reason: { type: string }
+    Order:
+      type: object
+      required: [number, customer, total]
+      properties:
+        number: { type: string }
+        customer: { type: string }
+        total: { $ref: '#/components/schemas/Amount' }
+    Proposal:
+      type: object
+      required: [decision, reason]
+      properties:
+        decision: { enum: [refund, refuse] }
+        amount: { $ref: '#/components/schemas/Amount' }
+        reason: { type: string }
+    Approval:
+      type: object
+      required: [approved]
+      properties:
+        approved: { type: boolean }
+        note: { type: string }
+    Payment:
+      type: object
+      required: [refund]
+      properties:
+        refund: { type: string }
+
+    # What the units keep
+
+    Orders:
+      description: The orders of the company, each under its number.
+      type: object
+      additionalProperties: { $ref: '#/components/schemas/Order' }
+
+    # The keys every context has. Support runs on behalf of a customer.
+
+    Context:
+      allOf:
+        - $ref: ../../../schemas/context/2.0.0.schema.json
+        - properties:
+            authority: { type: string }
+
+    # One context for each procedure
+
+    HandleRefundParameters:
+      type: object
+      required: [request]
+      properties:
+        request: { $ref: '#/components/schemas/Request' }
+    HandleRefundData:
+      type: object
+      required: [order, proposal, route]
+      properties:
+        order: { $ref: '#/components/schemas/Order' }
+        proposal: { $ref: '#/components/schemas/Proposal' }
+        route: { enum: [refuse, approve, pay] }
+        approval: { $ref: '#/components/schemas/Approval' }
+        payment: { $ref: '#/components/schemas/Payment' }
+        refusal: { type: string }
+    HandleRefundContext:
+      allOf:
+        - $ref: '#/components/schemas/Context'
+        - properties:
+            parameters: { $ref: '#/components/schemas/HandleRefundParameters' }
+            data: { $ref: '#/components/schemas/HandleRefundData' }
+
+    FindOrderParameters:
+      type: object
+      required: [number]
+      properties:
+        number: { type: string }
+    FindOrderData:
+      type: object
+      required: [order]
+      properties:
+        order: { $ref: '#/components/schemas/Order' }
+    FindOrderContext:
+      allOf:
+        - $ref: '#/components/schemas/Context'
+        - properties:
+            parameters: { $ref: '#/components/schemas/FindOrderParameters' }
+            data: { $ref: '#/components/schemas/FindOrderData' }
+
+    ProposeDecisionParameters:
+      type: object
+      required: [request, order]
+      properties:
+        request: { $ref: '#/components/schemas/Request' }
+        order: { $ref: '#/components/schemas/Order' }
+    ProposeDecisionData:
+      type: object
+      required: [proposal]
+      properties:
+        proposal: { $ref: '#/components/schemas/Proposal' }
+    ProposeDecisionContext:
+      allOf:
+        - $ref: '#/components/schemas/Context'
+        - properties:
+            parameters: { $ref: '#/components/schemas/ProposeDecisionParameters' }
+            data: { $ref: '#/components/schemas/ProposeDecisionData' }
+
+    ApproveRefundParameters:
+      type: object
+      required: [request, order, proposal]
+      properties:
+        request: { $ref: '#/components/schemas/Request' }
+        order: { $ref: '#/components/schemas/Order' }
+        proposal: { $ref: '#/components/schemas/Proposal' }
+    ApproveRefundData:
+      type: object
+      required: [approval]
+      properties:
+        approval: { $ref: '#/components/schemas/Approval' }
+    ApproveRefundContext:
+      allOf:
+        - $ref: '#/components/schemas/Context'
+        - properties:
+            parameters: { $ref: '#/components/schemas/ApproveRefundParameters' }
+            data: { $ref: '#/components/schemas/ApproveRefundData' }
+
+    PayRefundParameters:
+      type: object
+      required: [order, amount]
+      properties:
+        order: { $ref: '#/components/schemas/Order' }
+        amount: { $ref: '#/components/schemas/Amount' }
+    PayRefundData:
+      type: object
+      required: [payment]
+      properties:
+        payment: { $ref: '#/components/schemas/Payment' }
+    PayRefundContext:
+      allOf:
+        - $ref: '#/components/schemas/Context'
+        - properties:
+            parameters: { $ref: '#/components/schemas/PayRefundParameters' }
+            data: { $ref: '#/components/schemas/PayRefundData' }
+
+    FindRefundParameters:
+      type: object
+      required: [order]
+      properties:
+        order: { $ref: '#/components/schemas/Order' }
+    FindRefundData:
+      type: object
+      properties:
+        payment: { $ref: '#/components/schemas/Payment' }
+    FindRefundContext:
+      allOf:
+        - $ref: '#/components/schemas/Context'
+        - properties:
+            parameters: { $ref: '#/components/schemas/FindRefundParameters' }
+            data: { $ref: '#/components/schemas/FindRefundData' }
+
+    SendMessageParameters:
+      type: object
+      required: [request]
+      properties:
+        request: { $ref: '#/components/schemas/Request' }
+        payment: { $ref: '#/components/schemas/Payment' }
+        refusal: { type: string }
+    SendMessageData:
+      type: object
+    SendMessageContext:
+      allOf:
+        - $ref: '#/components/schemas/Context'
+        - properties:
+            parameters: { $ref: '#/components/schemas/SendMessageParameters' }
+            data: { $ref: '#/components/schemas/SendMessageData' }
+
+    # What a step passes or expects, where it is not the whole of parameters or data
+
+    ProposalGiven:
+      type: object
+      required: [proposal]
+      properties:
+        proposal: { $ref: '#/components/schemas/Proposal' }
+    ApprovalGiven:
+      type: object
+      required: [approval]
+      properties:
+        approval: { $ref: '#/components/schemas/Approval' }
+    PaymentLookedUp:
+      type: object
+      properties:
+        payment: { $ref: '#/components/schemas/Payment' }
+    ReasonGiven:
+      type: object
+      required: [reason]
+      properties:
+        reason: { type: string }
