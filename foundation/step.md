@@ -205,6 +205,8 @@ implementation on the address of the step.
 | Unknown step | A landing point or an error exit names a step that is not in the procedure |
 | Missing step | A procedure has no `start`, `end` or `error` step |
 | Unread list | `each` names a place that is not in `reads` |
+| Nothing written | A step reads a place under `/data`, and no step that can run before it writes there |
+| Unnamed place | A step reads a place that the schema of the context does not name |
 | Too much work | A step has more than one of `operation`, `calls` and `triggers` |
 | No definition | A step other than `end` and `error`, or an operation, has no `definition` |
 

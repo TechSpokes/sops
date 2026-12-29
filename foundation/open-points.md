@@ -97,10 +97,10 @@ in the file then says what a price list looks like.
 | A member named in `writes` that does not come back | Nothing is written. `expects` decides whether that is accepted |
 | An error in a triggered procedure | It reaches nobody. It is in the log only |
 
-### Tried, not agreed: a check on what a step reads
+### A check on what a step reads
 
-A step that reads a place that can never hold anything is reported before any
-run. The check uses only `reads`, `writes`, `redirects` and the schema of the
+Agreed and written into the step draft. A step that reads a place that can
+never hold anything is reported before any run. The check uses only `reads`, `writes`, `redirects` and the schema of the
 context.
 
 | Case | Reported before any run |
@@ -164,6 +164,7 @@ The [unit](unit.md) document is locked and was not touched.
 | --- | --- |
 | The base objects as schemas: concept, unit, interaction, wire, procedure, step, operation, context, error, log entry | Everything is prose today. An engine reads schemas. `schema` on each thing refers to them |
 | A marker that says which version of the specification a document follows | A reader must know what it is reading |
+| What checks a document | The checks are tables in the drafts. Nothing runs them except scratch scripts. To settle: what checks a document, and when |
 
 ## The earlier test run
 
