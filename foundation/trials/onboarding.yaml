@@ -1,0 +1,97 @@
+# Trial. The format as it is today. Schemas are left out. A line marked "#!" is something the format cannot say.
+id: org.example.company
+name: Company
+definition: A company that takes on a new employee.
+provides:
+  - procedure: org.example.onboard-employee
+    definition: The company prepares everything a new employee needs on the first day.
+units:
+  - id: org.example.company.hr
+    name: People team
+    definition: The team that hires and looks after employees.
+    procedures:
+      - id: org.example.onboard-employee
+        name: Onboard employee
+        definition: Gets the account, the laptop and the pay of a new employee ready, and welcomes them on the first day.
+        steps:
+          start:
+            definition: The people team asks for an account and waits for it.
+            reads: { employee: /parameters/employee }
+            writes: { account: /data/account }
+            redirects: [ laptop ]
+            calls: org.example.create-account
+          laptop:
+            definition: The people team asks for a laptop and waits until it is ready.   #! at once: the account, the laptop and the pay do not depend on each other. The format makes them wait for each other
+            reads: { employee: /parameters/employee }
+            writes: { laptop: /data/laptop }
+            redirects: [ pay ]
+            calls: org.example.prepare-laptop
+          pay:
+            definition: The people team asks finance to add the employee to the payroll and waits.
+            reads: { employee: /parameters/employee }
+            writes: { payroll: /data/payroll }
+            redirects: [ wait ]
+            calls: org.example.enroll-in-payroll
+          wait:
+            definition: Nothing happens until the first day of the employee.   #! time: the format cannot say "wait until this date"
+            reads: { day: /parameters/employee/first-day }
+            redirects: [ welcome ]
+          welcome:
+            definition: The people team sends the welcome message and does not wait.
+            reads: { employee: /parameters/employee, account: /data/account }
+            redirects: [ end ]
+            triggers: org.example.send-welcome
+          end: {}
+          error: {}
+    provides: [ org.example.onboard-employee ]
+    depends: [ org.example.create-account, org.example.prepare-laptop, org.example.enroll-in-payroll ]
+    triggers: [ org.example.send-welcome ]
+  - id: org.example.company.it
+    name: IT
+    definition: The team that gives employees their accounts and equipment.
+    procedures:
+      - id: org.example.create-account
+        name: Create account
+        definition: Creates the account of an employee.
+        steps:
+          start: { definition: IT creates the account., reads: { employee: /parameters/employee }, writes: { account: /data/account }, redirects: [ end ], operation: { definition: Creates an account for the employee and returns its name. } }   #! kept: the accounts live in a directory. Nothing in the file says so
+          end: {}
+          error: {}
+      - id: org.example.prepare-laptop
+        name: Prepare laptop
+        definition: Gets a laptop ready for an employee.
+        steps:
+          start: { definition: A technician sets the laptop up. This takes days., reads: { employee: /parameters/employee }, writes: { laptop: /data/laptop }, redirects: [ end ], operation: { definition: Sets up a laptop for the employee and returns its serial number. } }   #! time: no limit. A laptop that is never prepared blocks the run for ever
+          end: {}
+          error: {}
+    provides: [ org.example.create-account, org.example.prepare-laptop ]
+  - id: org.example.company.finance
+    name: Finance
+    definition: The team that pays employees.
+    procedures:
+      - id: org.example.enroll-in-payroll
+        name: Enroll in payroll
+        definition: Adds an employee to the payroll.
+        steps:
+          start: { definition: Finance adds the employee to the payroll., reads: { employee: /parameters/employee }, writes: { payroll: /data/payroll }, redirects: [ end ], operation: { definition: Adds the employee to the payroll and returns the date of the first pay. } }
+          end: {}
+          error: {}
+    provides: [ org.example.enroll-in-payroll ]
+  - id: org.example.company.mailer
+    name: Mailer
+    definition: The service that sends messages to employees.
+    procedures:
+      - id: org.example.send-welcome
+        name: Send welcome
+        definition: Sends the welcome message to a new employee.
+        steps:
+          start: { definition: The mailer sends the welcome message., reads: { employee: /parameters/employee, account: /parameters/account }, redirects: [ end ], operation: { definition: Sends the employee a welcome message with the name of the account. } }
+          end: {}
+          error: {}
+    provides: [ org.example.send-welcome ]
+wiring:
+  - { procedure: org.example.onboard-employee, unit: org.example.company.hr, definition: New employees are taken on by the people team. }
+  - { procedure: org.example.create-account, unit: org.example.company.it, definition: Accounts are created by IT. }
+  - { procedure: org.example.prepare-laptop, unit: org.example.company.it, definition: Laptops are prepared by IT. }
+  - { procedure: org.example.enroll-in-payroll, unit: org.example.company.finance, definition: The payroll is kept by finance. }
+  - { procedure: org.example.send-welcome, unit: org.example.company.mailer, definition: Welcome messages are sent by the mailer. }

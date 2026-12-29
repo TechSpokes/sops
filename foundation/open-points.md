@@ -76,6 +76,36 @@ that retrieves any kept thing by its name would need each step to pass that
 name, and a step passes only what it reads from the context. So the store has
 one procedure for each thing it keeps.
 
+Tried, not agreed: the operation says what it keeps. On a copy of the example
+without the store unit, an operation names what it retrieves and what it
+stores, each with a schema.
+
+```yaml
+operation:
+  definition: Adds the order with its price to the orders and returns its number, one above the highest number so far.
+  retrieves:
+    orders: { $ref: coffee-shop.schemas.yaml#/components/schemas/Orders }
+  stores:
+    orders: { $ref: coffee-shop.schemas.yaml#/components/schemas/Orders }
+```
+
+The program gave the operation what its unit keeps under each name in
+`retrieves`. It kept what came back under each name in `stores`, after
+checking it against the schema. It did both as one piece of work for the unit.
+
+| Case | Result |
+| --- | --- |
+| One order from payment to pickup | The drink is collected |
+| A drink put on the counter in one run and taken two runs later | Taken |
+| Two orders recorded at the same moment | Numbers 1 and 2, and two orders kept |
+| An operation stores a value of the wrong shape | Refused, and nothing is kept |
+
+The copy has 10 units, 13 procedures and 12 operations. The example with the
+store has 11, 18 and 16. Read from the operations alone, the copy says what
+each unit keeps: the register keeps the prices and the orders, and the counter
+keeps the drinks. No operation stores the prices, so they must be given from
+outside.
+
 ### What the drafts cannot say
 
 | Point | Where it showed |
@@ -131,6 +161,33 @@ need the schema in `passes` to know whether the name is needed.
 
 `passes` and `expects` were written only on steps with an operation. On a step
 that calls a procedure, the context of that procedure already checks both.
+
+## What three other processes exposed
+
+Three processes from other fields were written in the format as it is, without
+schemas. They are in `trials/`. A line marked `#!` in them is something the
+format could not say.
+
+| Process | Size | Findings of the check |
+| --- | --- | --- |
+| `refund.yaml`: a refund proposed by an AI model, approved by a person above a limit, and paid once | 7 units, 30 steps, 9 operations | None |
+| `onboarding.yaml`: an account, a laptop, the payroll, and a welcome on the first day | 5 units, 19 steps, 4 operations | None |
+| `sync.yaml`: changed customers copied from one system to another every night, page by page | 5 units, 17 steps, 6 operations | None |
+
+| What the format could not say | Where |
+| --- | --- |
+| What outlives the run: a limit set by the business, the accounts, the time of the last sync | All three |
+| How a run starts: a form, a schedule | Refund, sync |
+| A limit on waiting for an answer, and waiting until a date | Refund, onboarding |
+| Whether an operation may be done a second time when it gave no answer | Refund, sync |
+| That only one kind of person may give an answer | Refund |
+| Different work at the same time | Onboarding |
+| One item that fails in a step with `each` ends the whole step | Sync |
+
+Tried, not agreed: with `retrieves` and `stores` added to six operations, a
+program read from each file what it needs from the place where it runs. That
+is the procedure to start, the operations to implement, the things to keep,
+and which of those nothing in the file stores.
 
 ## Open in the drafts
 

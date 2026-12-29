@@ -1,0 +1,98 @@
+# Trial. The format as it is today. Schemas are left out. A line marked "#!" is something the format cannot say.
+id: org.example.sync
+name: Customer sync
+definition: Copies the customers that changed in the sales system into the billing system, every night.
+provides:
+  - procedure: org.example.sync-customers
+    definition: The sync copies the customers changed since the last time.   #! entry and time: "every night at two" can be said nowhere
+units:
+  - id: org.example.sync.job
+    name: Sync job
+    definition: The job that copies changed customers.
+    procedures:
+      - id: org.example.sync-customers
+        name: Sync customers
+        definition: Copies every customer changed since the last sync, page by page.
+        steps:
+          start:
+            definition: The job gets the time of the last sync.
+            writes: { since: /data/since }
+            redirects: [ fetch ]
+            operation:
+              definition: Returns the time of the last sync.   #! kept: the time of the last sync outlives the run. Nothing gives it to the operation
+          fetch:
+            definition: The job asks the sales system for the next page of changed customers and waits.
+            reads: { since: /data/since, page: /data/next }
+            writes: { customers: /data/customers, next: /data/next }
+            redirects: [ copy ]
+            calls: org.example.list-changed-customers
+          copy:
+            definition: The job writes each customer of the page into the billing system, five at a time.
+            reads: { customer: /data/customers }
+            writes: { result: /data/results }
+            each: /data/customers
+            concurrency: 5
+            redirects: [ more ]
+            calls: org.example.save-customer   #! one customer that fails sends the whole step to the error exit. To go on, the failure must be an outcome of the called procedure
+          more:
+            definition: Decides whether another page must be fetched.
+            reads: { next: /data/next }
+            redirects: [ fetch, mark ]
+            operation:
+              definition: Returns `fetch` when there is a next page, and `mark` when there is none.
+          mark:
+            definition: The job notes the time of this sync.
+            redirects: [ report ]
+            operation:
+              definition: Stores the time this run started as the time of the last sync.   #! kept: same thing as in start. It also needs the time the run started, which is not in the context
+          report:
+            definition: The job sends the report and does not wait.
+            reads: { results: /data/results }
+            redirects: [ end ]
+            triggers: org.example.send-report
+          end: {}
+          error: {}
+    provides: [ org.example.sync-customers ]
+    depends: [ org.example.list-changed-customers, org.example.save-customer ]
+    triggers: [ org.example.send-report ]
+  - id: org.example.sync.sales
+    name: Sales system
+    definition: The outside system where customers are created and changed.
+    procedures:
+      - id: org.example.list-changed-customers
+        name: List changed customers
+        definition: Gives one page of the customers changed since a given time.
+        steps:
+          start: { definition: The sales system gives a page of changed customers., reads: { since: /parameters/since, page: /parameters/page }, writes: { customers: /data/customers, next: /data/next }, redirects: [ end ], operation: { definition: 'Returns up to one hundred customers changed since the time it receives, and the mark of the next page when there is one.' } }
+          end: {}
+          error: {}
+    provides: [ org.example.list-changed-customers ]
+  - id: org.example.sync.billing
+    name: Billing system
+    definition: The outside system that sends invoices.
+    procedures:
+      - id: org.example.save-customer
+        name: Save customer
+        definition: Creates or updates one customer.
+        steps:
+          start: { definition: The billing system creates or updates the customer., reads: { customer: /parameters/customer }, writes: { result: /data/result }, redirects: [ end ], operation: { definition: 'Creates the customer, or updates it when it exists, and returns whether it was created, updated or refused.' } }   #! repeat: this one is safe to do twice. Nothing says so
+          end: {}
+          error: {}
+    provides: [ org.example.save-customer ]
+  - id: org.example.sync.mailer
+    name: Mailer
+    definition: The service that sends reports.
+    procedures:
+      - id: org.example.send-report
+        name: Send report
+        definition: Sends the result of a sync to the people who watch it.
+        steps:
+          start: { definition: The mailer sends the report., reads: { results: /parameters/results }, redirects: [ end ], operation: { definition: 'Sends a message with how many customers were created, updated and refused.' } }
+          end: {}
+          error: {}
+    provides: [ org.example.send-report ]
+wiring:
+  - { procedure: org.example.sync-customers, unit: org.example.sync.job, definition: The sync is done by the sync job. }
+  - { procedure: org.example.list-changed-customers, unit: org.example.sync.sales, definition: Changed customers come from the sales system. }
+  - { procedure: org.example.save-customer, unit: org.example.sync.billing, definition: Customers are saved in the billing system. }
+  - { procedure: org.example.send-report, unit: org.example.sync.mailer, definition: Reports are sent by the mailer. }

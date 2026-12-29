@@ -1,0 +1,155 @@
+# Trial. The format as it is today. Schemas are left out. A line marked "#!" is something the format cannot say.
+id: org.example.support
+name: Support
+definition: The part of a company that answers customers who ask for their money back.
+provides:
+  - procedure: org.example.handle-refund
+    definition: Support takes a refund request from a customer and answers it.   #! entry: how the request arrives (a form, an e-mail) is said nowhere
+units:
+  - id: org.example.support.desk
+    name: Refund desk
+    definition: The team that handles refund requests.
+    procedures:
+      - id: org.example.handle-refund
+        name: Handle refund
+        definition: Decides a refund request, pays it when it is accepted, and tells the customer.
+        steps:
+          start:
+            definition: The desk gets the order the request is about.
+            reads: { number: /parameters/request/order }
+            writes: { order: /data/order }
+            redirects: [ draft ]
+            calls: org.example.find-order
+          draft:
+            definition: The desk asks for a proposed decision and waits for it.
+            reads: { request: /parameters/request, order: /data/order }
+            writes: { proposal: /data/proposal }
+            redirects: [ sort ]
+            calls: org.example.propose-decision
+          sort:
+            definition: Decides who must confirm the proposal.
+            reads: { proposal: /data/proposal }
+            redirects: [ refuse, approve, pay ]
+            operation:
+              definition: Returns `refuse` when the proposal refuses, `pay` when the amount is at most the limit, and `approve` when it is above.   #! kept: the limit is a setting of the business. Nothing gives it to the operation
+          approve:
+            definition: The desk asks a team lead to approve the refund and waits for the answer.   #! time: no limit. If nobody answers, the run waits for ever
+            reads: { request: /parameters/request, order: /data/order, proposal: /data/proposal }
+            writes: { approval: /data/approval }
+            redirects: [ approved ]
+            calls: org.example.approve-refund
+          approved:
+            definition: Decides what follows the answer of the team lead.
+            reads: { approval: /data/approval }
+            redirects: [ pay, refuse ]
+            operation:
+              definition: Returns `pay` when the approval says yes, and `refuse` when it says no.
+          pay:
+            definition: The desk pays the refund and waits for the answer.
+            reads: { order: /data/order, amount: /data/proposal/amount }
+            writes: { payment: /data/payment }
+            redirects: [ tell ]
+            error: settle
+            calls: org.example.pay-refund
+          settle:
+            definition: After a payment that gave no answer, the desk looks up whether the refund was paid.
+            reads: { order: /data/order }
+            writes: { payment: /data/payment }
+            redirects: [ found ]
+            calls: org.example.find-refund
+          found:
+            definition: Decides whether the refund must be paid again.
+            reads: { payment: /data/payment }
+            redirects: [ tell, pay ]
+            operation:
+              definition: Returns `tell` when a refund was found, and `pay` when none was found.   #! repeat: nothing stops this from going round for ever
+          refuse:
+            definition: The desk notes that the refund is refused.
+            reads: { reason: /data/proposal/reason }
+            writes: { reason: /data/refusal }
+            redirects: [ tell ]
+          tell:
+            definition: The desk tells the customer the outcome and does not wait.
+            reads: { request: /parameters/request, payment: /data/payment, refusal: /data/refusal }
+            redirects: [ end ]
+            triggers: org.example.send-message
+          end: {}
+          error: {}
+    provides: [ org.example.handle-refund ]
+    depends: [ org.example.find-order, org.example.propose-decision, org.example.approve-refund, org.example.pay-refund, org.example.find-refund ]
+    triggers: [ org.example.send-message ]
+  - id: org.example.support.orders
+    name: Order system
+    definition: The system that holds every order of the company.
+    procedures:
+      - id: org.example.find-order
+        name: Find order
+        definition: Gives the order with a given number.
+        steps:
+          start: { definition: The order system looks the order up., reads: { number: /parameters/number }, writes: { order: /data/order }, redirects: [ end ], operation: { definition: Returns the order with the number it receives. } }   #! kept: the orders live in this system. Nothing in the file says so
+          end: {}
+          error: {}
+    provides: [ org.example.find-order ]
+  - id: org.example.support.assistant
+    name: Assistant
+    definition: An AI model that reads a request and proposes a decision.
+    procedures:
+      - id: org.example.propose-decision
+        name: Propose decision
+        definition: Proposes to refund or to refuse, with an amount and a reason.
+        steps:
+          start: { definition: The assistant reads the request and the order and proposes a decision., reads: { request: /parameters/request, order: /parameters/order }, writes: { proposal: /data/proposal }, redirects: [ end ], operation: { definition: 'Returns a proposal: refund or refuse, the amount, and the reason in one sentence.' } }
+          end: {}
+          error: {}
+    provides: [ org.example.propose-decision ]
+  - id: org.example.support.lead
+    name: Team lead
+    definition: The person who confirms refunds above the limit.
+    procedures:
+      - id: org.example.approve-refund
+        name: Approve refund
+        definition: Says yes or no to a proposed refund.
+        steps:
+          start: { definition: The team lead reads the proposal and answers., reads: { request: /parameters/request, order: /parameters/order, proposal: /parameters/proposal }, writes: { approval: /data/approval }, redirects: [ end ], operation: { definition: 'Returns yes or no, and a note.' } }   #! who: nothing says that only a team lead may give this answer
+          end: {}
+          error: {}
+    provides: [ org.example.approve-refund ]
+  - id: org.example.support.payments
+    name: Payment service
+    definition: The outside service that moves money.
+    procedures:
+      - id: org.example.pay-refund
+        name: Pay refund
+        definition: Pays an amount back to the card of an order.
+        steps:
+          start: { definition: The payment service pays the amount back., reads: { order: /parameters/order, amount: /parameters/amount }, writes: { payment: /data/payment }, redirects: [ end ], operation: { definition: Pays the amount back to the card of the order and returns the id of the refund. } }   #! repeat: nothing says this must not be done twice
+          end: {}
+          error: {}
+      - id: org.example.find-refund
+        name: Find refund
+        definition: Says whether a refund was paid for an order.
+        steps:
+          start: { definition: The payment service looks for a refund of the order., reads: { order: /parameters/order }, writes: { payment: /data/payment }, redirects: [ end ], operation: { definition: 'Returns the refund paid for the order, or nothing.' } }
+          end: {}
+          error: {}
+    provides: [ org.example.pay-refund, org.example.find-refund ]
+  - id: org.example.support.mailer
+    name: Mailer
+    definition: The service that sends messages to customers.
+    procedures:
+      - id: org.example.send-message
+        name: Send message
+        definition: Sends the outcome of a request to the customer.
+        steps:
+          start: { definition: The mailer writes and sends the message., reads: { request: /parameters/request, payment: /parameters/payment, refusal: /parameters/refusal }, redirects: [ end ], operation: { definition: Sends the customer a message that says what was decided and why. } }
+          end: {}
+          error: {}
+    provides: [ org.example.send-message ]
+wiring:
+  - { procedure: org.example.handle-refund, unit: org.example.support.desk, definition: Refund requests are handled by the refund desk. }
+  - { procedure: org.example.find-order, unit: org.example.support.orders, definition: Orders are looked up in the order system. }
+  - { procedure: org.example.propose-decision, unit: org.example.support.assistant, definition: Decisions are proposed by the assistant. }
+  - { procedure: org.example.approve-refund, unit: org.example.support.lead, definition: Refunds above the limit are confirmed by the team lead. }
+  - { procedure: org.example.pay-refund, unit: org.example.support.payments, definition: Refunds are paid by the payment service. }
+  - { procedure: org.example.find-refund, unit: org.example.support.payments, definition: Paid refunds are looked up in the payment service. }
+  - { procedure: org.example.send-message, unit: org.example.support.mailer, definition: Customers are told by the mailer. }
