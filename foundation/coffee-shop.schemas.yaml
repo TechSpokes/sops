@@ -264,6 +264,63 @@ components:
             parameters: { $ref: '#/components/schemas/HandOverDrinkParameters' }
             data: { $ref: '#/components/schemas/HandOverDrinkData' }
 
+    PutDrinkParameters:
+      type: object
+      required: [drink]
+      properties:
+        drink: { $ref: '#/components/schemas/Drink' }
+    PutDrinkData:
+      type: object
+    PutDrinkContext:
+      allOf:
+        - $ref: '#/components/schemas/Context'
+        - properties:
+            parameters: { $ref: '#/components/schemas/PutDrinkParameters' }
+            data: { $ref: '#/components/schemas/PutDrinkData' }
+
+    TakeDrinkParameters:
+      type: object
+      required: [number]
+      properties:
+        number: { $ref: '#/components/schemas/OrderNumber' }
+    TakeDrinkData:
+      type: object
+      properties:
+        drink: { $ref: '#/components/schemas/Drink' }
+    TakeDrinkContext:
+      allOf:
+        - $ref: '#/components/schemas/Context'
+        - properties:
+            parameters: { $ref: '#/components/schemas/TakeDrinkParameters' }
+            data: { $ref: '#/components/schemas/TakeDrinkData' }
+
+    ListDrinksParameters:
+      type: object
+    ListDrinksData:
+      type: object
+      required: [drinks]
+      properties:
+        drinks:
+          type: array
+          items: { $ref: '#/components/schemas/Drink' }
+    ListDrinksContext:
+      allOf:
+        - $ref: '#/components/schemas/Context'
+        - properties:
+            parameters: { $ref: '#/components/schemas/ListDrinksParameters' }
+            data: { $ref: '#/components/schemas/ListDrinksData' }
+
+    # What a unit keeps
+
+    Counter:
+      description: What the counter keeps.
+      type: object
+      required: [drinks]
+      properties:
+        drinks:
+          type: array
+          items: { $ref: '#/components/schemas/Drink' }
+
     # What a step passes or expects, where it is not the whole of parameters or data
 
     PaymentGiven:

@@ -293,13 +293,10 @@ units:
           schema: { $ref: coffee-shop.schemas.yaml#/components/schemas/StageDrinkContext }
         steps:
           start:
-            definition: The server takes the drink from the barista and keeps it at the counter.
+            definition: The server takes the drink from the barista, puts it on the counter and waits until the counter has it.
             reads: { drink: /parameters/drink }
             redirects: [ call ]
-            passes: { $ref: coffee-shop.schemas.yaml#/components/schemas/StageDrinkParameters }
-            operation:
-              definition: Puts the drink on the counter and keeps it until it is handed over.
-              details: The server keeps the staged drinks, each with its number.
+            calls: coffee.put-drink
           call:
             definition: The server calls out the name or number of the staged drink and does not wait.
             details: A customer who has left does not hear it. The drink stays at the counter.
@@ -315,15 +312,12 @@ units:
           schema: { $ref: coffee-shop.schemas.yaml#/components/schemas/HandOverDrinkContext }
         steps:
           start:
-            definition: The server checks the receipt against the staged drinks and hands over the drink.
-            reads: { receipt: /parameters/receipt }
+            definition: The server reads the number on the receipt, asks the counter for the drink with that number and waits for it.
+            details: A drink is handed over once. It then leaves the counter.
+            reads: { number: /parameters/receipt/number }
             writes: { drink: /data/drink }
             redirects: [ end ]
-            passes: { $ref: coffee-shop.schemas.yaml#/components/schemas/HandOverDrinkParameters }
-            expects: { $ref: coffee-shop.schemas.yaml#/components/schemas/HandOverDrinkData }
-            operation:
-              definition: Takes from the counter the drink with the number on the receipt and returns it, or nothing when no such drink is staged.
-              details: A drink is handed over once. It then leaves the counter.
+            calls: coffee.take-drink
           end: {}
           error: {}
     provides:
@@ -331,10 +325,76 @@ units:
         definition: The server takes the drink from the barista and keeps it at the counter.
       - procedure: coffee.hand-over-drink
         definition: The server checks the receipt against the ticket and hands over the drink.
+    depends:
+      - procedure: coffee.put-drink
+        definition: The server puts each finished drink on the counter and waits until the counter has it.
+      - procedure: coffee.take-drink
+        definition: The server asks the counter for the drink with the number on a receipt and waits for it.
     triggers:
       - procedure: coffee.announce-order
         definition: The server calls out the name or number of a staged drink and does not wait.
         details: A customer who has left does not hear it. The drink stays at the counter.
+
+  - id: coffee.shop.counter
+    name: Counter
+    definition: The place where finished drinks wait to be collected.
+    details: What is on the counter belongs to no single order. A drink stays there until it is taken.
+    schema: { $ref: coffee-shop.schemas.yaml#/components/schemas/Counter }
+    procedures:
+      - id: coffee.put-drink
+        name: Put drink
+        definition: Receives a finished drink and keeps it.
+        context:
+          schema: { $ref: coffee-shop.schemas.yaml#/components/schemas/PutDrinkContext }
+        steps:
+          start:
+            definition: The counter receives the drink and keeps it.
+            reads: { drink: /parameters/drink }
+            redirects: [ end ]
+            passes: { $ref: coffee-shop.schemas.yaml#/components/schemas/PutDrinkParameters }
+            operation:
+              definition: Keeps the drink it receives until it is taken.
+          end: {}
+          error: {}
+      - id: coffee.take-drink
+        name: Take drink
+        definition: Gives back the drink with a given number and no longer keeps it.
+        context:
+          schema: { $ref: coffee-shop.schemas.yaml#/components/schemas/TakeDrinkContext }
+        steps:
+          start:
+            definition: The counter gives back the drink with the number asked for.
+            reads: { number: /parameters/number }
+            writes: { drink: /data/drink }
+            redirects: [ end ]
+            passes: { $ref: coffee-shop.schemas.yaml#/components/schemas/TakeDrinkParameters }
+            expects: { $ref: coffee-shop.schemas.yaml#/components/schemas/TakeDrinkData }
+            operation:
+              definition: Returns the drink kept under the number it receives and stops keeping it. Returns nothing when no drink has that number.
+          end: {}
+          error: {}
+      - id: coffee.list-drinks
+        name: List drinks
+        definition: Says which drinks are waiting.
+        context:
+          schema: { $ref: coffee-shop.schemas.yaml#/components/schemas/ListDrinksContext }
+        steps:
+          start:
+            definition: The counter shows the drinks it keeps.
+            writes: { drinks: /data/drinks }
+            redirects: [ end ]
+            expects: { $ref: coffee-shop.schemas.yaml#/components/schemas/ListDrinksData }
+            operation:
+              definition: Returns the drinks it keeps, in the order they were put.
+          end: {}
+          error: {}
+    provides:
+      - procedure: coffee.put-drink
+        definition: The counter receives a finished drink and keeps it.
+      - procedure: coffee.take-drink
+        definition: The counter gives back the drink with a given number.
+      - procedure: coffee.list-drinks
+        definition: The counter shows which drinks are waiting.
 
 wiring:
   - procedure: coffee.take-order
@@ -360,10 +420,19 @@ wiring:
     definition: Drinks are made by the barista.
   - procedure: coffee.stage-drink
     unit: coffee.shop.server
-    definition: Finished drinks are kept by the server at the pickup counter.
+    definition: Finished drinks are received by the server at the pickup counter.
   - procedure: coffee.announce-order
     unit: coffee.shop.customer
     definition: The call for a staged drink goes to the customer.
   - procedure: coffee.hand-over-drink
     unit: coffee.shop.server
     definition: Drinks are handed over by the server.
+  - procedure: coffee.put-drink
+    unit: coffee.shop.counter
+    definition: Finished drinks are kept on the counter.
+  - procedure: coffee.take-drink
+    unit: coffee.shop.counter
+    definition: Drinks are taken from the counter.
+  - procedure: coffee.list-drinks
+    unit: coffee.shop.counter
+    definition: The counter says which drinks are waiting.

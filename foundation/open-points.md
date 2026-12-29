@@ -6,21 +6,45 @@ This list holds what is still open in the drafts, and what the example exposed.
 
 ## What the example exposed
 
-The example file now has steps, a context and operations for each of its ten
-procedures. It was run across its units: five situations, by a small
-interpreter that follows the drafts.
+The example file has steps, a context and operations for each of its
+procedures. A small program played the engine: it read the file and followed
+the steps as the drafts say. Each place where it could not go on is listed
+here.
 
-It gave the expected result in all five. These points came out of writing and
-running it.
+### What was missing in the example, not in the drafts
+
+The example had no counter. The work of the server, "put the drink on the
+counter", needed a thing that was not in the file.
+
+The counter is now a unit with three procedures. It receives a drink, gives
+back the drink with a given number, and says which drinks are waiting. The
+server calls the counter and has no work of its own left to build.
+
+A drink put on the counter in one run was taken in a later run. What the
+counter keeps belongs to the counter, not to a run.
+
+The sentence that exposed the gap is in the operation draft: "What an
+operation needs is in what it receives." An operation that needs something it
+does not receive points to a thing that is missing from the model.
+
+The file did not catch this by itself. The counter was hidden in a sentence
+of an operation, and the check passed. The gap showed when the work had to be
+built.
+
+To look at in the same way:
+
+| Point | Where it is written today |
+| --- | --- |
+| The register keeps the price list, the orders and the last number given | In the details of two operations of the register |
+| The customer keeps the receipt between paying and collecting | In the details of an operation of the customer |
+| The barista takes tickets in the order they arrive | In the details of an operation of the barista |
 
 ### What the drafts cannot say
 
 | Point | Where it showed |
 | --- | --- |
-| What a unit keeps between runs. The operation draft says an operation needs only what it receives. Five of the eleven operations keep or use something else: a price list, the orders and their last number, the drinks waiting at the counter, the receipts a person holds | Operation |
-| A step that calls a procedure cannot route on what comes back. Routing takes a second step with its own operation. Two of the eleven operations only turn a value into a landing point | Step |
-| How a run starts by itself. One unit depends on a procedure, and none of its own procedures calls it: the part where that unit decides to ask is written nowhere. The test played that part | Unit, procedure |
-| That a unit executes one thing at a time, in the order of arrival. It is written only as a sentence in the details of an operation | Unit |
+| A step that calls a procedure cannot route on what comes back. Routing takes a second step with its own operation. Two of the twelve operations only turn a value into a landing point | Step |
+| How a run starts by itself. One unit depends on a procedure, and none of its own procedures calls it: the part where that unit decides to ask is written nowhere. The program played that part | Unit, procedure |
 
 ### What the drafts say wrongly
 
@@ -42,7 +66,7 @@ running it.
 
 | Point | Count |
 | --- | --- |
-| A step that calls or triggers a procedure says the same sentence as the interaction of its unit with that procedure | 9 of 9 |
+| A step that calls or triggers a procedure says nearly the same sentence as the interaction of its unit with that procedure | 11 of 11 |
 | The example had to bring its own schemas for the context, `meta` and the error, because the specification gives none yet | 3 |
 
 ### What held
@@ -51,7 +75,7 @@ running it.
 - An outcome of the business that ends a procedure normally, and a failure
   that climbs through three units with the address of the step where it
   happened.
-- One run read from the log as one tree of 30 entries, each with its unit.
+- One run read from the log as one tree, each entry with its unit.
 - A wrong request refused at the door, with every wrong field listed.
 - The check that compares what a unit depends on with what its steps call. It
   found the one point above.
