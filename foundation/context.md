@@ -59,8 +59,9 @@ These keys are taken from its position when they are not written:
 
 When a procedure is entered, `data` is an empty object.
 
-The context is checked against its schema twice: when the procedure is
-entered, and at `end`. In between, `data` is being built.
+When a procedure is entered, what the caller gives is checked against the
+schema of the context: `authority` and `parameters`. At `end`, the whole
+context is checked. In between, `data` is being built.
 
 ## Error
 
