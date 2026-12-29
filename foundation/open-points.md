@@ -94,9 +94,25 @@ in the file then says what a price list looks like.
 | --- | --- |
 | The authority of a triggered procedure | The authority of the step that triggered it |
 | The run of a triggered procedure, and its place in the log | The same run. Its entry names the triggering step as parent |
-| A place in `reads` that holds nothing | The member is left out of what is passed. `passes` decides whether that is accepted |
 | A member named in `writes` that does not come back | Nothing is written. `expects` decides whether that is accepted |
 | An error in a triggered procedure | It reaches nobody. It is in the log only |
+
+### Tried, not agreed: a check on what a step reads
+
+A step that reads a place that can never hold anything is reported before any
+run. The check uses only `reads`, `writes`, `redirects` and the schema of the
+context.
+
+| Case | Reported before any run |
+| --- | --- |
+| The example as it is, 34 places read | Nothing |
+| A place under `/data` that no step writes | Yes |
+| A place under `/data` written only by a step that cannot run before | Yes |
+| A place the schema of the context does not name | Yes |
+| A place written on one branch only and read after both branches | No. At run time the schema in `passes` refuses it |
+
+Not tried: following every path. It would report the last case, and it would
+need the schema in `passes` to know whether the name is needed.
 
 ### What repeats
 

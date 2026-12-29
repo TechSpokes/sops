@@ -81,7 +81,9 @@ Any implementation that satisfies them can be hooked on the step.
 ## How data moves
 
 The step passes an object. It has one member for each name in `reads`, holding
-what is at the place.
+what is at the place. When a place holds nothing, the step passes nothing for
+that name. The schema in `passes`, or the implementation, refuses it when the
+name is needed.
 
 What comes back is an object. Each member named in `writes` is written at its
 place.
