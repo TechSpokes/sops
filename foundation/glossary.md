@@ -35,11 +35,8 @@ One word has one meaning. These are the words of the foundation documents.
 
 ## Who defines what
 
-| Defined by | What |
-| --- | --- |
-| A unit | Its procedures |
-| A procedure | Its steps |
-| A step | Its operation, unless the step calls or triggers a procedure |
+A unit defines its procedures. A procedure defines its steps. A step defines
+its operation, unless it calls or triggers a procedure.
 
 ## Executing a procedure
 

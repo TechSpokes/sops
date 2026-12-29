@@ -25,6 +25,7 @@ The [unit](unit.md) document is locked and was not touched.
 | --- | --- |
 | One word, "executes", where it says "does", "carries out" and "executes" | Wording |
 | "A unit that does a procedure executes code. How is not defined in this document." It is now defined in the procedure document | Wording |
+| A procedure is written out "with at least `id`, `name` and `definition`". It now has `steps` as well | Addition |
 | Two rows in its check: a step calls a procedure that its unit neither executes nor lists in `depends`; a `depends` that no step calls. The same for `triggers` | Addition |
 
 ## Not written yet
@@ -32,7 +33,7 @@ The [unit](unit.md) document is locked and was not touched.
 | Missing | Why it matters |
 | --- | --- |
 | The base objects as schemas: concept, unit, interaction, wire, procedure, step, operation, context, error, log entry | Everything is prose today. An engine reads schemas. `schema` on each thing refers to them |
-| One complete example across several units, with steps, contexts and operations | The rules have been run on one unit only |
+| One complete example across several units, with steps, contexts and operations. The procedures of the example file have no steps yet | The drafts have been run on one unit only |
 | A marker that says which version of the specification a document follows | A reader must know what it is reading |
 
 ## The test run

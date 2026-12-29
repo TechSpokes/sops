@@ -25,13 +25,8 @@ implementation.
 
 ## Who defines an operation
 
-Each thing is defined by the thing responsible for it:
-
-| Defined by | What |
-| --- | --- |
-| A unit | Its procedures |
-| A procedure | Its steps |
-| A step | Its operation, unless the step calls or triggers a procedure |
+A unit defines its procedures. A procedure defines its steps. A step defines
+its operation, unless it calls or triggers a procedure.
 
 An operation is written inside its step, under `operation`. A step has at most
 one operation. An operation is written nowhere else.

@@ -201,7 +201,7 @@ implementation on the address of the step.
 | Finding | Reported when |
 | --- | --- |
 | Unknown step | A landing point or an error exit names a step that is not in the procedure |
-| Missing step | A procedure with steps has no `start`, `end` or `error` step |
+| Missing step | A procedure has no `start`, `end` or `error` step |
 | Unread list | `each` names a place that is not in `reads` |
 | Too much work | A step has more than one of `operation`, `calls` and `triggers` |
 | No definition | A step other than `end` and `error`, or an operation, has no `definition` |

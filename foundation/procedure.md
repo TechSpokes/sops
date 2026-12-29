@@ -13,7 +13,7 @@ Its `schema` defines the object it is: the procedure object.
 
 | Key | Holds |
 | --- | --- |
-| `steps` | The [steps](step.md) of the procedure, each under its key. Optional |
+| `steps` | The [steps](step.md) of the procedure, each under its key |
 | `context` | The [context](context.md) the procedure runs on |
 
 ## The outside
@@ -30,7 +30,7 @@ procedure accepts. The shape of `data` is what it gives back.
 
 ## Start, end and error
 
-A procedure with steps has these three:
+A procedure defines its steps. Every procedure has these three:
 
 | Step | What it is | What it holds |
 | --- | --- | --- |
@@ -42,14 +42,6 @@ A procedure with steps has these three:
 take a standard definition: "Returns the context." and "Returns the error."
 
 The error that `error` returns is the last one in `meta.errors` of the context.
-
-## A procedure without steps
-
-`steps` is optional. A procedure without `steps` is not written out: the
-specification says what it is, not how it is executed.
-
-When a unit of the system executes such a procedure, the procedure itself is
-what must be implemented. It receives its `parameters` and returns its `data`.
 
 ## What a procedure tells
 
