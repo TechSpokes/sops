@@ -23,10 +23,18 @@ implementation.
 | Operation | The work, described | In the specification |
 | Implementation | The code that does the work | Outside the specification. An engine hooks it on the step |
 
-## Where an operation is written
+## Who defines an operation
+
+Each thing is defined by the thing responsible for it:
+
+| Defined by | What |
+| --- | --- |
+| A unit | Its procedures |
+| A procedure | Its steps |
+| A step | Its operation, unless the step calls or triggers a procedure |
 
 An operation is written inside its step, under `operation`. A step has at most
-one operation.
+one operation. An operation is written nowhere else.
 
 Work that several steps need is a [procedure](procedure.md). A procedure is
 written once and called by its id.
@@ -50,12 +58,19 @@ written:
 
 A written key is kept.
 
-## Two definitions
+## Step and operation
 
-The `definition` of a step says what the slot is for in the procedure.
+| | Says | Its scope |
+| --- | --- | --- |
+| Step | What the slot is, and what kind of work happens there | The procedure: the context, the landing points and the error exit |
+| Operation | What the implementer needs to build the work | The work alone: what it receives, what it returns and what it must do |
 
-The `definition` of an operation says what the work is. `details` holds the
-rules and the reasons the implementer needs.
+An operation knows nothing of the procedure it is used in. It does not see the
+context. For a step that routes, it knows the landing points only as the
+values it may return.
+
+The `definition` of an operation says what the work must do. Its `details`
+hold the rules and the reasons the implementer needs.
 
 ## What an operation may use
 
@@ -90,7 +105,3 @@ details: The number never goes below zero. Given zero, the operation fails.
 receives: { $ref: 'schemas.yaml#/components/schemas/NumberIn' }
 returns:  { $ref: 'schemas.yaml#/components/schemas/NumberOut' }
 ```
-
-## Not settled
-
-- Whether an operation can also be written once and named by several steps.

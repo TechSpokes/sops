@@ -7,6 +7,9 @@ the next step.
 
 A procedure is built of steps. The steps carry the logic of the procedure.
 
+The `definition` of a step says what the slot is in the procedure, and what
+kind of work happens there.
+
 A step is an extension of a [concept](concept.md). It inherits `id`, `name`,
 `definition`, `details` and `schema`.
 
@@ -102,6 +105,9 @@ step writes it at `/data/review`.
 | None of them | Nothing. What the step passes is what comes back | |
 
 A step has at most one of `operation`, `calls` and `triggers`.
+
+A step defines its [operation](operation.md), unless it calls or triggers a
+procedure.
 
 A step with none of them moves values from one place to another without code.
 

@@ -33,6 +33,14 @@ One word has one meaning. These are the words of the foundation documents.
 | `schema` | Defines the object the thing is, whole. The same meaning on every extension |
 | Taken from position | A key that is not written takes its value from where the thing is written. A written key is kept |
 
+## Who defines what
+
+| Defined by | What |
+| --- | --- |
+| A unit | Its procedures |
+| A procedure | Its steps |
+| A step | Its operation, unless the step calls or triggers a procedure |
+
 ## Executing a procedure
 
 | Word | Meaning |

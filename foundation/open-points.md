@@ -9,7 +9,6 @@ still open.
 
 | Document | Point |
 | --- | --- |
-| [Operation](operation.md) | Whether an operation can also be written once and named by several steps |
 | [Step](step.md) | Different procedures at the same time, waiting for all. Proposed: `calls` may be a list, joined like `each` |
 | [Step](step.md) | A time limit on a step. Proposed: not now |
 | [Step](step.md), [Log](log.md) | Whether a triggered procedure belongs to the same run, and how its log entry is tied to the step that triggered it |
