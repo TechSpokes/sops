@@ -46,16 +46,34 @@ engine that the drinks must be stored somewhere that is not on the run. The
 only sign is a sentence in an operation, which a person can read and an
 engine cannot.
 
-A schema defines what a thing is. It does not store anything, and it does not
-say where the data of the thing is stored.
+A schema describes the shape and the behaviour of a thing. It does not hold
+the values of one instance, and it does not say where they are stored.
 
-To settle: what in the file tells an engine that data must be stored outside
-the runs, what that data is, and who reads and writes it.
+Direction, not yet written into the drafts or the example: a unit that must
+keep something outside the context requires that from its environment. The
+need bubbles up, or a unit provides the storage. The need is written where
+the work is, as a step that says "store" or "retrieve the price list".
 
-Tried on a scratch copy, not agreed: a step may read and write a place that
-is not on the run. The operation receives what is stored and returns what is
-to be stored. The engine can then list, before any run, each stored place
-with the steps that read and write it.
+Dropped: a place outside the run that a step reads and writes. State is not
+an address inside the run.
+
+Tried on a copy in memory, with the price list only. Today the operation of
+`coffee.price-order` receives an order and must return a price. The price
+list is named only in its `details`, and the check reports nothing. With a
+first step that calls `coffee.retrieve-price-list`, the check of the unit
+document reports that the register asks for it, that the shop has no unit
+wired to give it, and that the shop does not ask for it outside. With a unit
+that provides it and a wire, the check reports nothing.
+
+Seen in the same run: six of the twelve operations must return a value they
+never receive. They are the price, the order number, the drink taken, the
+drinks listed, the receipt held and the payment outcome. The first five are
+kept from before the run. The last comes from the bank. The comparison is by
+field name, so it is a hint for a reader and not a check.
+
+To settle: where a procedure is written when no unit in the file executes
+it. This is the case when the shop asks outside for its price list. Nothing
+in the file then says what a price list looks like.
 
 ### What the drafts cannot say
 
