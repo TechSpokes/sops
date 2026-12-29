@@ -21,7 +21,7 @@ back the drink with a given number, and says which drinks are waiting. The
 server calls the counter and has no work of its own left to build.
 
 A drink put on the counter in one run was taken in a later run. What the
-counter keeps belongs to the counter, not to a run.
+counter keeps does not belong to a run.
 
 The sentence that exposed the gap is in the operation draft: "What an
 operation needs is in what it receives." An operation that needs something it
@@ -38,6 +38,24 @@ To look at in the same way:
 | The register keeps the price list, the orders and the last number given | In the details of two operations of the register |
 | The customer keeps the receipt between paying and collecting | In the details of an operation of the customer |
 | The barista takes tickets in the order they arrive | In the details of an operation of the barista |
+
+### Open: data that must outlive the runs
+
+The counter has a procedure that stores drinks. Nothing in the file tells an
+engine that the drinks must be stored somewhere that is not on the run. The
+only sign is a sentence in an operation, which a person can read and an
+engine cannot.
+
+A schema defines what a thing is. It does not store anything, and it does not
+say where the data of the thing is stored.
+
+To settle: what in the file tells an engine that data must be stored outside
+the runs, what that data is, and who reads and writes it.
+
+Tried on a scratch copy, not agreed: a step may read and write a place that
+is not on the run. The operation receives what is stored and returns what is
+to be stored. The engine can then list, before any run, each stored place
+with the steps that read and write it.
 
 ### What the drafts cannot say
 

@@ -339,7 +339,6 @@ units:
     name: Counter
     definition: The place where finished drinks wait to be collected.
     details: What is on the counter belongs to no single order. A drink stays there until it is taken.
-    schema: { $ref: coffee-shop.schemas.yaml#/components/schemas/Counter }
     procedures:
       - id: coffee.put-drink
         name: Put drink
