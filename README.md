@@ -18,10 +18,9 @@ reference tools. It contains no production engine.
 
 The current version is **2.0**. Start at [its pages](docs/v2/README.md).
 
-It is not frozen yet. It may still change until two things are done: a
-reader who did not write the pages has applied them, and a real business has
-been described with it. After that its files stay byte for byte, as those of
-the [earlier versions](#earlier-versions) do.
+It is not frozen yet. It may still change until a real business has been
+described with it. After that its files stay byte for byte, as those of the
+[earlier versions](#earlier-versions) do.
 
 ## Try it
 

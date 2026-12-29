@@ -88,8 +88,9 @@ the scripts in `examples/scripts`. `tools/support-example.mjs`,
   with their expected results are the authority for a program that reads it.
   The schemas and the tools are examples.
 - **The definition pages use neutral examples**, with `org.example` ids. The
-  coffee shop and the other three systems appear in `docs/v2/examples.md` and
-  under `examples/v2` only.
+  coffee shop appears in `docs/v2/examples.md` and under `examples/v2` only.
+  Where a page shows what a tool prints, it is printed for the office of
+  `conformance/v2/cases/valid.yaml` or for the refund example.
 - **A finding has a stable code.** A new finding needs a row in
   `docs/v2/check.md`, a case in `conformance/v2/cases` and its entry in
   `conformance/v2/expected.json`. `test/v2-check.test.mjs` fails when a code

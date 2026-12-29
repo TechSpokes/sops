@@ -13,7 +13,7 @@ retrieves. What nobody provides can therefore be found by reading.
 | --- | --- |
 | `code` | What kind of finding it is. Stable: programs match on it |
 | `level` | `invalid`, `error` or `report` |
-| `at` | Where it is: the address of a step, the id of a unit or a procedure, an interaction, a wire, or a path into the document |
+| `at` | Where it is: one thing of the document. See [where a finding is](#where-a-finding-is) |
 | `detail` | One finding in plain words, for a person |
 | `suggest` | Optional. What would correct it. A suggestion is not part of the document until it is written |
 
@@ -28,6 +28,45 @@ retrieves. What nobody provides can therefore be found by reading.
 ```
 
 The words of `detail` are not fixed. The code, the level and the place are.
+
+Each thing that is wrong has its own finding. A step whose landing point and
+whose error exit both name a step that is not in the procedure has two
+findings, with the same code and the same place.
+
+## Where a finding is
+
+`at` names one thing of the document.
+
+| Thing | Written in `at` as |
+| --- | --- |
+| A unit or a procedure | Its id |
+| A step | Its address: the id of the procedure, a dot, the key of the step |
+| An operation | The address of its step, then `.operation` |
+| An interaction | Its `id`. When it has none: the id of the unit, then `provides`, `depends` or `triggers`, then the id of the procedure, with a space between them |
+| A wire | Its `id`. When it has none: the id of the environment, then `wires`, then the id of the procedure, with a space between them |
+| A place in a malformed document | A path with `/` before each key or position: `/units/0`. `/` alone is the document |
+
+`org.example.office.clerk depends org.example.file-letter` is an interaction.
+`org.example.office wires org.example.file-letter` is a wire.
+
+A finding is at the thing that carries what is wrong. Where a reader could
+place it elsewhere:
+
+| Finding | Is at |
+| --- | --- |
+| `MALFORMED` | The value that is wrong. For an unknown key or a missing key: the object that holds it or lacks it |
+| `DUPLICATE_ID`, `PROCEDURE_TWICE`, `UNWRITTEN` | The id itself |
+| `DUPLICATE_NAME` | The name itself |
+| `CROSS_BOUNDARY` | For a step that calls or triggers: the step. For a `depends` or `triggers` of an enclosed unit: the environment that has no way to the procedure |
+| `NOT_PROVIDED`, `UNUSED`, `ROOT_DEPENDS` | The interaction |
+| `MISSING_STEP` | The procedure |
+| `NO_SCHEMA` | The procedure, for the schema of its context. The step, for `passes` and `expects` |
+| `NO_DEFINITION` | The interaction, the wire, the step or the operation that has none |
+| `UNKNOWN_SCHEMA` | The thing that holds the reference: a unit, an interaction, a wire, a procedure, a step, or an operation for `receives`, `returns`, `retrieves` and `stores` |
+| `TWO_SHAPES` | The operation that comes second in the document |
+
+Every other finding about a step is at the step, and every finding about a
+wire is at the wire.
 
 ## Levels
 
@@ -50,15 +89,41 @@ A document passes when it has no finding of level `invalid` or `error`.
 When a document is malformed, only these findings are reported. The others
 need a well formed document.
 
+The form asks for these keys:
+
+| Thing | Must have |
+| --- | --- |
+| The document | `sops`, `id`, `name`, `definition` |
+| A unit that is written out | `id`, `name`, `definition` |
+| A procedure that is written out | `id`, `name`, `definition`, `steps` |
+| An interaction written as an object | `procedure` |
+| A wire | `procedure`, `unit` |
+| A reference to a schema | `$ref` |
+
+A step and an operation have no key that must be there. A `definition` that
+is missing on one of them, on an interaction or on a wire is
+`NO_DEFINITION`, a report. A step without `redirects` is well formed: it is
+`NO_LANDING_POINT`.
+
+A key that these pages do not name is an unknown key. The key of a step
+holds no dot and is not `context`.
+
 ### Names
 
 | Code | Level | Reported when |
 | --- | --- | --- |
-| `DUPLICATE_ID` | invalid | An `id` is used twice in the root |
-| `DUPLICATE_NAME` | invalid | A `name` is used twice in the root |
+| `DUPLICATE_ID` | invalid | An `id` that is written is used twice in the root |
+| `DUPLICATE_NAME` | invalid | A `name` that is written is used twice in the root |
 | `PROCEDURE_TWICE` | invalid | A procedure is written out more than once |
 | `UNWRITTEN` | report | A procedure or a unit is named and written out nowhere in the root. A procedure the root depends on or triggers is not reported: it is outside by the word of the root |
 | `NO_DEFINITION` | report | An interaction, a wire, a step other than `end` and `error`, or an operation has no `definition` |
+
+An `id` and a `name` count when they are written. Those taken from the
+position of a thing do not. A procedure written out twice is `PROCEDURE_TWICE`
+alone, and two wires for one procedure are `WIRE_TWICE` alone.
+
+A unit is named in `units`, by its id alone. The unit that a wire names is a
+matter of the wire.
 
 ### Units
 
@@ -70,7 +135,12 @@ need a well formed document.
 | `CROSS_BOUNDARY` | error | A unit asks for a procedure, and the unit that is asked has no way to it. Reported for a `depends` or `triggers` of an enclosed unit, and for a step that calls or triggers |
 | `NOT_PROVIDED` | error | A unit provides a procedure, and it neither executes it nor has a wire for it |
 | `ROOT_DEPENDS` | report | The root depends on a procedure. Whoever runs the system gives it |
-| `UNUSED` | report | A unit lists a procedure in `depends` or `triggers`, and no step of the unit and no enclosed unit asks for it |
+| `UNUSED` | report | A unit lists a procedure in `depends` and none of its steps calls it, or in `triggers` and none of its steps triggers it, and no unit it encloses lists it the same way |
+
+What is wrong with a wire is reported once, at the wire, with one code. A
+wire to a unit outside the environment is `WIRE_OUTSIDE` alone. The requests
+that cannot be answered because of a wrong wire are not reported as
+`CROSS_BOUNDARY`.
 
 ### Steps
 
@@ -102,7 +172,7 @@ need a well formed document.
 | `UNNAMED_PLACE` | error | A step reads or writes a place that the schema of the context does not name |
 | `NOTHING_WRITTEN` | error | A step reads a place under `/data`, and no step that can run before it writes there |
 | `TWO_SHAPES` | invalid | Two operations of one unit name the same kept thing with two schemas |
-| `NO_SCHEMA` | report | A procedure has no schema of its context; a step passes data to an operation and has no `passes`; a step writes what its operation returns and has no `expects` |
+| `NO_SCHEMA` | report | A procedure has no schema of its context; a step reads at least one place for its operation, and neither the step has `passes` nor the operation `receives`; a step that does not route writes what its operation returns, and neither the step has `expects` nor the operation `returns` |
 
 ## What the two data findings mean
 
@@ -110,9 +180,13 @@ A step that reads a place where nothing was put passes nothing to its work.
 During a run, the schema in `passes` or the implementation refuses it, and
 the step takes its error exit. The check finds the same before any run.
 
-`UNNAMED_PLACE` asks the schema: is there such a place at all? It is not
-reported when the schema leaves the question open, for an object that allows
-any member.
+`UNNAMED_PLACE` asks the schema: is there such a place at all? A place is
+named when each part of its path is listed under `properties`, followed
+through `$ref`, `allOf`, `anyOf` and `oneOf`. A member is also named when
+the object gives a schema in `additionalProperties`, and a position when a
+list gives `items`. The finding is reported when an object lists its
+`properties` and the part is not among them. It is not reported when the
+schema leaves the question open: an object that lists no properties.
 
 `NOTHING_WRITTEN` asks the steps: can anything have been put there? A step
 can run before another when the other is reached from it, through landing

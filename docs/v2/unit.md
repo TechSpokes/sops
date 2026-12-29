@@ -41,7 +41,10 @@ All keys are optional arrays.
 | `units` | units | Units the unit encloses |
 | `wiring` | wires | Which unit executes a procedure in this environment |
 
-An item of `units` is the id of a unit, or the unit written out.
+An item of `units` is the unit written out, or the id of a unit as a string.
+An id alone names a unit that is not written yet: the
+[check](check.md) reports it as `UNWRITTEN` until the unit is written out in
+its place.
 
 `provides`, `depends` and `triggers` name procedures. They do not name units.
 
@@ -52,7 +55,8 @@ with `id`, `name`, `definition` and `steps`.
 
 Everywhere else the procedure is named by its id: in `provides`, `depends`,
 `triggers`, in a wire, in a step that calls or triggers it, and in
-`procedures` of another unit that executes the same procedure.
+`procedures` of another unit that executes the same procedure. There it is
+an item that is the id as a string.
 
 How a unit executes a procedure is defined in the
 [procedure](procedure.md) document.
@@ -202,4 +206,4 @@ Each finding has a code. The codes and their levels are listed in the
 | An `id` or a `name` is used twice in the root | `DUPLICATE_ID`, `DUPLICATE_NAME` |
 | An interaction or a wire without `definition` | `NO_DEFINITION` |
 | A `depends` of the root | `ROOT_DEPENDS` |
-| A `depends` or `triggers` that no step of the unit and no enclosed unit uses | `UNUSED` |
+| A `depends` that no step of the unit calls, or a `triggers` that no step of the unit triggers, and that no enclosed unit lists the same way | `UNUSED` |

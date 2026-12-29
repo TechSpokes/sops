@@ -111,6 +111,8 @@ A step defines its [operation](operation.md), unless it calls or triggers a
 procedure.
 
 A step with none of them moves values from one place to another without code.
+It cannot make a value. A fixed value, such as the reason of a refusal, is
+what an operation returns.
 
 ## Transform or route
 
@@ -144,6 +146,26 @@ A step takes the error exit when the system did not work:
 The [error](context.md#error) states everything that is wrong: what came back
 and what was allowed, field by field.
 
+A step has one error exit, for every kind of error. The step it leads to can
+read the error and route on its kind:
+
+```yaml
+file:
+  definition: The clerk has the answer filed and waits one minute at most.
+  reads:  { answer: /data/answer }
+  writes: { reference: /data/reference }
+  redirects: [end]
+  error: why
+  within: PT1M
+  calls: org.example.file-letter
+why:
+  definition: Decides what to do about a filing that did not work.
+  reads: { errors: /meta/errors }
+  redirects: [late, broken]
+  operation:
+    definition: Returns `late` when no answer came in time, and `broken` otherwise.
+```
+
 ## A limit on waiting
 
 | Key | Holds |
@@ -176,6 +198,9 @@ Without `each`, the step asks once.
 With `each`, the member read from that place holds one item per call. Every
 item is checked against `passes` before the first call, and the error lists
 every item that is wrong.
+
+What each call gives back is checked against `expects`, one call at a time.
+This holds for an operation and for a called procedure.
 
 When all calls have returned, each place in `writes` receives the list of what
 came back, in the order of the items. The step then goes to its landing

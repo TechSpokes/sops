@@ -98,6 +98,9 @@ Retrieving, working and storing is one piece of work. For one unit, the
 operations that store are executed one at a time. Two runs that record an
 order at the same moment get two numbers.
 
+Nothing is held between two steps. A check and a change that must hold
+together are written as one operation, which retrieves, decides and stores.
+
 ### Where it is kept
 
 The specification does not say. The engine keeps it: in a file, in a

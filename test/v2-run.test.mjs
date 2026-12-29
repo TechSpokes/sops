@@ -7,7 +7,8 @@ import * as coffee from '../examples/v2/coffee-shop/implementations.mjs'
 import * as onboarding from '../examples/v2/onboarding/implementations.mjs'
 import * as refund from '../examples/v2/refund/implementations.mjs'
 import * as sync from '../examples/v2/sync/implementations.mjs'
-import { readSystem } from '../tools/v2/read.mjs'
+import { check } from '../tools/v2/check.mjs'
+import { indexSystem, readSystem } from '../tools/v2/read.mjs'
 import { createEngine } from '../tools/v2/run.mjs'
 
 const path = relative => fileURLToPath(new URL(`../${relative}`, import.meta.url))
@@ -296,4 +297,97 @@ test('the same run gives the same log', async () => {
     return engine.log
   }
   assert.deepEqual(await once(), await once())
+})
+
+// ------------------------------------------- what the first reader could not tell
+
+// The office of the valid case, changed in memory.
+const officeWith = change => {
+  const system = readSystem(path('conformance/v2/cases/valid.yaml'))
+  change(system.root.units[0].procedures[0].steps)
+  return indexSystem(system.root, system.file)
+}
+
+test('a step after an error exit reads the error in `/meta/errors` and routes on its kind', async () => {
+  const system = officeWith(steps => {
+    Object.assign(steps.file, { error: 'why', within: 'PT1M' })
+    steps.why = {
+      definition: 'Decides what to do about a filing that did not work.',
+      reads: { errors: '/meta/errors' },
+      redirects: ['late', 'broken'],
+      operation: { definition: 'Returns `late` when no answer came in time, and `broken` otherwise.' }
+    }
+    steps.late = { definition: 'The answer was not filed in time.', redirects: ['end'] }
+    steps.broken = { definition: 'The filing failed.', redirects: ['end'] }
+  })
+  // The check accepts the place: the schema of a context names `meta.errors`.
+  assert.deepEqual(check(system).filter(finding => finding.level !== 'report'), [])
+  const run = async archive => {
+    const limit = limits()
+    const engine = createEngine(system, {
+      timer: limit.timer,
+      implementations: {
+        'org.example.answer-letter.start': () => ({ answer: 'Dear Ada' }),
+        'org.example.answer-letter.why': ({ errors }) => errors.at(-1).type === 'time' ? 'late' : 'broken',
+        'org.example.file-letter.start': archive
+      }
+    })
+    const pending = engine.start('org.example.answer-letter', { authority: 'post', parameters: { letter: { from: 'ada@example.org', text: 'Hello' } } })
+    await moment()
+    limit.pass()
+    const result = await pending
+    return { ...result, steps: engine.log.map(entry => entry.name.split('.').pop()) }
+  }
+  const late = await run(() => new Promise(() => {}))
+  assert.ok(late.steps.includes('late') && !late.steps.includes('broken'))
+  assert.deepEqual(late.context.meta.errors.map(error => error.type), ['time'])
+  const broken = await run(() => { throw new Error('the shelf fell') })
+  assert.ok(broken.steps.includes('broken') && !broken.steps.includes('late'))
+  assert.deepEqual(broken.context.meta.errors.map(error => error.type), ['work'])
+  // The procedure ended at `end`: the error was handled.
+  assert.equal(broken.error, undefined)
+})
+
+test('with `each`, `expects` is checked on what each call gives back, also for a called procedure', async () => {
+  const world = sync.createWorld()
+  world.changed = customers()
+  const one = readSystem(path('examples/v2/sync/sops.yaml'))
+  one.procedures.get('org.example.sync-customers').steps.copy.expects = { $ref: 'schemas.yaml#/components/schemas/SaveCustomerData' }
+  const good = await createEngine(one, { implementations: sync.implementations(world) }).start('org.example.sync-customers', { authority: 'nightly schedule' })
+  assert.deepEqual(good.data.totals, { created: 4, updated: 0, refused: 1 })
+  // A schema of the whole list is refused: one call gives back one object.
+  const list = readSystem(path('examples/v2/sync/sops.yaml'))
+  list.procedures.get('org.example.sync-customers').steps.copy.expects = { $ref: 'schemas.yaml#/components/schemas/TotalsGiven' }
+  const second = sync.createWorld()
+  second.changed = customers()
+  const bad = await createEngine(list, { implementations: sync.implementations(second) }).start('org.example.sync-customers', { authority: 'nightly schedule' })
+  assert.equal(bad.error.type, 'output')
+  assert.equal(bad.error.instance, 'org.example.sync-customers.copy')
+})
+
+test('nothing is held between two steps: a check in one step and a change in the next do not hold together', async () => {
+  // The clerk counts the kept letters in one step and adds one in the next.
+  const letters = { $ref: 'schemas.yaml#/components/schemas/Letters' }
+  const system = officeWith(steps => {
+    steps.start.operation.retrieves = { letters }
+    steps.start.redirects = ['keep']
+    steps.keep = {
+      definition: 'The clerk keeps the letter.',
+      reads: { answer: '/data/answer' },
+      redirects: ['end'],
+      operation: { definition: 'Keeps as many letters as it was told, and one more.', stores: { letters } }
+    }
+  })
+  const letter = { from: 'ada@example.org', text: 'Hello' }
+  const engine = createEngine(system, {
+    implementations: {
+      'org.example.answer-letter.start': async (data, kept) => { await moment(); return { answer: String((kept.letters ?? []).length) } },
+      'org.example.answer-letter.keep': ({ answer }) => ({ returns: {}, stores: { letters: Array.from({ length: Number(answer) + 1 }, () => letter) } })
+    }
+  })
+  const ask = () => engine.start('org.example.answer-letter', { authority: 'post', parameters: { letter } })
+  const [first, second] = await Promise.all([ask(), ask()])
+  // Both runs counted before either kept: two letters came, and one is kept.
+  assert.deepEqual([first.data.answer, second.data.answer], ['0', '0'])
+  assert.equal(engine.kept['org.example.office.clerk'].letters.length, 1)
 })

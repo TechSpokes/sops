@@ -2,9 +2,8 @@
 
 Version 2.0.0, the current version of SOPs.
 
-It is not frozen yet. It may still change until two things are done: a
-reader who did not write these pages has applied them, and a real business
-has been described with it.
+It is not frozen yet. It may still change until a real business has been
+described with it.
 
 A SOPs document describes a system in one file, in YAML or JSON:
 

@@ -4,7 +4,7 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { check, LEVELS, passes } from '../tools/v2/check.mjs'
 import { summary } from '../tools/v2/describe.mjs'
-import { readSystem } from '../tools/v2/read.mjs'
+import { indexSystem, readSystem } from '../tools/v2/read.mjs'
 
 const path = relative => fileURLToPath(new URL(`../${relative}`, import.meta.url))
 const json = relative => JSON.parse(readFileSync(path(relative), 'utf8'))
@@ -61,4 +61,59 @@ for (const name of examples) {
 test('the same document gives the same findings', () => {
   const file = path('conformance/v2/cases/unnamed-place.yaml')
   assert.deepEqual(check(readSystem(file)), check(readSystem(file)))
+})
+
+// ----------------------------------------------------- where a finding is
+
+// The office of the valid case, changed in memory. The schemas stay those of the cases.
+const office = change => {
+  const system = readSystem(path('conformance/v2/cases/valid.yaml'))
+  change(system.root)
+  return check(indexSystem(system.root, system.file)).map(({ code, at }) => `${code} ${at}`)
+}
+const clerk = root => root.units[0]
+const answer = root => clerk(root).procedures[0].steps
+
+test('a finding is at the thing that carries it: a wire, an interaction, a step or an operation', () => {
+  // A wire and an interaction are written with their id when they have one.
+  assert.deepEqual(office(root => { delete root.wiring[0].definition }), ['NO_DEFINITION org.example.office wires org.example.answer-letter'])
+  assert.deepEqual(office(root => { delete root.wiring[0].definition; root.wiring[0].id = 'org.example.office.letters-to-clerk' }), ['NO_DEFINITION org.example.office.letters-to-clerk'])
+  assert.deepEqual(office(root => { delete clerk(root).depends[0].definition; clerk(root).depends[0].id = 'org.example.office.clerk.filing' }), ['NO_DEFINITION org.example.office.clerk.filing'])
+  // An operation is written as the address of its step, then `.operation`.
+  assert.deepEqual(office(root => { delete answer(root).start.operation.definition }), ['NO_DEFINITION org.example.answer-letter.start.operation'])
+  assert.deepEqual(office(root => { answer(root).start.operation.retrieves = { stamp: { $ref: 'schemas.yaml#/components/schemas/Nothing' } } }), ['UNKNOWN_SCHEMA org.example.answer-letter.start.operation'])
+  // A reference is reported at the thing that holds it.
+  assert.deepEqual(office(root => { clerk(root).schema = { $ref: 'schemas.yaml#/components/schemas/Nothing' } }), ['UNKNOWN_SCHEMA org.example.office.clerk'])
+  assert.deepEqual(office(root => { answer(root).start.passes = { $ref: 'schemas.yaml#/components/schemas/Nothing' } }), ['UNKNOWN_SCHEMA org.example.answer-letter.start'])
+})
+
+test('a schema is asked for where data crosses, on the step or on its operation', () => {
+  // `receives` on the operation stands for `passes` on the step, and `returns` for `expects`.
+  assert.deepEqual(office(root => {
+    const { start } = answer(root)
+    start.operation.receives = start.passes
+    start.operation.returns = start.expects
+    delete start.passes
+    delete start.expects
+  }), [])
+  assert.deepEqual(office(root => { delete answer(root).start.passes }), ['NO_SCHEMA org.example.answer-letter.start'])
+  // A step that reads nothing passes nothing: no schema is asked for.
+  assert.deepEqual(office(root => { delete answer(root).start.reads; delete answer(root).start.passes }), [])
+})
+
+test('what is wrong with a wire is reported once, at the wire', () => {
+  for (const name of ['wire-not-provided', 'wire-outside', 'wire-to-itself', 'wire-twice']) {
+    assert.deepEqual([...new Set(expected[name].map(finding => finding.at))], ['org.example.office wires org.example.file-letter'], name)
+    assert.ok(expected[name].every(finding => finding.code.startsWith('WIRE_')), name)
+  }
+})
+
+test('each thing that is wrong has its finding, and an id or a name counts when it is written', () => {
+  const codes = name => expected[name].map(finding => finding.code)
+  assert.deepEqual(codes('unknown-step'), ['UNKNOWN_STEP', 'UNKNOWN_STEP'])
+  assert.deepEqual(codes('misplaced-key-triggers'), ['MISPLACED_KEY', 'MISPLACED_KEY'])
+  assert.deepEqual(codes('unnamed-place'), ['UNNAMED_PLACE', 'UNNAMED_PLACE'])
+  // A procedure written twice and two wires for one procedure are not also a duplicate id or name.
+  assert.deepEqual(codes('procedure-twice'), ['PROCEDURE_TWICE'])
+  assert.deepEqual(codes('wire-twice'), ['WIRE_TWICE'])
 })
