@@ -7,6 +7,8 @@ A context is a concept that carries the data a system collects during one run.
 A context is an extension of a [concept](concept.md). It inherits `id`, `name`,
 `definition`, `details` and `schema`.
 
+Its `schema` defines the object it is: the whole context object.
+
 ## What a context is
 
 The system is what runs. The context is the context of the system, not of one
@@ -20,7 +22,7 @@ executed is written to the [log](log.md).
 | Key | Holds | Belongs to |
 | --- | --- | --- |
 | `id` | The address of the context in the system. It ends in `context` | The author |
-| `schema` | The shape of `data` | The author |
+| `schema` | The shape of the whole context object | The author |
 | `authority` | On whose behalf the system runs | The system |
 | `parameters` | What was given at the start of the run | The business |
 | `data` | The current state. Business data | The business |

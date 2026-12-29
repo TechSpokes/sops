@@ -14,8 +14,8 @@ One word has one meaning. These are the words of the foundation documents.
 | Root | The unit that is in no environment |
 | Procedure | A workflow that a unit does |
 | Step | A slot in a procedure |
-| Operation | What a step asks to be done: a procedure or an implementation |
-| Implementation | An operation that is not a procedure. An engine hooks it on a step |
+| Operation | The work a step asks for. A concept |
+| Implementation | The code that does an operation. An engine hooks it on a step. It is outside the specification |
 | Implementation point | A step that names no procedure |
 | Engine | What runs procedures. It is outside the specification |
 | Context | The data collected during one run |
@@ -24,6 +24,7 @@ One word has one meaning. These are the words of the foundation documents.
 | Log | The record of what was executed |
 | Address | Where a thing is in the system, written with dots |
 | Error | The system did not work |
+| Schema | What defines the object a thing is. Written as a reference |
 
 ## Asking for a procedure
 
@@ -105,3 +106,4 @@ A step has at most one of `calls` and `triggers`.
 - Whether what a unit triggers follows from what its steps trigger.
 - What a step that triggers may write, and how many landing points it has.
 - Whether a triggered procedure belongs to the same run.
+- Whether a procedure called by a step is an operation.

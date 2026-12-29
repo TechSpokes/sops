@@ -10,11 +10,14 @@ A procedure is built of steps. The steps carry the logic of the procedure.
 A step is an extension of a [concept](concept.md). It inherits `id`, `name`,
 `definition`, `details` and `schema`.
 
+Its `schema` defines the object it is: the step object.
+
 ## Terms
 
 | Term | Meaning |
 | --- | --- |
-| Operation | The implementation hooked on a step. It receives data and returns data, or it fails |
+| Operation | The work a step asks for. It receives data and returns data, or it fails. It is a [concept](operation.md) |
+| Implementation | The code that does an operation. It is outside the specification |
 | Landing point | A step of the same procedure where a step may go next |
 | Error exit | The step where a step goes when its operation fails |
 
@@ -64,16 +67,17 @@ Both are references to schemas, written like the `schema` of a
 [concept](concept.md).
 
 A step is written against these two schemas, not against an implementation.
-Any operation that satisfies them can be hooked on the step.
+Any implementation that satisfies them can be hooked on the step.
 
 ## Where the specification stops
 
-Hooking an operation on a step is the concern of the engine that runs the
-procedure. The specification stops at the contract of the step.
+An [operation](operation.md) is described in the specification. Its
+implementation is not. Hooking an implementation on a step is the concern of
+the engine that runs the procedure.
 
 A step that calls a procedure names it in `calls`. A step without `calls` is
-an implementation point: the engine hooks an operation on the address of the
-step.
+an implementation point: the engine hooks an implementation on the address of
+the step.
 
 ## Transform or route
 
@@ -148,18 +152,18 @@ A step that routes and a step that transforms:
 ```yaml
 check:
   reads: [/data/number]
-  redirects: [decrement, done]      # the operation returns one of these
-  error: report
+  redirects: [decrement, end]       # the operation returns one of these
   passes: { $ref: 'schemas.yaml#/components/schemas/Number' }
 
 decrement:
   reads: [/data/number]
   writes: [/data/number]
   redirects: [check]
-  error: report
   passes: { $ref: 'schemas.yaml#/components/schemas/Number' }
   expects: { $ref: 'schemas.yaml#/components/schemas/Number' }
 ```
+
+No step names an error exit. Each takes the `error` step of its procedure.
 
 A step that calls its operation once per item, two at a time:
 
@@ -169,8 +173,7 @@ process:
   each: /data/items
   concurrency: 2
   writes: [/data/results]
-  redirects: [finish]
-  error: report
+  redirects: [end]
   passes: { $ref: 'schemas.yaml#/components/schemas/Item' }
   expects: { $ref: 'schemas.yaml#/components/schemas/Result' }
 ```
@@ -182,4 +185,3 @@ process:
 - Whether a step that routes writes `expects`, since it is its `redirects`.
 - Different operations at the same time, waiting for all of them.
 - The `name` of a step as a concept, when it is not written.
-- What the inherited `schema` means for a step.

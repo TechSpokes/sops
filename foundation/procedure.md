@@ -7,6 +7,8 @@ A procedure is a workflow that a unit does.
 A procedure is an extension of a [concept](concept.md). It inherits `id`, `name`,
 `definition`, `details` and `schema`.
 
+Its `schema` defines the object it is: the procedure object.
+
 ## The outside
 
 A procedure receives the [context](context.md) and returns the context, or an
@@ -55,8 +57,8 @@ the procedure returns the context.
 
 ## Procedure, step and operation
 
-A procedure is the workflow. A [step](step.md) is a slot in it. An operation
-is the implementation hooked on a step.
+A procedure is the workflow. A [step](step.md) is a slot in it. An
+[operation](operation.md) is the work a step asks for.
 
 | | Procedure | Operation |
 | --- | --- | --- |
@@ -90,4 +92,4 @@ writes:
 - What the `start`, `end` and `error` steps may hold.
 - How what the steps read and write combines into what the procedure provides.
 - Whether anything is written outside `/data`.
-- What the inherited `schema` means for a procedure.
+- Where the steps are written on the procedure object.
