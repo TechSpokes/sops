@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="definitions" targetNamespace="urn:sops:org.example.company">
+  <bpmn:process id="org.example.onboard-employee" name="Onboard employee" isExecutable="false">
+    <bpmn:documentation>Gets the account, the laptop and the pay of a new employee ready, and welcomes them on the first day.</bpmn:documentation>
+    <bpmn:startEvent id="asked" name="Onboard employee is asked for"><bpmn:outgoing>flow_1</bpmn:outgoing></bpmn:startEvent>
+    <bpmn:subProcess id="step_start" name="Create account + Prepare laptop + Enroll in payroll"><bpmn:documentation>The people team asks for the account, the laptop and the pay at the same time, and waits for all three, two weeks at most.
+reads: employee at /parameters/employee
+writes: account at /data/account, laptop at /data/laptop, payroll at /data/payroll
+calls at the same time: org.example.create-account (IT), org.example.prepare-laptop (IT), org.example.enroll-in-payroll (Finance)</bpmn:documentation><bpmn:incoming>flow_1</bpmn:incoming><bpmn:outgoing>flow_2</bpmn:outgoing></bpmn:subProcess>
+    <bpmn:boundaryEvent id="step_start_late" name="14 days" attachedToRef="step_start"><bpmn:outgoing>flow_3</bpmn:outgoing><bpmn:timerEventDefinition id="definition_timerEventDefinition"><bpmn:timeDuration>P14D</bpmn:timeDuration></bpmn:timerEventDefinition></bpmn:boundaryEvent>
+    <bpmn:task id="step_wait" name="wait"><bpmn:documentation>Nothing happens until the first day of the employee.
+reads: day at /parameters/employee/first-day</bpmn:documentation><bpmn:incoming>flow_2</bpmn:incoming><bpmn:outgoing>flow_4</bpmn:outgoing></bpmn:task>
+    <bpmn:sendTask id="step_welcome" name="Send welcome (Mailer)"><bpmn:documentation>The people team asks for the welcome message to be sent and does not wait.
+reads: employee at /parameters/employee, account at /data/account</bpmn:documentation><bpmn:incoming>flow_4</bpmn:incoming><bpmn:outgoing>flow_5</bpmn:outgoing></bpmn:sendTask>
+    <bpmn:endEvent id="step_end" name="end"><bpmn:incoming>flow_5</bpmn:incoming></bpmn:endEvent>
+    <bpmn:endEvent id="step_error" name="error"><bpmn:incoming>flow_3</bpmn:incoming><bpmn:errorEventDefinition id="definition_errorEventDefinition"/></bpmn:endEvent>
+    <bpmn:sequenceFlow id="flow_1" sourceRef="asked" targetRef="step_start"/>
+    <bpmn:sequenceFlow id="flow_2" sourceRef="step_start" targetRef="step_wait"/>
+    <bpmn:sequenceFlow id="flow_3" sourceRef="step_start_late" targetRef="step_error"/>
+    <bpmn:sequenceFlow id="flow_4" sourceRef="step_wait" targetRef="step_welcome"/>
+    <bpmn:sequenceFlow id="flow_5" sourceRef="step_welcome" targetRef="step_end"/>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="diagram">
+    <bpmndi:BPMNPlane id="plane" bpmnElement="org.example.onboard-employee">
+      <bpmndi:BPMNShape id="shape_asked" bpmnElement="asked"><dc:Bounds x="92" y="82" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_step_start" bpmnElement="step_start" isExpanded="false"><dc:Bounds x="215" y="50" width="150" height="100"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_step_start_late" bpmnElement="step_start_late"><dc:Bounds x="219" y="132" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_step_wait" bpmnElement="step_wait"><dc:Bounds x="420" y="60" width="100" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_step_welcome" bpmnElement="step_welcome"><dc:Bounds x="600" y="60" width="100" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_step_end" bpmnElement="step_end"><dc:Bounds x="812" y="82" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_step_error" bpmnElement="step_error"><dc:Bounds x="452" y="232" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="edge_flow_1" bpmnElement="flow_1"><di:waypoint x="128" y="100"/><di:waypoint x="215" y="100"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_2" bpmnElement="flow_2"><di:waypoint x="365" y="100"/><di:waypoint x="420" y="100"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_3" bpmnElement="flow_3"><di:waypoint x="237" y="168"/><di:waypoint x="237" y="184"/><di:waypoint x="436" y="184"/><di:waypoint x="436" y="250"/><di:waypoint x="452" y="250"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_4" bpmnElement="flow_4"><di:waypoint x="520" y="100"/><di:waypoint x="600" y="100"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_5" bpmnElement="flow_5"><di:waypoint x="700" y="100"/><di:waypoint x="812" y="100"/></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

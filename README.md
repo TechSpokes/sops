@@ -86,6 +86,22 @@ first run. The check finds such things by reading.
 Each is [described on one page](docs/v2/examples.md), and each folder holds
 what its document must tell.
 
+## Pictures
+
+A document can be drawn: the system, each procedure, each decision, and one
+run from its log. The pictures are generated and add nothing to the document.
+
+```sh
+node tools/v2/views.mjs examples/v2/refund/sops.yaml
+node tools/v2/bpmn.mjs examples/v2/refund/sops.yaml org.example.handle-refund
+```
+
+The first command prints a Markdown page with the pictures as Mermaid text,
+which GitHub draws: see [the page of the refund example](examples/v2/refund/views.md).
+The second prints one procedure as a BPMN 2.0 file, for a process modelling
+tool. [Pictures](docs/v2/views.md) says what each shows and what each format
+can hold.
+
 ## Choose your next step
 
 - **Describe a system.** Read the [overview](docs/v2/README.md), then
@@ -93,6 +109,7 @@ what its document must tell.
   [step](docs/v2/step.md) and [operation](docs/v2/operation.md).
 - **Capture a decision.** Read [what a decision is made of](docs/v2/decisions.md).
 - **Understand a finding.** Read [the check](docs/v2/check.md).
+- **Show a system to someone.** Read [pictures](docs/v2/views.md).
 - **Write a program that reads the format.** The [cases](conformance/v2) and
   the examples, with what each must produce, are the authority. See
   [which text wins](docs/v2/README.md#which-text-wins).

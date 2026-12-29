@@ -12,6 +12,8 @@ Each folder under [`examples/v2`](../../examples/v2) holds:
 | `schemas.yaml` | Its schemas |
 | `expected.json` | What the document must tell: no finding, and the derived lists |
 | `implementations.mjs` | Stand-ins for its operations, to run it |
+| `views.md` | Its [pictures](views.md): the system, each procedure, each decision and one run. Generated |
+| `<procedure id>.bpmn` | Each procedure that can be started from outside, as BPMN 2.0. Generated |
 
 The stand-ins are not part of the specification. They let the
 [reference engine](README.md#reference-tools) run the document, in

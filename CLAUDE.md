@@ -45,7 +45,7 @@ formats share nothing but the repository.
 | --- | --- |
 | `docs/v2/` | The text of version 2.0. Start at `docs/v2/README.md` |
 | `schemas/unit`, `schemas/context`, `schemas/log` | The schemas of version 2.0 |
-| `tools/v2/` | Its reference tools: `check.mjs`, `describe.mjs`, `run.mjs` |
+| `tools/v2/` | Its reference tools: `check.mjs`, `describe.mjs`, `run.mjs`, `views.mjs`, `bpmn.mjs` |
 | `examples/v2/` | Four complete systems, each with schemas, stand-in implementations and `expected.json` |
 | `conformance/v2/` | One small document for each finding of the check, and what each must produce |
 | `schemas/<name>/<version>.schema.json` | Published formats, one file per version |
@@ -100,6 +100,11 @@ the scripts in `examples/scripts`. `tools/support-example.mjs`,
   one suite with `node --test test/v2-run.test.mjs`.
 - **A rule belongs to a schema or to a named finding.** Do not add a check
   that refuses what a schema accepts.
+- **The pictures beside the examples are generated.** Do not edit
+  `examples/v2/*/views.md` or `examples/v2/*/*.bpmn`. Edit
+  `tools/v2/views.mjs` or `tools/v2/bpmn.mjs`, then run
+  `node tools/v2/render-views.mjs`. `test/v2-views.test.mjs` fails when one
+  is stale.
 
 ## Conventions
 

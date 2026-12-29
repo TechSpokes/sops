@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="definitions" targetNamespace="urn:sops:coffee.shop">
+  <bpmn:process id="coffee.list-drinks" name="List drinks" isExecutable="false">
+    <bpmn:documentation>Says which drinks are waiting.</bpmn:documentation>
+    <bpmn:startEvent id="asked" name="List drinks is asked for"><bpmn:outgoing>flow_1</bpmn:outgoing></bpmn:startEvent>
+    <bpmn:task id="step_start" name="start"><bpmn:documentation>The counter shows the drinks it keeps.
+writes: drinks at /data/drinks</bpmn:documentation><bpmn:incoming>flow_1</bpmn:incoming><bpmn:outgoing>flow_2</bpmn:outgoing></bpmn:task>
+    <bpmn:endEvent id="step_end" name="end"><bpmn:incoming>flow_2</bpmn:incoming></bpmn:endEvent>
+    <bpmn:sequenceFlow id="flow_1" sourceRef="asked" targetRef="step_start"/>
+    <bpmn:sequenceFlow id="flow_2" sourceRef="step_start" targetRef="step_end"/>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="diagram">
+    <bpmndi:BPMNPlane id="plane" bpmnElement="coffee.list-drinks">
+      <bpmndi:BPMNShape id="shape_asked" bpmnElement="asked"><dc:Bounds x="92" y="82" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_step_start" bpmnElement="step_start"><dc:Bounds x="240" y="60" width="100" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_step_end" bpmnElement="step_end"><dc:Bounds x="452" y="82" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="edge_flow_1" bpmnElement="flow_1"><di:waypoint x="128" y="100"/><di:waypoint x="240" y="100"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_2" bpmnElement="flow_2"><di:waypoint x="340" y="100"/><di:waypoint x="452" y="100"/></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

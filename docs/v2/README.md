@@ -134,6 +134,7 @@ unit and a wire, or the word that filing is done outside the office.
 | [Decisions](decisions.md) | What a decision is made of, and the information it needs |
 | [Where a system runs](host.md) | What is not in a document, and what a document needs from the place that runs it |
 | [Check](check.md) | The findings, their codes and their levels |
+| [Pictures](views.md) | The system, a procedure, a decision and a run, drawn, and the formats they are written in |
 | [Examples](examples.md) | Four complete systems |
 | [Glossary](glossary.md) | One word, one meaning |
 
@@ -154,6 +155,8 @@ They need Node.js 24 and no network.
 | `node tools/v2/check.mjs <document>` | Reports the findings of a document |
 | `node tools/v2/describe.mjs <document>` | Prints what the document needs from where it runs, and every decision |
 | `node tools/v2/describe.mjs <document> <step>` | Prints the operation of a step, complete, for its implementer |
+| `node tools/v2/views.mjs <document>` | Prints the [pictures](views.md) of the document as one Markdown page: the system, each procedure, each decision |
+| `node tools/v2/bpmn.mjs <document> <procedure id>` | Prints one procedure as a BPMN 2.0 file |
 | `tools/v2/run.mjs` | A small engine, used by the tests to run the examples. It keeps everything in memory |
 
 ## Earlier versions
