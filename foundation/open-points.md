@@ -2,8 +2,64 @@
 
 Status: working list. Not part of the specification.
 
-The proposals that were here are now in the drafts. This list holds what is
-still open.
+This list holds what is still open in the drafts, and what the example exposed.
+
+## What the example exposed
+
+The example file now has steps, a context and operations for each of its ten
+procedures. It was run across its units: five situations, by a small
+interpreter that follows the drafts.
+
+It gave the expected result in all five. These points came out of writing and
+running it.
+
+### What the drafts cannot say
+
+| Point | Where it showed |
+| --- | --- |
+| What a unit keeps between runs. The operation draft says an operation needs only what it receives. Five of the eleven operations keep or use something else: a price list, the orders and their last number, the drinks waiting at the counter, the receipts a person holds | Operation |
+| A step that calls a procedure cannot route on what comes back. Routing takes a second step with its own operation. Two of the eleven operations only turn a value into a landing point | Step |
+| How a run starts by itself. One unit depends on a procedure, and none of its own procedures calls it: the part where that unit decides to ask is written nowhere. The test played that part | Unit, procedure |
+| That a unit executes one thing at a time, in the order of arrival. It is written only as a sentence in the details of an operation | Unit |
+
+### What the drafts say wrongly
+
+| Point | Proposed |
+| --- | --- |
+| The context draft checks the whole context when a procedure is entered. `data` is empty then, so any procedure whose `data` has a required member is refused at the door | On entry, check `authority` and `parameters`. At `end`, check the whole context |
+
+### What the drafts do not say
+
+| Point | What the test did |
+| --- | --- |
+| The authority of a triggered procedure | The authority of the step that triggered it |
+| The run of a triggered procedure, and its place in the log | The same run. Its entry names the triggering step as parent |
+| A place in `reads` that holds nothing | The member is left out of what is passed. `passes` decides whether that is accepted |
+| A member named in `writes` that does not come back | Nothing is written. `expects` decides whether that is accepted |
+| An error in a triggered procedure | It reaches nobody. It is in the log only |
+
+### What repeats
+
+| Point | Count |
+| --- | --- |
+| A step that calls or triggers a procedure says the same sentence as the interaction of its unit with that procedure | 9 of 9 |
+| The example had to bring its own schemas for the context, `meta` and the error, because the specification gives none yet | 3 |
+
+### What held
+
+- Calls and triggers between units, decided by the wiring.
+- An outcome of the business that ends a procedure normally, and a failure
+  that climbs through three units with the address of the step where it
+  happened.
+- One run read from the log as one tree of 30 entries, each with its unit.
+- A wrong request refused at the door, with every wrong field listed.
+- The check that compares what a unit depends on with what its steps call. It
+  found the one point above.
+- No procedure had to stop and go on later. The waiting is carried by triggers
+  and by a second request, tied by the number of the order.
+
+`passes` and `expects` were written only on steps with an operation. On a step
+that calls a procedure, the context of that procedure already checks both.
 
 ## Open in the drafts
 
@@ -11,11 +67,9 @@ still open.
 | --- | --- |
 | [Step](step.md) | Different procedures at the same time, waiting for all. Proposed: `calls` may be a list, joined like `each` |
 | [Step](step.md) | A time limit on a step. Proposed: not now |
-| [Step](step.md), [Log](log.md) | Whether a triggered procedure belongs to the same run, and how its log entry is tied to the step that triggered it |
 | [Context](context.md) | What `authority` holds |
 | [Context](context.md) | How two contexts of the same procedure are told apart inside one run |
 | [Context](context.md) | Whether an error that a step has handled stays in `meta.errors` |
-| [Procedure](procedure.md) | How a run is started from outside the root |
 
 ## Changes the locked unit document would need
 
@@ -33,17 +87,10 @@ The [unit](unit.md) document is locked and was not touched.
 | Missing | Why it matters |
 | --- | --- |
 | The base objects as schemas: concept, unit, interaction, wire, procedure, step, operation, context, error, log entry | Everything is prose today. An engine reads schemas. `schema` on each thing refers to them |
-| One complete example across several units, with steps, contexts and operations. The procedures of the example file have no steps yet | The drafts have been run on one unit only |
 | A marker that says which version of the specification a document follows | A reader must know what it is reading |
 
-## The test run
+## The earlier test run
 
-A small interpreter follows only the rules of the drafts, on two procedures in
-one unit: a count-down, and a procedure that calls it once per item of a list.
-
-Six cases gave the expected result: a loop, a route, a call per item two at a
-time, an implementation that returns two wrong fields, an implementation that
-returns an unknown landing point, and a list with two wrong items.
-
-The run did not cover `triggers`, wiring between units, a run that stops and
-goes on, or the log.
+Two procedures in one unit: a count-down, and a procedure that calls it once
+per item of a list. Six cases gave the expected result. It covered a loop, a
+route and `each` with a concurrency, which the example does not use.
