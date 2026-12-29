@@ -23,10 +23,74 @@ implementation.
 | Operation | The work, described | In the specification |
 | Implementation | The code that does the work | Outside the specification. An engine hooks it on the step |
 
+## Where an operation is written
+
+An operation is written inside its step, under `operation`. A step has at most
+one operation.
+
+Work that several steps need is a [procedure](procedure.md). A procedure is
+written once and called by its id.
+
+## Keys of an operation
+
+| Key | Holds |
+| --- | --- |
+| `receives` | The schema of the data the operation receives |
+| `returns` | The schema of the data the operation returns |
+
+These keys are taken from the position of the operation when they are not
+written:
+
+| Key | Value |
+| --- | --- |
+| `id` | The address of its step, a dot, `operation` |
+| `name` | `<step name> operation` |
+| `receives` | The `passes` of its step |
+| `returns` | The `expects` of its step. For a step that routes, a schema that allows only its `redirects` |
+
+A written key is kept.
+
+## Two definitions
+
+The `definition` of a step says what the slot is for in the procedure.
+
+The `definition` of an operation says what the work is. `details` holds the
+rules and the reasons the implementer needs.
+
+## What an operation may use
+
+What an operation needs is in what it receives.
+
+Work that reaches outside the unit is a procedure, and the step calls it.
+
+## Example
+
+What the author writes, inside the step:
+
+```yaml
+decrement:
+  definition: Reduces the number by one.
+  reads:  { number: /data/number }
+  writes: { number: /data/number }
+  redirects: [check]
+  passes:  { $ref: 'schemas.yaml#/components/schemas/NumberIn' }
+  expects: { $ref: 'schemas.yaml#/components/schemas/NumberOut' }
+  operation:
+    definition: Returns the number it receives, less one.
+    details: The number never goes below zero. Given zero, the operation fails.
+```
+
+The operation object, complete. This is what the implementer receives:
+
+```yaml
+id: org.example.count-down.decrement.operation
+name: Count down decrement operation
+definition: Returns the number it receives, less one.
+details: The number never goes below zero. Given zero, the operation fails.
+receives: { $ref: 'schemas.yaml#/components/schemas/NumberIn' }
+returns:  { $ref: 'schemas.yaml#/components/schemas/NumberOut' }
+```
+
 ## Not settled
 
-- Where an operation is written.
-- The keys an operation adds to those of a concept.
-- The form of its `id`.
-- What an operation may use besides the data it receives.
-- Whether a procedure called by a step is an operation.
+- Whether an operation can also be written once and named by several steps.
