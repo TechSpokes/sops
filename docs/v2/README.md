@@ -120,6 +120,8 @@ unit and a wire, or the word that filing is done outside the office.
 
 ## Pages
 
+**The format.** These pages define what a document is and what it means.
+
 | Page | Says |
 | --- | --- |
 | [Document](document.md) | The file: its form, its schemas, its version |
@@ -130,12 +132,23 @@ unit and a wire, or the word that filing is done outside the office.
 | [Operation](operation.md) | The work handed to a builder, what a unit keeps, asking again |
 | [Context](context.md) | The data of one run, and the error |
 | [Log](log.md) | The record of what was executed |
+| [Check](check.md) | The findings, their codes and their levels |
+| [Glossary](glossary.md) | One word, one meaning |
+
+**Reading a document.** These pages add no rule. They say what follows from
+a document that is written by the pages above.
+
+| Page | Says |
+| --- | --- |
 | [Decisions](decisions.md) | What a decision is made of, and the information it needs |
 | [Where a system runs](host.md) | What is not in a document, and what a document needs from the place that runs it |
-| [Check](check.md) | The findings, their codes and their levels |
-| [Pictures](views.md) | The system, a procedure, a decision and a run, drawn, and the formats they are written in |
+
+**Around the format.** Not part of the format.
+
+| Page | Says |
+| --- | --- |
 | [Examples](examples.md) | Four complete systems |
-| [Glossary](glossary.md) | One word, one meaning |
+| [Pictures](views.md) | What the reference tools draw from a document, and the formats they write |
 
 ## Which text wins
 

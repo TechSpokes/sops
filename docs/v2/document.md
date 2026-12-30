@@ -89,6 +89,13 @@ Schemas are [JSON Schema 2020-12](https://json-schema.org/draft/2020-12),
 the dialect of OpenAPI 3.1 and later. A file of schemas can be an OpenAPI
 document with no paths, so that the tools made for OpenAPI read it.
 
+The format reads three kinds of schema: the schema of a
+[context](context.md), the schemas of what a [step](step.md) passes and
+expects, and the schemas of what a [unit keeps](operation.md#what-a-unit-keeps).
+The `schema` of any other thing, such as a unit or a procedure, is for
+whoever reads the document and builds from it. The check asks only that the
+reference leads to a schema.
+
 ## Keys that are not in the format
 
 A key that the format does not have is refused. A document is not extended
@@ -106,6 +113,20 @@ The schema of the form says which keys exist and what each may hold. What
 relates one part of a document to another, a wire to its unit or a step to
 its landing point, is said by the [check](check.md).
 
+Each published schema has an `$id`. A schema in any folder refers to a
+published schema by that `$id`:
+
+```yaml
+Context:
+  allOf:
+    - $ref: https://example.org/sops/context/2.0.0
+    - properties:
+        authority: { type: string }
+```
+
+The `$id` is a name, not a place to download from. A program that reads
+documents has the published schemas with it, and fetches nothing.
+
 ## One file
 
 A root is written in one file. Its schemas may be in other files. A root
@@ -113,6 +134,10 @@ that is cut over several files is not part of this version.
 
 ## Version
 
-`sops: 2.0.0` names this specification. Version 2.0 is another format than
-the workflows of versions 1.0, 1.1 and 1.2. A document of one is not a
-document of the other, and nothing of versions 1 changes.
+`sops: 2.0.0` names this specification. A document names exactly the version
+it is written in. A later version has its own number and its own schema
+files, and the files of this one stay as they are.
+
+Version 2.0 is another format than the workflows of versions 1.0, 1.1 and
+1.2. A document of one is not a document of the other, and nothing of
+versions 1 changes.

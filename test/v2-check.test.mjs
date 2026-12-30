@@ -117,3 +117,10 @@ test('each thing that is wrong has its finding, and an id or a name counts when 
   assert.deepEqual(codes('procedure-twice'), ['PROCEDURE_TWICE'])
   assert.deepEqual(codes('wire-twice'), ['WIRE_TWICE'])
 })
+
+test('the unit and the relation of an interaction are its position, and are not written', () => {
+  for (const key of ['relation', 'unit']) {
+    const findings = office(root => { clerk(root).provides[0][key] = key === 'unit' ? 'org.example.office.clerk' : 'provides' })
+    assert.deepEqual(findings, ['MALFORMED /units/0/provides/0'])
+  }
+})

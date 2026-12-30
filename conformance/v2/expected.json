@@ -78,6 +78,11 @@
   "no-schema-expects": [
     { "code": "NO_SCHEMA", "level": "report", "at": "org.example.file-letter.start" }
   ],
+  "no-schema-outside": [
+    { "code": "ROOT_DEPENDS", "level": "report", "at": "org.example.office depends org.example.file-letter" },
+    { "code": "NO_SCHEMA", "level": "report", "at": "org.example.answer-letter.file" },
+    { "code": "NO_SCHEMA", "level": "report", "at": "org.example.answer-letter.file" }
+  ],
   "no-schema-passes": [
     { "code": "NO_SCHEMA", "level": "report", "at": "org.example.file-letter.start" }
   ],

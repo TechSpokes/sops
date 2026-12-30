@@ -96,7 +96,7 @@ The form asks for these keys:
 | The document | `sops`, `id`, `name`, `definition` |
 | A unit that is written out | `id`, `name`, `definition` |
 | A procedure that is written out | `id`, `name`, `definition`, `steps` |
-| An interaction written as an object | `procedure` |
+| An interaction written as an object | `procedure`. Its `unit` and `relation` are not written |
 | A wire | `procedure`, `unit` |
 | A reference to a schema | `$ref` |
 
@@ -115,15 +115,16 @@ holds no dot and is not `context`.
 | `DUPLICATE_ID` | invalid | An `id` that is written is used twice in the root |
 | `DUPLICATE_NAME` | invalid | A `name` that is written is used twice in the root |
 | `PROCEDURE_TWICE` | invalid | A procedure is written out more than once |
-| `UNWRITTEN` | report | A procedure or a unit is named and written out nowhere in the root. A procedure the root depends on or triggers is not reported: it is outside by the word of the root |
+| `UNWRITTEN` | report | A procedure or a unit is named and written out nowhere in the root. A procedure the root depends on or triggers is not reported: the root says it is outside |
 | `NO_DEFINITION` | report | An interaction, a wire, a step other than `end` and `error`, or an operation has no `definition` |
 
 An `id` and a `name` count when they are written. Those taken from the
 position of a thing do not. A procedure written out twice is `PROCEDURE_TWICE`
 alone, and two wires for one procedure are `WIRE_TWICE` alone.
 
-A unit is named in `units`, by its id alone. The unit that a wire names is a
-matter of the wire.
+For a unit, `UNWRITTEN` is about `units`: an item there is an id alone, and
+the unit is written out nowhere. A wire that names a unit which is not there
+is a finding of the wire.
 
 ### Units
 
@@ -172,7 +173,7 @@ that cannot be answered because of a wrong wire are not reported as
 | `UNNAMED_PLACE` | error | A step reads or writes a place that the schema of the context does not name |
 | `NOTHING_WRITTEN` | error | A step reads a place under `/data`, and no step that can run before it writes there |
 | `TWO_SHAPES` | invalid | Two operations of one unit name the same kept thing with two schemas |
-| `NO_SCHEMA` | report | A procedure has no schema of its context; a step reads at least one place for its operation, and neither the step has `passes` nor the operation `receives`; a step that does not route writes what its operation returns, and neither the step has `expects` nor the operation `returns` |
+| `NO_SCHEMA` | report | A procedure has no schema of its context; a step reads at least one place for its operation, and neither the step has `passes` nor the operation `receives`; a step that does not route writes what its operation returns, and neither the step has `expects` nor the operation `returns`; a step asks for a procedure outside the root, and has no `passes` for what it reads or no `expects` for what it writes |
 
 ## What the two data findings mean
 

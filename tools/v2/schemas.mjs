@@ -2,10 +2,17 @@
 // validates values against them. Reads local files only.
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import Ajv2020 from 'ajv/dist/2020.js'
 import { parse } from 'yaml'
 import { list, written } from './read.mjs'
+
+// The published schemas, each under its `$id`. A reference to an `$id` is
+// answered from these files: nothing is fetched.
+const PUBLISHED = new Map(['unit', 'context', 'log'].map(name => {
+  const path = fileURLToPath(new URL(`../../schemas/${name}/2.0.0.schema.json`, import.meta.url))
+  return [JSON.parse(readFileSync(path, 'utf8')).$id, path]
+}))
 
 export function createSchemas(known = {}) {
   const files = new Map(Object.entries(known)) // path -> parsed document
@@ -22,7 +29,7 @@ export function createSchemas(known = {}) {
   const split = (ref, from) => {
     const hash = ref.indexOf('#')
     const file = hash < 0 ? ref : ref.slice(0, hash)
-    return { path: file ? resolve(dirname(from), file) : from, pointer: hash < 0 ? '' : ref.slice(hash + 1) }
+    return { path: PUBLISHED.get(file) ?? (file ? resolve(dirname(from), file) : from), pointer: hash < 0 ? '' : ref.slice(hash + 1) }
   }
   const walk = (document, pointer) => pointer.split('/').slice(1)
     .reduce((node, part) => node?.[part.replace(/~1/g, '/').replace(/~0/g, '~')], document)

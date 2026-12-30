@@ -8,7 +8,7 @@ A unit is an extension of a [concept](concept.md). It inherits `id`, `name`,
 A unit is a node in the system. Its `id` is its address. Its `schema` defines
 the object it is.
 
-A unit is enclosed in exactly one environment.
+Every unit but the root is enclosed in exactly one environment.
 
 Two units of the same kind are two units with two ids and the same schema.
 
@@ -78,12 +78,13 @@ An interaction is an extension of a concept. It inherits `id`, `name`,
 `details` explains why.
 
 An interaction is written in `provides`, `depends` or `triggers` of its unit.
+Its `unit` and its `relation` are its position: the unit it is written in,
+and the key it is written under. They are not written a second time.
+
 These keys are taken from its position when they are not written:
 
 | Key | Value |
 | --- | --- |
-| `unit` | The id of the unit it is written in |
-| `relation` | The key it is written under |
 | `id` | `<unit id> <relation> <procedure id>` |
 | `name` | `<unit name> provides <procedure name>`, `<unit name> depends on <procedure name>` or `<unit name> triggers <procedure name>` |
 

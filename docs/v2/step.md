@@ -76,6 +76,12 @@ Both are references to schemas, written like the `schema` of a
 A step is written against these two schemas, not against an implementation.
 Any implementation that satisfies them can be hooked on the step.
 
+When the work is a procedure written in the document, the schema of its
+context says what it accepts and what it gives back. A procedure outside the
+root has no context in the document. For it, `passes` and `expects` of the
+step that asks are the only description of what goes out and what must come
+back.
+
 ## How data moves
 
 The step passes an object. It has one member for each name in `reads`, holding
@@ -207,8 +213,8 @@ came back, in the order of the items. The step then goes to its landing
 point. If any call fails, the step takes the error exit.
 
 The order of the results does not depend on `concurrency`. A step with `each`
-has one landing point, and it asks for one work: an operation or one
-procedure.
+has one landing point, and it asks for one piece of work: an operation or
+one procedure.
 
 An item that may fail without stopping the others is not a matter of the
 step. The called procedure handles the failure and returns it as an outcome.

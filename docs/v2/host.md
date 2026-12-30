@@ -32,8 +32,9 @@ unit that executed it, and given back to the operations that retrieve it.
 operation stores must be there before the first run.
 
 **It gives what the root depends on.** A `depends` of the root is unresolved
-in the root. The host answers it. A `triggers` of the root is unheard, unless
-the host listens.
+in the root. The host answers it. What it is given, and what it must answer,
+is said by the steps that call it, in their `passes` and `expects`. A
+`triggers` of the root is unheard, unless the host listens.
 
 **It keeps the limits.** When the `within` of a step has passed, the step
 takes its error exit.
@@ -55,7 +56,7 @@ All of it is derived from the document. Nothing is written twice.
 | Which of them may be asked again | `repeatable` |
 | What to keep, for which unit, in which shape | `retrieves` and `stores` |
 | What to give before the first run | What is retrieved and stored by nothing |
-| What to answer | `depends` of the root |
+| What to answer, and in which shape | `depends` of the root, and `passes` and `expects` of the steps that call it |
 
 `node tools/v2/describe.mjs <document>` prints the list:
 

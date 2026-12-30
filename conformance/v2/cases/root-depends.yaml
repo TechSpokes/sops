@@ -40,6 +40,10 @@ units:
               reference: /data/reference
             redirects:
               - end
+            passes:
+              $ref: schemas.yaml#/components/schemas/AnswerGiven
+            expects:
+              $ref: schemas.yaml#/components/schemas/FileLetterData
             calls: org.example.file-letter
           end: {}
           error: {}

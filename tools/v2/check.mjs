@@ -271,7 +271,7 @@ function procedures(system, schemas, add) {
       }
       if (!work.length && 'within' in step) add('MISPLACED_KEY', at, 'The step has no work to wait for. It has `within`.')
       if ('concurrency' in step && !step.each && !several) add('MISPLACED_KEY', at, 'The step asks for its work once. It has `concurrency`.')
-      if (step.each && several) add('MISPLACED_KEY', at, 'The step has `each` and calls several procedures. With `each`, a step asks for one work.')
+      if (step.each && several) add('MISPLACED_KEY', at, 'The step has `each` and calls several procedures. With `each`, a step asks for one piece of work.')
       if (step.each && !Object.values(step.reads ?? {}).includes(step.each)) add('UNREAD_LIST', at, `\`each\` names ${step.each}, and the step does not read that place.`)
 
       for (const [, place] of Object.entries(step.writes ?? {})) {
@@ -293,6 +293,11 @@ function procedures(system, schemas, add) {
 
       known(step.passes, at, '`passes`')
       known(step.expects, at, '`expects`')
+      // A procedure outside the root has no context written here: only the step that asks says its data.
+      const far = [step.calls, step.triggers].flat().filter(asked => typeof asked === 'string')
+        .filter(asked => !system.procedures.has(asked) && (declares(system.root, 'depends', asked) || declares(system.root, 'triggers', asked)))
+      if (far.length && Object.keys(step.reads ?? {}).length && !step.passes) add('NO_SCHEMA', at, `The step asks for ${far.join(', ')}, outside this root, and has no \`passes\`. Nothing says what is given to it.`)
+      if (far.length && Object.keys(step.writes ?? {}).length && !step.expects) add('NO_SCHEMA', at, `The step writes what ${far.join(', ')} gives back, from outside this root, and has no \`expects\`. Nothing says what must come back.`)
       if (step.operation) {
         const operation = step.operation
         known(operation.schema, `${at}.operation`, 'The schema of the operation')

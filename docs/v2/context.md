@@ -38,7 +38,8 @@ decided by that schema, and by nothing else.
 
 The keys every context has are published as a schema,
 [`schemas/context/2.0.0.schema.json`](../../schemas/context/2.0.0.schema.json).
-The schema of a context extends it.
+The schema of a context extends it, by a reference to its
+[`$id`](document.md#published-schemas).
 
 ## One context for each procedure
 

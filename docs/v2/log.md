@@ -24,7 +24,7 @@ An entry has the shape and the names of an
 [OpenTelemetry](https://opentelemetry.io/docs/specs/otel/trace/api/#span) span.
 A run is a trace.
 
-| Key | Holds | Ours |
+| Key | In OpenTelemetry | In a log entry |
 | --- | --- | --- |
 | `trace_id` | The trace | The id of the run, `meta.run` in the context |
 | `span_id` | This span | This execution. For a procedure, `meta.execution` in its context |
@@ -32,7 +32,7 @@ A run is a trace.
 | `name` | The span name | The address of the step, or the id of the procedure that was entered |
 | `start_time` | Start timestamp | When the execution started |
 | `end_time` | End timestamp | When the execution returned. Absent while it has not |
-| `status` | `unset`, `ok` or `error` | `error` when the system did not work |
+| `status` | A `code`, one of `unset`, `ok` and `error`, and an optional `description` | `error` when the system did not work |
 | `resource` | The entity that produced the span | The unit that executed |
 | `attributes` | Additional information | None is required |
 

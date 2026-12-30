@@ -66,8 +66,6 @@
       "$ref": "#/$defs/concept",
       "required": ["procedure"],
       "properties": {
-        "unit": { "type": "string" },
-        "relation": { "enum": ["provides", "depends", "triggers"] },
         "procedure": { "type": "string", "minLength": 1 }
       },
       "unevaluatedProperties": false

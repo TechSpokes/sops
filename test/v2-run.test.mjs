@@ -391,3 +391,33 @@ test('nothing is held between two steps: a check in one step and a change in the
   assert.deepEqual([first.data.answer, second.data.answer], ['0', '0'])
   assert.equal(engine.kept['org.example.office.clerk'].letters.length, 1)
 })
+
+test('what a procedure outside the root answers is checked against `expects` of the step that asked', async () => {
+  const system = readSystem(path('conformance/v2/cases/root-depends.yaml'))
+  const letter = { from: 'ada@example.org', text: 'Hello' }
+  const run = async (answer, filed) => {
+    const engine = createEngine(system, {
+      implementations: { 'org.example.answer-letter.start': () => ({ answer }) },
+      outside: { 'org.example.file-letter': () => filed }
+    })
+    return engine.start('org.example.answer-letter', { authority: 'post', parameters: { letter } })
+  }
+  assert.equal((await run('Dear Ada', { reference: 'R-1' })).data.reference, 'R-1')
+  // What the outside answers is checked against `expects` of the step that asked.
+  const wrong = await run('Dear Ada', { number: 1 })
+  assert.deepEqual([wrong.error.type, wrong.error.instance], ['output', 'org.example.answer-letter.file'])
+})
+
+test('a schema in any folder refers to a published schema by its `$id`, and nothing is fetched', async () => {
+  const { createSchemas } = await import('../tools/v2/schemas.mjs')
+  const elsewhere = '/elsewhere/schemas.yaml'
+  const schemas = createSchemas({
+    [elsewhere]: { components: { schemas: { Context: { allOf: [{ $ref: 'https://example.org/sops/context/2.0.0' }, { properties: { authority: { type: 'string' } } }] } } } }
+  })
+  const reference = { $ref: '#/components/schemas/Context' }
+  const meta = { run: 'r', execution: 'e', errors: [] }
+  assert.deepEqual(schemas.problems(reference, elsewhere, { authority: 'post', parameters: {}, data: {}, meta }), [])
+  // The published schema asks for `meta`: the reference reached it.
+  assert.deepEqual(schemas.problems(reference, elsewhere, { authority: 'post', parameters: {}, data: {} }), [{ pointer: '#', detail: 'meta is missing' }])
+  assert.equal(schemas.named(reference, elsewhere, ['meta', 'errors']), true)
+})
