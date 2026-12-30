@@ -2,8 +2,8 @@
 
 Version 2.0.0, the current version of SOPs.
 
-This version is final. What a document means does not change any more: these
-pages may be explained better, and a change of the format gets a new
+It is complete and not locked. Until it is released, building an engine for it
+may still correct it. After that, a change of the format gets a new
 [version](document.md#version).
 
 A SOPs document describes a system in YAML or JSON, in one file or in

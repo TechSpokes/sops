@@ -32,8 +32,9 @@ need no credentials, private registry or running service.
 ## Versions
 
 Version 2.0 is the current version. It describes a whole system: units,
-procedures, steps and operations. It is final. Everything of version 2.0 is
-under a `v2` folder or has `2.0.0` in its name.
+procedures, steps and operations. It is complete and not released: building an
+engine may still correct it. Everything of version 2.0 is under a `v2` folder
+or has `2.0.0` in its name.
 
 Versions 1.0, 1.1 and 1.2 are the earlier versions. They describe one
 workflow and compile it to a plan. They are released and frozen. The two
@@ -84,10 +85,8 @@ the scripts in `examples/scripts`. `tools/support-example.mjs`,
 
 ## Version 2.0
 
-- **The format is final.** Its schemas, cases, runs and examples stay byte for
-  byte, and `test/v2-final.test.mjs` fails when one changes. Pages may be
-  explained better, and tools may be fixed. A change of what a document means
-  gets a new version and new files.
+- **Change the format only for a reason found while using it.** A correction
+  changes the page, the schema, the cases or runs and the tools together.
 - **The pages in `docs/v2` define the format.** The cases and the examples
   with their expected results are the authority for a program that reads it.
 - **The definition pages use neutral examples**, with `org.example` ids. The
@@ -98,8 +97,9 @@ the scripts in `examples/scripts`. `tools/support-example.mjs`,
 - **A finding has a stable code.** Each has a row in `docs/v2/check.md` and a
   case in `conformance/v2/cases`. `test/v2-check.test.mjs` fails when a code
   has no case.
-- **The cases and the runs are fixed sets**, written by hand. Do not add to
-  them in this version. `test/v2-runs.test.mjs` replays the runs.
+- **The cases and the runs are fixed sets.** Add one by hand when a finding or
+  a sentence about running needs it. Do not generate them. A run is
+  `conformance/v2/runs/<name>.yaml`, and `test/v2-runs.test.mjs` replays it.
 - **A sentence about behavior goes into a page after a test runs it.** Run
   one suite with `node --test test/v2-run.test.mjs`.
 - **A rule belongs to a schema or to a named finding.** Do not add a check
@@ -108,7 +108,7 @@ the scripts in `examples/scripts`. `tools/support-example.mjs`,
   `examples/v2/*/views.md` or `examples/v2/*/*.bpmn`. Edit
   `tools/v2/views.mjs` or `tools/v2/bpmn.mjs`, then run
   `node tools/v2/render-views.mjs`. `test/v2-views.test.mjs` fails when one
-  is stale. They are not part of the final files.
+  is stale.
 
 ## Conventions
 

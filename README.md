@@ -18,9 +18,9 @@ reference tools. It contains no production engine.
 
 The current version is **2.0**. Start at [its pages](docs/v2/README.md).
 
-It is final. Its schemas, cases, runs and examples stay byte for byte, as
-those of the [earlier versions](#earlier-versions) do. A change of the format
-gets a new version.
+It is complete and not locked: until it is released, building an engine for it
+may still correct it. After that its files stay byte for byte, as those of the
+[earlier versions](#earlier-versions) do.
 
 ## Try it
 

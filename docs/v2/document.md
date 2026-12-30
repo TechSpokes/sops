@@ -188,8 +188,8 @@ Schemas may be in files that several documents share.
 
 `sops: 2.0.0` names this specification. A document names exactly the version
 it is written in. A later version has its own number and its own schema
-files. The schemas, the cases, the runs and the examples of this one stay as
-they are.
+files. Once this one is released, its schemas, cases, runs and examples stay
+as they are.
 
 Version 2.0 is another format than the workflows of versions 1.0, 1.1 and
 1.2. A document of one is not a document of the other, and nothing of
