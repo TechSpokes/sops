@@ -32,7 +32,7 @@ test('the commands on the page about the tools run', () => {
   try {
     const page = readFileSync(join(root, 'docs/v2/tools.md'), 'utf8').replaceAll('\r\n', '\n')
     const commands = [...page.matchAll(/```sh\n([^]*?)```/g)].flatMap(match => match[1].trimEnd().split('\n'))
-    assert.equal(commands.length, 7)
+    assert.equal(commands.length, 9)
     for (const command of commands) {
       const words = command.split(' ').slice(1).map(word => /^(parts|refund\.yaml)/.test(word) ? join(folder, word) : word)
       assert.ok(execFileSync(process.execPath, words, { cwd: root, encoding: 'utf8' }).length, command)

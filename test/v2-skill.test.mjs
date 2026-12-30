@@ -41,7 +41,7 @@ test('every place where an agent looks leads to the same skill', () => {
 test('the commands of the skill run on its document', () => inFolder(folder => {
   writeFileSync(join(folder, 'sops.yaml'), start)
   const commands = [...skill.matchAll(/node (tools\/v2\/[^\n`]+)/g)].map(match => match[1])
-  assert.equal(commands.length, 6)
+  assert.equal(commands.length, 8)
   for (const command of commands) {
     const words = command.split(' > ')[0].split(' ').map(word => /^(sops\.yaml|whole\.yaml|parts)/.test(word) ? join(folder, word) : word)
     assert.ok(execFileSync(process.execPath, words, { cwd: root, encoding: 'utf8' }).length, command)

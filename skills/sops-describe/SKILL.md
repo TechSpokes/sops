@@ -1,6 +1,6 @@
 ---
 name: sops-describe
-description: Describe a business process or a software system as a SOPs 2.0 document (sops.yaml) that can be checked before anything is built. Use when asked to describe, model, write down or plan a process, workflow, procedure or system so that people or agents can build it, to write or correct a sops.yaml, to find what is missing in one, to explain a finding of the check, to go through the decisions of a process with its owner, or to split a system so that several builders can work at once. Not for changing the SOPs format itself, for SOPs workflows of version 1, for running a finished document, or for a single function or short script.
+description: Describe a business process or a software system as a SOPs 2.0 document (sops.yaml) that can be checked before anything is built. Use when asked to describe, model, write down or plan a process, workflow, procedure or system so that people or agents can build it, to write or correct a sops.yaml, to find out what to ask before such work starts, to find what is missing in one, to explain a finding of the check, to go through the decisions of a process with its owner, or to split a system so that several builders can work at once. Not for changing the SOPs format itself, for SOPs workflows of version 1, for running a finished document, or for a single function or short script.
 ---
 
 # Describe a system with SOPs
@@ -31,20 +31,35 @@ Copy [`assets/start.yaml`](assets/start.yaml) to begin. It is a small complete d
 
 ## The way of working
 
-1. Let the owner tell the process in plain words. Note what is unclear, and do not complete it silently.
-2. Write the units: whoever or whatever acts. A person, a team, a program, an AI model and an outside service are all units.
-3. Write what each unit can be asked for, as procedures. Connect them with `provides`, `depends`, `triggers` and `wiring`.
-4. Write the steps of one procedure, then the next. Give each decision a rule that somebody else could apply.
-5. Run the check after each change, and handle the findings as described below.
-6. Print the decisions, and go through each rule with the owner.
-7. Draw the pictures, and let the owner say whether this is their process.
-8. Hand over the operations to whoever builds them.
+1. Let the owner tell the process in plain words. Do not complete silently what is unclear.
+2. Before you write a kind of thing for the first time, print the questions about it. Ask the owner those that the story does not answer, a few at a time.
+3. Write the units: whoever or whatever acts. A person, a team, a program, an AI model and an outside service are all units.
+4. Write what each unit can be asked for, as procedures. Connect them with `provides`, `depends`, `triggers` and `wiring`.
+5. Write the steps of one procedure, then the next. Give each decision a rule that somebody else could apply.
+6. Run the check after each change, and handle the findings as described below.
+7. Print the questions about each procedure, and ask those that are still open.
+8. Print the decisions, and go through each rule with the owner.
+9. Draw the pictures, and let the owner say whether this is their process.
+10. Hand over the operations to whoever builds them.
 
 [Describe a business](../../docs/v2/describe.md) shows this way on a bicycle workshop, from the owner's words to the finished document. Read it before your first document.
 
 ## The commands
 
 Run them from the root of this repository. They change nothing in the document.
+
+### Know what to ask
+
+```sh
+node tools/v2/clarify.mjs unit --as writer
+node tools/v2/clarify.mjs sops.yaml request-leave --as writer
+```
+
+The first prints the questions about every `unit`, `procedure`, `step` or `operation`. Use it before you write.
+
+The second leaves out what the document answers already. `open` means that the document does not say it. `read` means that a program cannot tell: look in the sentences first. Ask in the words of the owner, and not in the words of the format.
+
+With `--as builder` it prints what a builder will ask. Answer that in the document before you hand over an operation.
 
 ### Find what is missing
 
@@ -132,6 +147,7 @@ Do not read all pages before you start. Open one when you need it.
 - The owner has confirmed each decision, or your report names it as not confirmed.
 - Every operation has a definition that somebody who does not know the business can build from.
 
+- Each question that `clarify.mjs` calls open is answered, or it stands in `open-questions.md`.
 - `open-questions.md` holds what you assumed and what only the owner can answer.
 
 Tell the user where the document is, what you assumed, which questions are open and which settings somebody must give. Say also that the check proves that the description holds together, and not that it is the right process.
