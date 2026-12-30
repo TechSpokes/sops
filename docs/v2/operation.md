@@ -174,6 +174,10 @@ What an operation needs is in what it receives: the data its step passes, and
 what its unit keeps under the names in `retrieves`. When it receives the
 [address of a large thing](context.md#a-large-thing-is-passed-by-its-address), it may open it.
 
+The time now is not data that a step passes. An operation that needs it reads
+the clock where it runs, and its definition says so, as the first operation of
+the [customer sync](examples.md#customer-sync-a-job-without-a-person) does.
+
 Work that reaches outside the unit is a procedure, and the step calls it.
 
 ## Example
