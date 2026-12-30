@@ -1,0 +1,88 @@
+# The context must have a signature at the end, and no step writes one.
+sops: 2.0.0
+id: org.example.office
+name: Office
+definition: An office that answers letters.
+provides:
+  - procedure: org.example.answer-letter
+    definition: The office answers a letter.
+units:
+  - id: org.example.office.clerk
+    name: Clerk
+    definition: The person who answers letters.
+    procedures:
+      - id: org.example.answer-letter
+        name: Answer letter
+        definition: Writes the answer to a letter and has it filed.
+        context:
+          schema:
+            $ref: schemas.yaml#/components/schemas/SignedLetterContext
+        steps:
+          start:
+            definition: The clerk writes the answer.
+            reads:
+              letter: /parameters/letter
+            writes:
+              answer: /data/answer
+            redirects:
+              - file
+            passes:
+              $ref: schemas.yaml#/components/schemas/LetterGiven
+            expects:
+              $ref: schemas.yaml#/components/schemas/AnswerGiven
+            operation:
+              definition: Returns an answer to the letter it receives.
+          file:
+            definition: The clerk has the answer filed and waits for its reference.
+            reads:
+              answer: /data/answer
+            writes:
+              reference: /data/reference
+            redirects:
+              - end
+            calls: org.example.file-letter
+          end: {}
+          error: {}
+    provides:
+      - procedure: org.example.answer-letter
+        definition: The clerk answers a letter.
+    depends:
+      - procedure: org.example.file-letter
+        definition: The clerk asks for an answer to be filed and waits.
+  - id: org.example.office.archive
+    name: Archive
+    definition: The place where answers are filed.
+    procedures:
+      - id: org.example.file-letter
+        name: File letter
+        definition: Files an answer and gives its reference.
+        context:
+          schema:
+            $ref: schemas.yaml#/components/schemas/FileLetterContext
+        steps:
+          start:
+            definition: The archive files the answer.
+            reads:
+              answer: /parameters/answer
+            writes:
+              reference: /data/reference
+            redirects:
+              - end
+            passes:
+              $ref: schemas.yaml#/components/schemas/FileLetterParameters
+            expects:
+              $ref: schemas.yaml#/components/schemas/FileLetterData
+            operation:
+              definition: Files the answer it receives and returns its reference.
+          end: {}
+          error: {}
+    provides:
+      - procedure: org.example.file-letter
+        definition: The archive files an answer and answers with its reference.
+wiring:
+  - procedure: org.example.answer-letter
+    unit: org.example.office.clerk
+    definition: Letters are answered by the clerk.
+  - procedure: org.example.file-letter
+    unit: org.example.office.archive
+    definition: Answers are filed by the archive.

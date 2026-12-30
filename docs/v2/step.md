@@ -323,7 +323,14 @@ Each finding has a code. The codes and their levels are listed in the
 | A step writes outside `/data` | `WRITES_OUTSIDE_DATA` |
 | A step reads a place under `/data`, and no step that can run before it writes there | `NOTHING_WRITTEN` |
 | A step reads or writes a place that the schema of the context does not name | `UNNAMED_PLACE` |
-| A schema that is referred to is not there | `UNKNOWN_SCHEMA` |
+| What receives the data needs a member that the step does not read | `NOT_PASSED` |
+| A step writes or expects a member that cannot come back | `NOT_RETURNED` |
+| No value can match both the schema where the data comes from and the one where it goes | `DOES_NOT_FIT` |
+| A step passes or writes a member that the schema on the other side does not name | `UNNAMED_MEMBER` |
+| A step needs a place, and on some way to it nothing writes there | `NOT_ALWAYS_WRITTEN` |
+| No way leads to `end`, or a run can go round for ever | `NEVER_ENDS` |
+| No way leads from `start` to the step | `UNREACHED` |
+| A schema that is referred to is not there, or cannot be used as one | `UNKNOWN_SCHEMA` |
 | A schema is missing where data crosses a boundary | `NO_SCHEMA` |
 | A step other than `end` and `error`, or an operation, has no `definition` | `NO_DEFINITION` |
 

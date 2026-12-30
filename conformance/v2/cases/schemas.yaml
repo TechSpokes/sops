@@ -41,12 +41,25 @@ components:
         reference: { $ref: '#/components/schemas/Reference' }
         note: { type: string }
         route: { type: string }
+        way: { enum: [file, keep] }
+        references:
+          type: array
+          items: { $ref: '#/components/schemas/Reference' }
     AnswerLetterContext:
       allOf:
         - $ref: '#/components/schemas/Context'
         - properties:
             parameters: { $ref: '#/components/schemas/AnswerLetterParameters' }
             data: { $ref: '#/components/schemas/AnswerLetterData' }
+
+    SignedLetterContext:
+      allOf:
+        - $ref: '#/components/schemas/AnswerLetterContext'
+        - properties:
+            data:
+              required: [signature]
+              properties:
+                signature: { type: string }
 
     FileLetterParameters:
       type: object
@@ -65,11 +78,27 @@ components:
             parameters: { $ref: '#/components/schemas/FileLetterParameters' }
             data: { $ref: '#/components/schemas/FileLetterData' }
 
+    NoticeContext:
+      allOf:
+        - $ref: '#/components/schemas/Context'
+        - properties:
+            parameters: { $ref: '#/components/schemas/FileLetterParameters' }
+
     LetterGiven:
       type: object
       required: [letter]
       properties:
         letter: { $ref: '#/components/schemas/Letter' }
+        reference: { $ref: '#/components/schemas/Reference' }
+    NumberedLetterGiven:
+      type: object
+      required: [letter]
+      properties:
+        letter:
+          type: object
+          required: [number]
+          properties:
+            number: { type: integer }
     AnswerGiven:
       type: object
       required: [answer]

@@ -12,6 +12,7 @@ import {
   readSystem, stepsOf, wireFor, written
 } from './read.mjs'
 import { createSchemas } from './schemas.mjs'
+import { createFit, words } from './fit.mjs'
 
 // invalid: the document breaks the format.
 // error:   the document is well formed, and something in it cannot work.
@@ -38,6 +39,13 @@ export const LEVELS = {
   UNKNOWN_SCHEMA: 'error',
   NOTHING_WRITTEN: 'error',
   UNNAMED_PLACE: 'error',
+  NOT_PASSED: 'error',
+  NOT_RETURNED: 'error',
+  DOES_NOT_FIT: 'error',
+  NEVER_ENDS: 'error',
+  UNNAMED_MEMBER: 'report',
+  NOT_ALWAYS_WRITTEN: 'report',
+  UNREACHED: 'report',
   UNWRITTEN: 'report',
   ROOT_DEPENDS: 'report',
   UNUSED: 'report',
@@ -59,6 +67,9 @@ export function check(system, schemas = createSchemas()) {
   identities(system, add)
   units(system, add)
   procedures(system, schemas, add)
+  ways(system, schemas, add)
+  const broken = new Set(findings.filter(({ level }) => level === 'invalid').map(({ at }) => at))
+  data(system, schemas, broken, add)
   kept(system, schemas, add)
   return findings
 }
@@ -204,13 +215,20 @@ function units(system, add) {
   }
 }
 
+// Why a reference leads to no schema, or null when it leads to one.
+function unknown(schemas, reference, file) {
+  if (!schemas.locate(reference, file)) return 'and nothing is there.'
+  const why = schemas.unusable(reference, file)
+  return why ? `and it cannot be used as a schema: ${why}.` : null
+}
+
 function procedures(system, schemas, add) {
   const file = system.file
   const known = (reference, at, what) => {
     if (!reference) return false
-    if (schemas.locate(reference, file)) return true
-    add('UNKNOWN_SCHEMA', at, `${what} refers to ${reference.$ref}, and nothing is there.`)
-    return false
+    const wrong = unknown(schemas, reference, file)
+    if (wrong) add('UNKNOWN_SCHEMA', at, `${what} refers to ${reference.$ref}, ${wrong}`)
+    return !wrong
   }
   for (const [id, unit] of system.units) {
     known(unit.schema, id, 'The schema of the unit')
@@ -229,20 +247,7 @@ function procedures(system, schemas, add) {
       if (!keys.includes(key)) add('MISSING_STEP', id, `The procedure has no \`${key}\` step.`)
     }
 
-    // The steps that can run after a step: its landing points and its error exit, and theirs.
-    const after = key => {
-      const seen = new Set()
-      const go = from => {
-        const step = steps[from] ?? {}
-        for (const next of [...list(step.redirects), ...(step.error ? [step.error] : [])]) {
-          if (!seen.has(next)) { seen.add(next); go(next) }
-        }
-      }
-      go(key)
-      return seen
-    }
-    const touches = (one, other) => one === other || one.startsWith(`${other}/`) || other.startsWith(`${one}/`)
-
+    const reached = after(steps, 'start').add('start')
     for (const [key, step] of Object.entries(steps)) {
       const at = `${id}.${key}`
       if (RETURNS.includes(key)) {
@@ -290,7 +295,7 @@ function procedures(system, schemas, add) {
         if (place !== '/data' && !place.startsWith('/data/')) continue
         const writers = keys.filter(other => Object.values(steps[other].writes ?? {}).some(target => touches(target, place)))
         if (!writers.length) add('NOTHING_WRITTEN', at, `The step reads ${place}. No step of the procedure writes there.`)
-        else if (!writers.some(other => after(other).has(key))) add('NOTHING_WRITTEN', at, `The step reads ${place}. Only ${writers.join(', ')} writes there, and cannot run before \`${key}\`.`)
+        else if (reached.has(key) && !writers.some(other => after(steps, other).has(key))) add('NOTHING_WRITTEN', at, `The step reads ${place}. Only ${writers.join(', ')} writes there, and cannot run before \`${key}\`.`)
       }
 
       known(step.passes, at, '`passes`')
@@ -312,14 +317,179 @@ function procedures(system, schemas, add) {
   }
 }
 
+const touches = (one, other) => one === other || one.startsWith(`${other}/`) || other.startsWith(`${one}/`)
+const placeOf = name => `/data/${name.replace(/~/g, '~0').replace(/\//g, '~1')}`
+const partsOf = place => place.split('/').slice(1).map(part => part.replace(/~1/g, '/').replace(/~0/g, '~'))
+const exits = step => [...list(step?.redirects), ...(step?.error ? [step.error] : [])]
+// The steps that can run after a step: its landing points and its error exit, and theirs.
+function after(steps, key) {
+  const seen = new Set(exits(steps[key]))
+  for (const next of seen) exits(steps[next]).forEach(one => seen.add(one))
+  return seen
+}
+const targets = step => [...callsOf(step), ...(step.triggers ? [step.triggers] : [])]
+
+// Where a run can go, and what was surely written when it gets there.
+function ways(system, schemas, add) {
+  const { required } = createFit(schemas.locate)
+  for (const [id, { steps, context }] of system.procedures) {
+    const works = ([key]) => !RETURNS.includes(key)
+    // A step that is missing is reported by itself. Without it nobody knows the ways.
+    if (['start', ...RETURNS].some(key => !(key in steps))) continue
+    if (Object.entries(steps).filter(works).some(([, step]) => !list(step.redirects).length || exits(step).some(next => !(next in steps)))) continue
+
+    const reached = after(steps, 'start').add('start')
+    for (const [key] of Object.entries(steps).filter(works)) {
+      if (!reached.has(key)) add('UNREACHED', `${id}.${key}`, 'No way leads from `start` to the step.')
+    }
+    const caught = [...reached].filter(key => !RETURNS.includes(key) && !RETURNS.some(last => after(steps, key).has(last)))
+    if (!reached.has('end')) add('NEVER_ENDS', id, 'No way leads from `start` to `end`. The procedure can never give a result.')
+    else if (caught.length) add('NEVER_ENDS', id, `From ${caught.map(key => `\`${key}\``).join(', ')} no way leads to \`end\` or \`error\`. A run that comes there goes round for ever.`)
+
+    // The places that every way to a step has written. A step that fails writes nothing.
+    const sure = new Map([['start', new Set()]])
+    const open = ['start']
+    while (open.length) {
+      const key = open.shift()
+      if (RETURNS.includes(key)) continue
+      const before = sure.get(key)
+      const go = (next, places) => {
+        const known = sure.get(next)
+        const both = known ? new Set([...known].filter(place => places.has(place))) : places
+        if (known && both.size === known.size) return
+        sure.set(next, both)
+        open.push(next)
+      }
+      if (steps[key].error) go(steps[key].error, before)
+      for (const next of steps[key].redirects) go(next, new Set([...before, ...Object.values(steps[key].writes ?? {})]))
+    }
+    const writers = place => Object.keys(steps).filter(key => Object.values(steps[key].writes ?? {}).some(target => touches(target, place)))
+    const missing = (key, place) => reached.has(key) && writers(place).some(writer => after(steps, writer).has(key)) &&
+      ![...sure.get(key)].some(target => touches(target, place))
+
+    for (const [key, step] of Object.entries(steps).filter(works)) {
+      const needed = receivers(system, schemas, step).flatMap(({ view }) => required(view))
+      for (const [name, place] of Object.entries(step.reads ?? {})) {
+        if (needed.includes(name) && place.startsWith('/data/') && missing(key, place)) add('NOT_ALWAYS_WRITTEN', `${id}.${key}`, `The step needs ${place} for \`${name}\`. On some way to the step nothing writes there.`)
+      }
+    }
+    const result = contextPart(system, schemas, context, 'data')
+    for (const name of result && reached.has('end') ? required(result) : []) {
+      const place = placeOf(name)
+      if (!writers(place).length) add('NOTHING_WRITTEN', `${id}.end`, `The context must have ${place} at the end. No step of the procedure writes there.`)
+      else if (missing('end', place)) add('NOT_ALWAYS_WRITTEN', `${id}.end`, `The context must have ${place} at the end. On some way to the end nothing writes there.`)
+    }
+  }
+}
+
+const viewOf = (system, schemas, reference) => {
+  if (!reference || unknown(schemas, reference, system.file)) return null
+  const { node, path } = schemas.locate(reference, system.file)
+  return { node, path }
+}
+// The schema of `parameters` or of `data`, in the schema of a context.
+const contextPart = (system, schemas, context, name) => {
+  const view = viewOf(system, schemas, context?.schema)
+  return view && createFit(schemas.locate).member(view, name) || null
+}
+// Every schema that what a step passes must match.
+const receivers = (system, schemas, step) => [
+  { what: '`passes`', view: viewOf(system, schemas, step.passes) },
+  { what: '`receives`', view: viewOf(system, schemas, step.operation?.receives) },
+  ...targets(step).map(id => ({ what: id, called: true, view: contextPart(system, schemas, system.procedures.get(id)?.context, 'parameters') }))
+].filter(({ view }) => view)
+
+// Whether what one side gives is what the other side takes.
+function data(system, schemas, broken, add) {
+  const { kinds, required, member, items, conflict } = createFit(schemas.locate)
+  for (const { procedure, key, step, address } of stepsOf(system)) {
+    if (RETURNS.includes(key) || broken.has(address)) continue
+    const context = viewOf(system, schemas, procedure.context?.schema)
+    const at = place => partsOf(place).reduce((view, name) => view && member(view, name), context)
+    const reads = step.reads ?? {}, writes = step.writes ?? {}
+    // The first schema is all that says what is there. The others must accept it.
+    const fits = (views, said) => {
+      const [first, ...others] = views
+      for (const [index, one] of views.entries()) {
+        for (const other of views.slice(index + 1)) {
+          const why = conflict(one, other, one === first)
+          if (why) { add('DOES_NOT_FIT', address, `${said}: ${why}.`); return }
+        }
+      }
+    }
+    const object = (view, what) => {
+      if (kinds(view).includes('object')) return true
+      add('DOES_NOT_FIT', address, `${what} asks for ${words(kinds(view))}. What a step passes and gets back is an object with a member for each name.`)
+      return false
+    }
+
+    // What goes in.
+    const takes = receivers(system, schemas, step).filter(({ view, what }) => object(view, what))
+    for (const name of new Set(takes.flatMap(({ view }) => required(view)))) {
+      if (!(name in reads)) add('NOT_PASSED', address, `${takes.find(({ view }) => required(view).includes(name)).what} needs \`${name}\`, and the step does not read it.`)
+    }
+    for (const [name, place] of Object.entries(reads)) {
+      const answers = takes.map(({ view, called }) => ({ called, view: member(view, name) }))
+      const own = answers.filter(({ called }) => !called), asked = answers.filter(({ called }) => called)
+      if (own.some(({ view }) => view === false) || (asked.length && asked.every(({ view }) => view === false))) {
+        add('UNNAMED_MEMBER', address, `The step passes \`${name}\`. What receives it does not name it.`)
+      }
+      let source = at(place)
+      if (step.each === place && source) {
+        if (!kinds(source).includes('array')) { add('DOES_NOT_FIT', address, `\`each\` names ${place}, which is ${words(kinds(source))} and must be a list.`); continue }
+        source = items(source)
+      }
+      if (source) fits([source, ...answers.map(({ view }) => view).filter(Boolean)], `The step passes ${place} as \`${name}\``)
+    }
+
+    // What comes back.
+    if (step.triggers) continue
+    if (list(step.redirects).length > 1) {
+      for (const place of Object.values(writes)) {
+        const target = at(place)
+        for (const outcome of target ? step.redirects : []) {
+          const why = conflict({ node: { const: outcome } }, target)
+          if (why) add('DOES_NOT_FIT', address, `The landing point \`${outcome}\` is written at ${place}, and does not fit there.`)
+        }
+      }
+      continue
+    }
+    const answers = [step.expects, step.operation?.returns].map(reference => viewOf(system, schemas, reference)).filter(Boolean)
+      .filter(view => object(view, 'What must come back'))
+    const called = callsOf(step).map(id => system.procedures.get(id))
+    // A name comes back from a procedure when one of its steps writes it, and from no work when it was passed.
+    const gives = (one, name) => !one || Object.values(one.steps).some(({ writes }) => Object.values(writes ?? {}).some(place => touches(place, placeOf(name))))
+    const comes = name => step.operation || (called.length ? called.some(one => gives(one, name)) : name in reads)
+    for (const name of new Set([...Object.keys(writes), ...answers.flatMap(required)])) {
+      if (!comes(name)) {
+        add('NOT_RETURNED', address, `The step needs \`${name}\` back. ${called.length ? `No step of ${callsOf(step).join(', ')} writes it` : 'The step has no work, and does not read it'}.`)
+        continue
+      }
+      const own = answers.map(view => member(view, name))
+      if (name in writes && own.includes(false)) add('UNNAMED_MEMBER', address, `The step writes \`${name}\`. The schema of what comes back does not name it.`)
+      const inside = step.operation ? [] : called.length
+        ? called.map(one => one && contextPart(system, schemas, one.context, 'data')).map(view => view && member(view, name))
+        : [at(reads[name])]
+      const views = [...inside, ...own].filter(Boolean)
+      let target = name in writes ? at(writes[name]) : null
+      if (step.each && target) {
+        if (!kinds(target).includes('array')) { add('DOES_NOT_FIT', address, `With \`each\`, ${writes[name]} receives a list. Its schema asks for ${words(kinds(target))}.`); continue }
+        target = items(target)
+      }
+      fits(target ? [...views, target] : views, name in writes ? `The step writes \`${name}\` to ${writes[name]}` : `The step needs \`${name}\` back`)
+    }
+  }
+}
+
 // What a unit keeps is named by its operations. One name is one thing.
 function kept(system, schemas, add) {
   const shapes = new Map() // "unit name" -> where its schema is
   for (const { id, address, step } of stepsOf(system)) {
     for (const word of ['retrieves', 'stores']) {
       for (const [name, reference] of Object.entries(step.operation?.[word] ?? {})) {
+        const wrong = unknown(schemas, reference, system.file)
+        if (wrong) { add('UNKNOWN_SCHEMA', `${address}.operation`, `\`${word}\` gives ${name} the schema ${reference.$ref}, ${wrong}`); continue }
         const target = schemas.locate(reference, system.file)
-        if (!target) { add('UNKNOWN_SCHEMA', `${address}.operation`, `\`${word}\` gives ${name} the schema ${reference.$ref}, and nothing is there.`); continue }
         for (const unit of system.executors.get(id) ?? []) {
           const where = `${target.path}#${target.pointer}`
           const first = shapes.get(`${unit} ${name}`)

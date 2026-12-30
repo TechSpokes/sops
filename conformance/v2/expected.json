@@ -19,6 +19,27 @@
   "cross-boundary-step": [
     { "code": "CROSS_BOUNDARY", "level": "error", "at": "org.example.answer-letter.file" }
   ],
+  "does-not-fit-each": [
+    { "code": "DOES_NOT_FIT", "level": "error", "at": "org.example.answer-letter.file" }
+  ],
+  "does-not-fit-list": [
+    { "code": "DOES_NOT_FIT", "level": "error", "at": "org.example.answer-letter.file" }
+  ],
+  "does-not-fit-member": [
+    { "code": "DOES_NOT_FIT", "level": "error", "at": "org.example.answer-letter.start" }
+  ],
+  "does-not-fit-object": [
+    { "code": "DOES_NOT_FIT", "level": "error", "at": "org.example.answer-letter.start" }
+  ],
+  "does-not-fit-outcome": [
+    { "code": "DOES_NOT_FIT", "level": "error", "at": "org.example.answer-letter.sort" }
+  ],
+  "does-not-fit-passed": [
+    { "code": "DOES_NOT_FIT", "level": "error", "at": "org.example.answer-letter.file" }
+  ],
+  "does-not-fit-written": [
+    { "code": "DOES_NOT_FIT", "level": "error", "at": "org.example.answer-letter.file" }
+  ],
   "duplicate-id": [
     { "code": "DUPLICATE_ID", "level": "invalid", "at": "org.example.office.archive" }
   ],
@@ -65,6 +86,12 @@
   "missing-step": [
     { "code": "MISSING_STEP", "level": "invalid", "at": "org.example.file-letter" }
   ],
+  "never-ends": [
+    { "code": "NEVER_ENDS", "level": "error", "at": "org.example.answer-letter" }
+  ],
+  "never-ends-circle": [
+    { "code": "NEVER_ENDS", "level": "error", "at": "org.example.answer-letter" }
+  ],
   "no-definition": [
     { "code": "NO_DEFINITION", "level": "report", "at": "org.example.office.clerk depends org.example.file-letter" },
     { "code": "NO_DEFINITION", "level": "report", "at": "org.example.answer-letter.file" }
@@ -86,9 +113,25 @@
   "no-schema-passes": [
     { "code": "NO_SCHEMA", "level": "report", "at": "org.example.file-letter.start" }
   ],
+  "not-always-written": [
+    { "code": "NOT_ALWAYS_WRITTEN", "level": "report", "at": "org.example.answer-letter.file" },
+    { "code": "NOT_ALWAYS_WRITTEN", "level": "report", "at": "org.example.answer-letter.end" }
+  ],
+  "not-passed": [
+    { "code": "NOT_PASSED", "level": "error", "at": "org.example.answer-letter.file" }
+  ],
   "not-provided": [
     { "code": "UNWRITTEN", "level": "report", "at": "org.example.sign-letter" },
     { "code": "NOT_PROVIDED", "level": "error", "at": "org.example.office provides org.example.sign-letter" }
+  ],
+  "not-returned": [
+    { "code": "NOT_RETURNED", "level": "error", "at": "org.example.answer-letter.file" }
+  ],
+  "not-returned-no-work": [
+    { "code": "NOT_RETURNED", "level": "error", "at": "org.example.answer-letter.copy" }
+  ],
+  "nothing-written-end": [
+    { "code": "NOTHING_WRITTEN", "level": "error", "at": "org.example.answer-letter.end" }
   ],
   "nothing-written-later": [
     { "code": "NOTHING_WRITTEN", "level": "error", "at": "org.example.answer-letter.start" }
@@ -111,20 +154,31 @@
   "unknown-schema": [
     { "code": "UNKNOWN_SCHEMA", "level": "error", "at": "org.example.file-letter.start" }
   ],
+  "unknown-schema-unusable": [
+    { "code": "UNKNOWN_SCHEMA", "level": "error", "at": "org.example.answer-letter.start" }
+  ],
+  "unknown-step": [
+    { "code": "UNKNOWN_STEP", "level": "invalid", "at": "org.example.answer-letter.file" },
+    { "code": "UNKNOWN_STEP", "level": "invalid", "at": "org.example.answer-letter.file" }
+  ],
   "unknown-unit": [
     { "code": "UNKNOWN_UNIT", "level": "error", "at": "org.example.office" }
   ],
   "unknown-unit-loop": [
     { "code": "UNKNOWN_UNIT", "level": "error", "at": "org.example.office.annex" }
   ],
-  "valid-files": [],
-  "unknown-step": [
-    { "code": "UNKNOWN_STEP", "level": "invalid", "at": "org.example.answer-letter.file" },
-    { "code": "UNKNOWN_STEP", "level": "invalid", "at": "org.example.answer-letter.file" }
+  "unnamed-member": [
+    { "code": "UNNAMED_MEMBER", "level": "report", "at": "org.example.answer-letter.file" }
+  ],
+  "unnamed-member-returned": [
+    { "code": "UNNAMED_MEMBER", "level": "report", "at": "org.example.answer-letter.start" }
   ],
   "unnamed-place": [
     { "code": "UNNAMED_PLACE", "level": "error", "at": "org.example.answer-letter.file" },
     { "code": "UNNAMED_PLACE", "level": "error", "at": "org.example.answer-letter.file" }
+  ],
+  "unreached": [
+    { "code": "UNREACHED", "level": "report", "at": "org.example.answer-letter.copy" }
   ],
   "unread-list": [
     { "code": "UNREAD_LIST", "level": "invalid", "at": "org.example.answer-letter.file" }
@@ -139,6 +193,7 @@
     { "code": "UNWRITTEN", "level": "report", "at": "org.example.office.courier" }
   ],
   "valid": [],
+  "valid-files": [],
   "wire-not-provided": [
     { "code": "WIRE_NOT_PROVIDED", "level": "invalid", "at": "org.example.office wires org.example.file-letter" }
   ],

@@ -35,8 +35,7 @@ units:
           file:
             definition: The clerk has the answer filed and waits for its reference.
             reads:
-              answer: /data/answer
-              sender: /parameters/sender
+              answer: /parameters/sender
             writes:
               reference: /data/number
             redirects:

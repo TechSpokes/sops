@@ -97,7 +97,7 @@ units:
         definition: Tells the sender that the answer is on its way.
         context:
           schema:
-            $ref: schemas.yaml#/components/schemas/FileLetterContext
+            $ref: schemas.yaml#/components/schemas/NoticeContext
         steps:
           start:
             definition: The archive sends the notice.
@@ -116,7 +116,7 @@ units:
         definition: Copies an answer.
         context:
           schema:
-            $ref: schemas.yaml#/components/schemas/FileLetterContext
+            $ref: schemas.yaml#/components/schemas/NoticeContext
         steps:
           start:
             definition: The archive sends the notice.

@@ -72,13 +72,24 @@ export function createSchemas(known = {}) {
     ajv.addSchema(copy, key(path))
   }
 
-  // Everything that is wrong with a value, one item for each.
-  const problems = (reference, from, value) => {
+  const validator = (reference, from) => {
     const target = locate(reference, from)
     if (!target) throw new Error(`UNKNOWN_SCHEMA ${reference?.$ref}`)
+    if (typeof target.node !== 'boolean' && !written(target.node)) throw new Error('it is neither an object nor a boolean')
     register(target.path)
     const validate = ajv.getSchema(`${key(target.path)}#${target.pointer}`)
     if (!validate) throw new Error(`UNKNOWN_SCHEMA ${reference.$ref}`)
+    return validate
+  }
+
+  // Why what is there cannot be used as a schema, or null when it can.
+  const unusable = (reference, from) => {
+    try { validator(reference, from); return null } catch (error) { return error.message }
+  }
+
+  // Everything that is wrong with a value, one item for each.
+  const problems = (reference, from, value) => {
+    const validate = validator(reference, from)
     return validate(value) ? [] : validate.errors.map(error => ({
       pointer: `#${error.instancePath}`,
       detail: error.keyword === 'required' ? `${error.params.missingProperty} is missing`
@@ -109,5 +120,5 @@ export function createSchemas(known = {}) {
     return look(reference, from, segments, 0)
   }
 
-  return { locate, problems, named }
+  return { locate, unusable, problems, named }
 }

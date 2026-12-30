@@ -59,7 +59,7 @@ place it elsewhere:
 | `DUPLICATE_NAME` | The name itself |
 | `CROSS_BOUNDARY` | For a step that calls or triggers: the step. For a `depends` or `triggers` of an enclosed unit: the environment that has no way to the procedure |
 | `NOT_PROVIDED`, `UNUSED`, `ROOT_DEPENDS` | The interaction |
-| `MISSING_STEP` | The procedure |
+| `MISSING_STEP`, `NEVER_ENDS` | The procedure |
 | `NO_SCHEMA` | The procedure, for the schema of its context. The step, for `passes` and `expects` |
 | `NO_DEFINITION` | The interaction, the wire, the step or the operation that has none |
 | `UNKNOWN_UNIT` | The unit whose `units` holds the reference |
@@ -157,6 +157,8 @@ that cannot be answered because of a wrong wire are not reported as
 | `MISPLACED_KEY` | invalid | A key is written where it has no meaning. See below |
 | `UNREAD_LIST` | invalid | `each` names a place that is not in `reads` |
 | `WRITES_OUTSIDE_DATA` | invalid | A step writes a place that is not under `/data` |
+| `NEVER_ENDS` | error | No way leads from `start` to `end`, or a run can come to a step from which no way leads to `end` or `error` |
+| `UNREACHED` | report | No way leads from `start` to the step |
 
 `MISPLACED_KEY` is reported for:
 
@@ -167,21 +169,32 @@ that cannot be answered because of a wrong wire are not reported as
 - `concurrency` on a step that asks once;
 - `each` on a step that calls several procedures.
 
+A way follows landing points and the error exits that are written. A
+procedure in which a key step, a landing point or a step that is named is
+missing has a finding for that, and its ways are not looked at.
+
 ### Data
 
 | Code | Level | Reported when |
 | --- | --- | --- |
-| `UNKNOWN_SCHEMA` | error | A reference names a schema that is not there |
+| `UNKNOWN_SCHEMA` | error | A reference names a schema that is not there, or that cannot be used as a schema |
 | `UNNAMED_PLACE` | error | A step reads or writes a place that the schema of the context does not name |
-| `NOTHING_WRITTEN` | error | A step reads a place under `/data`, and no step that can run before it writes there |
+| `NOTHING_WRITTEN` | error | A step that can be reached reads a place under `/data`, and no step that can run before it writes there. Or the context must have a member of `data` at `end`, and no step writes it |
+| `NOT_ALWAYS_WRITTEN` | report | A step needs a place under `/data`, or the context must have it at `end`, and on some way nothing writes there |
+| `NOT_PASSED` | error | What receives the data of a step needs a member that the step does not read |
+| `NOT_RETURNED` | error | A step writes or expects a member that cannot come back: no step of the called procedure writes it, or the step has no work and does not read it |
+| `DOES_NOT_FIT` | error | No value can match both the schema where the data comes from and the schema where it goes |
+| `UNNAMED_MEMBER` | report | A step passes or writes a member that the schema on the other side does not name |
 | `TWO_SHAPES` | invalid | Two operations of one unit name the same kept thing with two schemas |
 | `NO_SCHEMA` | report | A procedure has no schema of its context; a step reads at least one place for its operation, and neither the step has `passes` nor the operation `receives`; a step that does not route writes what its operation returns, and neither the step has `expects` nor the operation `returns`; a step asks for a procedure outside the root, and has no `passes` for what it reads or no `expects` for what it writes |
 
-## What the two data findings mean
+## What the data findings mean
 
-A step that reads a place where nothing was put passes nothing to its work.
-During a run, the schema in `passes` or the implementation refuses it, and
-the step takes its error exit. The check finds the same before any run.
+During a run, each schema is asked about the data that passes it. What does
+not match is refused, and the step takes its error exit. The check reads the
+same schemas before any run, and reports what is certain to be refused.
+
+### Places
 
 `UNNAMED_PLACE` asks the schema: is there such a place at all? A place is
 named when each part of its path is listed under `properties`, followed
@@ -193,8 +206,46 @@ schema leaves the question open: an object that lists no properties.
 
 `NOTHING_WRITTEN` asks the steps: can anything have been put there? A step
 can run before another when the other is reached from it, through landing
-points and error exits. The check does not know which way a run will go. A
-place that is written on one way only is not reported.
+points and error exits.
+
+`NOT_ALWAYS_WRITTEN` asks about each way. A step that fails writes nothing,
+so its error exit is a way on which its places are not written. The check
+does not know which way a run will go: this is something to look at.
+
+At `end`, both are at the address of the step `end`:
+`org.example.answer-letter.end`.
+
+### Both sides of a step
+
+A step passes one member for each name in `reads`. These receive it: the
+schema in `passes`, the `receives` of the operation, and the `parameters` in
+the context of each procedure that the step calls or triggers. What they
+list under `required` must be passed: `NOT_PASSED`.
+
+What comes back has a schema in `expects`, in the `returns` of the
+operation, and under `data` in the context of the called procedure. The
+place it is written to has one in the context of the step.
+
+`DOES_NOT_FIT` compares the schemas that one member must match, two at a
+time. They do not fit when one of these is certain:
+
+- they allow no common type, as an object and a string;
+- each lists the values it allows, in `const` or `enum`, and no value is in
+  both;
+- one asks for a member of an object, and the schema where the data comes
+  from lists its `properties` without it;
+- a member that one of them asks for, or an item of a list, does not fit.
+
+With `each`, the place that is named must be a list, and one item of it is
+passed. Each place in `writes` receives a list. A step that routes writes
+its landing point: each of its landing points must fit at the place.
+
+Whatever a schema leaves open fits. A pattern, a length, a smallest number,
+`if` and `not` are not compared. When nothing is reported, the data can still
+be refused during a run.
+
+A step that has a finding of level `invalid` is not looked at for these
+findings.
 
 ## What the check does not do
 
@@ -202,6 +253,10 @@ It does not check that a rule is right, that a definition is true, or that a
 process is the one the business wants. It checks that the description holds
 together, so that what is built from it has no hole that was visible on
 paper.
+
+It does not read a sentence. That a rule names an outcome the step does not
+have is for a person to see: [describe](describe.md) prints each decision with
+its rule and its outcomes.
 
 ## The cases
 
