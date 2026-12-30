@@ -41,6 +41,22 @@ The keys every context has are published as a schema,
 The schema of a context extends it, by a reference to its
 [`$id`](document.md#published-schemas).
 
+## A large thing
+
+A photo, a recording or a long file is not carried in the context. The
+context holds its address, and what is needed to tell it apart, such as a
+digest of its content:
+
+```yaml
+photo:
+  address: https://files.example.org/photos/7f3a9c12
+  digest: sha256-7f3a9c12
+```
+
+An operation that receives the address may open it: the thing is part of what
+it received. Its schema describes the address, and its definition says what is
+found there.
+
 ## One context for each procedure
 
 Each [procedure](procedure.md) runs on its own context. The context is written

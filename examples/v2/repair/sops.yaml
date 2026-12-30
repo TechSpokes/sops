@@ -1,0 +1,144 @@
+# A workshop that repairs bicycles. Written in SOPs 2.0.0, step by step, in
+# docs/v2/describe.md.
+sops: 2.0.0
+id: org.example.workshop
+name: Workshop
+definition: A workshop that repairs bicycles.
+
+provides:
+  - procedure: org.example.repair-bicycle
+    definition: The workshop repairs the bicycle of a customer.
+depends:
+  - procedure: org.example.accept-price
+    definition: The workshop asks the customer to accept a price and waits.
+    details: The customer is not part of the workshop.
+triggers:
+  - procedure: org.example.tell-customer
+    definition: The workshop sends the customer a message and does not wait.
+
+units:
+  - id: org.example.workshop.desk
+    name: Desk
+    definition: The person who talks to customers.
+    procedures:
+      - id: org.example.repair-bicycle
+        name: Repair bicycle
+        definition: Finds out what a repair costs, has it done when it is accepted, and tells the customer.
+        context:
+          schema: { $ref: schemas.yaml#/components/schemas/RepairBicycleContext }
+        steps:
+          start:
+            definition: The desk asks the mechanic what the repair costs and waits.
+            reads: { bicycle: /parameters/bicycle }
+            writes: { price: /data/price }
+            redirects: [ sort ]
+            calls: org.example.estimate-repair
+          sort:
+            definition: Decides whether the customer must be asked.
+            reads: { price: /data/price }
+            redirects: [ repair, ask ]
+            passes: { $ref: schemas.yaml#/components/schemas/PriceGiven }
+            operation:
+              definition: Returns `repair` when the price is at most the limit, and `ask` when it is above.
+              details: The limit is set by the owner of the workshop. A price equal to the limit needs no question.
+              retrieves: { limit: { $ref: schemas.yaml#/components/schemas/Amount } }
+          ask:
+            definition: The desk asks the customer to accept the price and waits, seven days at most.
+            details: No answer means no repair.
+            reads: { customer: /parameters/customer, price: /data/price }
+            writes: { accepted: /data/accepted }
+            redirects: [ answered ]
+            error: tell
+            within: P7D
+            passes: { $ref: schemas.yaml#/components/schemas/PriceAsked }
+            expects: { $ref: schemas.yaml#/components/schemas/AnswerGiven }
+            calls: org.example.accept-price
+          answered:
+            definition: Decides what follows the answer of the customer.
+            reads: { accepted: /data/accepted }
+            redirects: [ repair, tell ]
+            passes: { $ref: schemas.yaml#/components/schemas/AnswerGiven }
+            operation:
+              definition: Returns `repair` when the customer accepted, and `tell` when not.
+          repair:
+            definition: The desk has the bicycle repaired and waits.
+            reads: { bicycle: /parameters/bicycle }
+            writes: { repaired: /data/repaired }
+            redirects: [ tell ]
+            calls: org.example.do-repair
+          tell:
+            definition: The desk tells the customer the outcome and does not wait.
+            reads: { customer: /parameters/customer, repaired: /data/repaired }
+            redirects: [ end ]
+            passes: { $ref: schemas.yaml#/components/schemas/Outcome }
+            triggers: org.example.tell-customer
+          end: {}
+          error: {}
+    provides:
+      - procedure: org.example.repair-bicycle
+        definition: The desk takes a bicycle and gives it back.
+    depends:
+      - procedure: org.example.estimate-repair
+        definition: The desk asks the mechanic for a price.
+      - procedure: org.example.accept-price
+        definition: The desk asks the customer to accept a price.
+      - procedure: org.example.do-repair
+        definition: The desk asks the mechanic for the repair.
+    triggers:
+      - procedure: org.example.tell-customer
+        definition: The desk sends the customer a message.
+
+  - id: org.example.workshop.mechanic
+    name: Mechanic
+    definition: The person who repairs bicycles.
+    procedures:
+      - id: org.example.estimate-repair
+        name: Estimate repair
+        definition: Says what the repair of a bicycle costs.
+        context:
+          schema: { $ref: schemas.yaml#/components/schemas/EstimateRepairContext }
+        steps:
+          start:
+            definition: The mechanic looks at the bicycle.
+            reads: { bicycle: /parameters/bicycle }
+            writes: { price: /data/price }
+            redirects: [ end ]
+            passes: { $ref: schemas.yaml#/components/schemas/BicycleGiven }
+            expects: { $ref: schemas.yaml#/components/schemas/PriceGiven }
+            operation:
+              definition: Returns the price of the repair, parts and work together.
+          end: {}
+          error: {}
+      - id: org.example.do-repair
+        name: Do repair
+        definition: Repairs a bicycle.
+        context:
+          schema: { $ref: schemas.yaml#/components/schemas/DoRepairContext }
+        steps:
+          start:
+            definition: The mechanic repairs the bicycle.
+            reads: { bicycle: /parameters/bicycle }
+            writes: { repaired: /data/repaired }
+            redirects: [ end ]
+            passes: { $ref: schemas.yaml#/components/schemas/BicycleGiven }
+            expects: { $ref: schemas.yaml#/components/schemas/RepairDone }
+            operation:
+              definition: Returns that the bicycle is repaired, when it is.
+          end: {}
+          error: {}
+    provides:
+      - procedure: org.example.estimate-repair
+        definition: The mechanic says what a repair costs.
+      - procedure: org.example.do-repair
+        definition: The mechanic repairs a bicycle.
+
+wiring:
+  - procedure: org.example.repair-bicycle
+    unit: org.example.workshop.desk
+    definition: The desk takes the bicycles.
+  - procedure: org.example.estimate-repair
+    unit: org.example.workshop.mechanic
+    definition: The mechanic says what a repair costs.
+  - procedure: org.example.do-repair
+    unit: org.example.workshop.mechanic
+    definition: The mechanic does the repairs.

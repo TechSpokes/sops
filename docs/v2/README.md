@@ -2,10 +2,11 @@
 
 Version 2.0.0, the current version of SOPs.
 
-It is not frozen yet. It may still change until a real business has been
-described with it.
+It is not frozen yet. A real business has been described with it, and what it
+showed is in these pages. Until the version is released, it may still change.
 
-A SOPs document describes a system in one file, in YAML or JSON:
+A SOPs document describes a system in YAML or JSON, in one file or in
+[several](document.md#several-files):
 
 - the **parts** of the system, and what each gives and asks for;
 - what **happens**, in what order;
@@ -140,6 +141,7 @@ a document that is written by the pages above.
 
 | Page | Says |
 | --- | --- |
+| [Describe a business](describe.md) | From a business told in plain words to a document that passes the check |
 | [Decisions](decisions.md) | What a decision is made of, and the information it needs |
 | [Where a system runs](host.md) | What is not in a document, and what a document needs from the place that runs it |
 
@@ -147,14 +149,16 @@ a document that is written by the pages above.
 
 | Page | Says |
 | --- | --- |
-| [Examples](examples.md) | Four complete systems |
+| [Examples](examples.md) | Five complete systems |
 | [Pictures](views.md) | What the reference tools draw from a document, and the formats they write |
 
 ## Which text wins
 
 1. These pages define the format.
-2. The [cases and the examples](check.md#the-cases), with what each must
-   produce, are the authority for a program that reads the format.
+2. The [cases, the examples](check.md#the-cases) and the
+   [runs](host.md#the-runs-an-engine-must-reproduce), with what each must
+   produce, are the authority for a program that reads the format or runs a
+   document.
 3. The published schemas and the tools are examples: one way to read, check
    and run a document.
 

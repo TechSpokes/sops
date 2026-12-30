@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://example.org/sops/log/2.0.0",
+  "$id": "https://sops.me/schemas/log/2.0.0.schema.json",
   "title": "Log entry 2.0.0",
   "description": "One execution: a step, or a procedure that was entered. The names are those of an OpenTelemetry span.",
   "type": "object",

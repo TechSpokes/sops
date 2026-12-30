@@ -1,11 +1,13 @@
 # Document
 
-A document is one file that describes one system.
+A document is one file that holds one [unit](unit.md): a whole system, or a
+part of one that has its own file.
 
 ## Form
 
-A document is written in YAML or in JSON. It holds one root
-[unit](unit.md), with everything the root encloses written inside it.
+A document is written in YAML 1.2 or in JSON. It holds one root unit. What the
+root encloses is written inside it, or in
+[documents of their own](#several-files).
 
 | Key | Holds |
 | --- | --- |
@@ -89,6 +91,10 @@ Schemas are [JSON Schema 2020-12](https://json-schema.org/draft/2020-12),
 the dialect of OpenAPI 3.1 and later. A file of schemas can be an OpenAPI
 document with no paths, so that the tools made for OpenAPI read it.
 
+`format` in a schema, such as `format: uri`, tells a reader what a value is. It
+refuses nothing. A rule that must hold is written with a keyword that
+refuses, such as `pattern`.
+
 The format reads three kinds of schema: the schema of a
 [context](context.md), the schemas of what a [step](step.md) passes and
 expects, and the schemas of what a [unit keeps](operation.md#what-a-unit-keeps).
@@ -119,7 +125,7 @@ published schema by that `$id`:
 ```yaml
 Context:
   allOf:
-    - $ref: https://example.org/sops/context/2.0.0
+    - $ref: https://sops.me/schemas/context/2.0.0.schema.json
     - properties:
         authority: { type: string }
 ```
@@ -127,10 +133,38 @@ Context:
 The `$id` is a name, not a place to download from. A program that reads
 documents has the published schemas with it, and fetches nothing.
 
-## One file
+## Several files
 
-A root is written in one file. Its schemas may be in other files. A root
-that is cut over several files is not part of this version.
+A small system fits in one file. A large one is cut along its units: a unit
+can be written in a document of its own, and the unit that encloses it
+refers to that file.
+
+```yaml
+sops: 2.0.0
+id: org.example.office
+name: Office
+definition: An office that answers letters.
+units:
+  - $ref: files/clerk.yaml
+  - $ref: files/archive.yaml
+```
+
+- The reference names a file, relative to the file that holds it, without a
+  fragment.
+- The file is a complete document, with its own `sops`. The unit it holds
+  can again refer to other files.
+- The system means the same as if the unit were written in place of the
+  reference. An `id` and a `name` are unique in the whole system.
+- A reference inside a file is relative to that file. `#/components/schemas`
+  is the `components` of the same file.
+
+Only a unit has a file of its own. A unit is the part that says at its
+boundary what it gives and what it asks for, so the people who write one file
+do not need to read the others. The [check](check.md) works on both levels.
+On one file, it reports what that unit asks from its outside. On the whole
+system, it reports what nobody answers.
+
+Schemas may be in files that several documents share.
 
 ## Version
 

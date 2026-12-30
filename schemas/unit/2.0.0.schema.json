@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://example.org/sops/unit/2.0.0",
+  "$id": "https://sops.me/schemas/unit/2.0.0.schema.json",
   "title": "SOPs document 2.0.0",
   "description": "A document holds one root unit. This schema gives the shape of what can be written. The relations between the parts are checked by the findings in docs/v2/check.md.",
   "type": "object",
@@ -30,6 +30,12 @@
       "properties": { "$ref": { "type": "string", "minLength": 1 } },
       "additionalProperties": false
     },
+    "file": {
+      "description": "A unit written in its own document. The reference names the file, without a fragment.",
+      "type": "object",
+      "properties": { "$ref": { "type": "string", "pattern": "^[^#]+$" } },
+      "additionalProperties": false
+    },
     "place": {
       "type": "string",
       "pattern": "^(/([^/~]|~[01])*)+$"
@@ -46,7 +52,11 @@
         "triggers": { "$ref": "#/$defs/interactions" },
         "units": {
           "type": "array",
-          "items": { "if": { "type": "string" }, "then": { "minLength": 1 }, "else": { "$ref": "#/$defs/unit" } }
+          "items": {
+            "if": { "type": "string" },
+            "then": { "minLength": 1 },
+            "else": { "if": { "required": ["$ref"] }, "then": { "$ref": "#/$defs/file" }, "else": { "$ref": "#/$defs/unit" } }
+          }
         },
         "wiring": { "type": "array", "items": { "$ref": "#/$defs/wire" } }
       }

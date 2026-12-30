@@ -71,6 +71,14 @@ What Support needs from the place where it runs
 `node tools/v2/describe.mjs <document> <address of a step>` prints the
 operation of that step, complete, as its implementer receives it.
 
+## The runs an engine must reproduce
+
+[`conformance/v2/runs`](../../conformance/v2/runs) holds twelve runs of the
+examples. Each file gives the start, what every operation answers, and what
+must result: the context or the error, what the units keep, and the log. An
+engine that conforms reproduces them. [How to use them](../../conformance/v2/README.md#runs)
+is written beside them.
+
 ## No format for the host
 
 This version gives no format for describing a host: no file that maps an

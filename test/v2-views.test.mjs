@@ -205,7 +205,7 @@ test('page: one page holds the system, each procedure and each decision, with a 
 const ids = (xml, pattern) => [...xml.matchAll(pattern)].map(match => match[1])
 
 test('BPMN: every reference names something in the file, and every shape has a position', () => {
-  for (const name of ['coffee-shop', 'refund', 'onboarding', 'sync']) {
+  for (const name of ['coffee-shop', 'refund', 'onboarding', 'sync', 'repair']) {
     const system = example(name)
     for (const id of system.procedures.keys()) {
       const { xml } = bpmn(system, id)
@@ -263,7 +263,7 @@ test('BPMN: what BPMN cannot say is told in notes', () => {
 // -------------------------------------------------------------- generated files
 
 test('the pictures beside each example are what the tools write now', async () => {
-  for (const name of ['coffee-shop', 'refund', 'onboarding', 'sync']) {
+  for (const name of ['coffee-shop', 'refund', 'onboarding', 'sync', 'repair']) {
     for (const [file, content] of Object.entries(await render(name))) {
       assert.equal(readFileSync(path(`examples/v2/${name}/${file}`), 'utf8').replaceAll('\r\n', '\n'), content, `examples/v2/${name}/${file} is stale: run node tools/v2/render-views.mjs`)
     }

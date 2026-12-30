@@ -1,0 +1,110 @@
+# The card is refused. The procedure returns normally: an outcome of the business is data.
+document: ../../../examples/v2/coffee-shop/sops.yaml
+start:
+  procedure: coffee.order-drink
+  authority: Bo
+  parameters:
+    order:
+      drink: tea
+      size: medium
+      name: Bo
+    card: expired
+kept:
+  coffee.shop.register:
+    prices:
+      latte:
+        small: 300
+        medium: 350
+        large: 400
+      tea:
+        small: 200
+        medium: 250
+        large: 300
+answers:
+  coffee.price-order.start:
+    - receives:
+        order:
+          drink: tea
+          size: medium
+          name: Bo
+      retrieves:
+        prices:
+          latte:
+            small: 300
+            medium: 350
+            large: 400
+          tea:
+            small: 200
+            medium: 250
+            large: 300
+      returns:
+        price: 250
+  coffee.take-payment.start:
+    - receives:
+        price: 250
+        card: expired
+      returns:
+        outcome: refused
+  coffee.take-order.paid:
+    - receives:
+        payment: refused
+      returns: end
+  coffee.order-drink.got:
+    - receives: {}
+      returns: end
+result:
+  data:
+    payment: refused
+  errors: []
+keeps:
+  coffee.shop.register:
+    prices:
+      latte:
+        small: 300
+        medium: 350
+        large: 400
+      tea:
+        small: 200
+        medium: 250
+        large: 300
+log:
+  name: coffee.order-drink
+  unit: coffee.shop.customer
+  status: ok
+  inside:
+    - name: coffee.order-drink.start
+      unit: coffee.shop.customer
+      status: ok
+      inside:
+        - name: coffee.take-order
+          unit: coffee.shop.cashier
+          status: ok
+          inside:
+            - name: coffee.take-order.start
+              unit: coffee.shop.cashier
+              status: ok
+              inside:
+                - name: coffee.price-order
+                  unit: coffee.shop.register
+                  status: ok
+                  inside:
+                    - name: coffee.price-order.start
+                      unit: coffee.shop.register
+                      status: ok
+            - name: coffee.take-order.pay
+              unit: coffee.shop.cashier
+              status: ok
+              inside:
+                - name: coffee.take-payment
+                  unit: coffee.shop.terminal
+                  status: ok
+                  inside:
+                    - name: coffee.take-payment.start
+                      unit: coffee.shop.terminal
+                      status: ok
+            - name: coffee.take-order.paid
+              unit: coffee.shop.cashier
+              status: ok
+    - name: coffee.order-drink.got
+      unit: coffee.shop.customer
+      status: ok

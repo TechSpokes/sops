@@ -44,7 +44,7 @@ findings, with the same code and the same place.
 | An operation | The address of its step, then `.operation` |
 | An interaction | Its `id`. When it has none: the id of the unit, then `provides`, `depends` or `triggers`, then the id of the procedure, with a space between them |
 | A wire | Its `id`. When it has none: the id of the environment, then `wires`, then the id of the procedure, with a space between them |
-| A place in a malformed document | A path with `/` before each key or position: `/units/0`. `/` alone is the document |
+| A place in a malformed document | A path with `/` before each key or position: `/units/0`. `/` alone is the document. A unit in its own file has the path it would have if it were written in place |
 
 `org.example.office.clerk depends org.example.file-letter` is an interaction.
 `org.example.office wires org.example.file-letter` is a wire.
@@ -62,6 +62,7 @@ place it elsewhere:
 | `MISSING_STEP` | The procedure |
 | `NO_SCHEMA` | The procedure, for the schema of its context. The step, for `passes` and `expects` |
 | `NO_DEFINITION` | The interaction, the wire, the step or the operation that has none |
+| `UNKNOWN_UNIT` | The unit whose `units` holds the reference |
 | `UNKNOWN_SCHEMA` | The thing that holds the reference: a unit, an interaction, a wire, a procedure, a step, or an operation for `receives`, `returns`, `retrieves` and `stores` |
 | `TWO_SHAPES` | The operation that comes second in the document |
 
@@ -98,7 +99,7 @@ The form asks for these keys:
 | A procedure that is written out | `id`, `name`, `definition`, `steps` |
 | An interaction written as an object | `procedure`. Its `unit` and `relation` are not written |
 | A wire | `procedure`, `unit` |
-| A reference to a schema | `$ref` |
+| A reference to a schema, or to the file of a unit | `$ref` |
 
 A step and an operation have no key that must be there. A `definition` that
 is missing on one of them, on an interaction or on a wire is
@@ -133,6 +134,7 @@ is a finding of the wire.
 | `WIRE_OUTSIDE` | invalid | A wire names a unit that is neither the environment nor enclosed in it |
 | `WIRE_NOT_PROVIDED` | invalid | A wire names a unit that does not provide the procedure, or the environment itself when it does not execute it |
 | `WIRE_TWICE` | invalid | An environment has two wires for one procedure |
+| `UNKNOWN_UNIT` | error | A reference in `units` leads to no [document](document.md#several-files) of this version, or back to a file that encloses it |
 | `CROSS_BOUNDARY` | error | A unit asks for a procedure, and the unit that is asked has no way to it. Reported for a `depends` or `triggers` of an enclosed unit, and for a step that calls or triggers |
 | `NOT_PROVIDED` | error | A unit provides a procedure, and it neither executes it nor has a wire for it |
 | `ROOT_DEPENDS` | report | The root depends on a procedure. Whoever runs the system gives it |
@@ -209,7 +211,7 @@ is in [`conformance/v2/expected.json`](../../conformance/v2/expected.json):
 the code, the level and the place.
 
 These files are the authority. A program that checks documents of this
-version conforms when it gives these findings for these files. The four
+version conforms when it gives these findings for these files. The
 [examples](examples.md) are part of the same set: each has its
 `expected.json`.
 

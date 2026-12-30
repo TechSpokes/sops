@@ -46,8 +46,8 @@ formats share nothing but the repository.
 | `docs/v2/` | The text of version 2.0. Start at `docs/v2/README.md` |
 | `schemas/unit`, `schemas/context`, `schemas/log` | The schemas of version 2.0 |
 | `tools/v2/` | Its reference tools: `check.mjs`, `describe.mjs`, `run.mjs`, `views.mjs`, `bpmn.mjs` |
-| `examples/v2/` | Four complete systems, each with schemas, stand-in implementations and `expected.json` |
-| `conformance/v2/` | One small document for each finding of the check, and what each must produce |
+| `examples/v2/` | Five complete systems, each with schemas, stand-in implementations and `expected.json` |
+| `conformance/v2/` | One small document for each finding of the check, and fixed runs of the examples, with what each must produce |
 | `schemas/<name>/<version>.schema.json` | Published formats, one file per version |
 | `docs/` | The text of versions 1. Start at `docs/README.md` |
 | `contracts/` | Published standard contracts |
@@ -90,13 +90,15 @@ the scripts in `examples/scripts`. `tools/support-example.mjs`,
 - **The definition pages use neutral examples**, with `org.example` ids. The
   coffee shop appears in `docs/v2/examples.md` and under `examples/v2` only.
   Where a page shows what a tool prints, it is printed for the office of
-  `conformance/v2/cases/valid.yaml` or for the refund example.
+  `conformance/v2/cases/valid.yaml`, for the refund example, or in
+  `docs/v2/describe.md` for the bicycle repair.
 - **A finding has a stable code.** A new finding needs a row in
   `docs/v2/check.md`, a case in `conformance/v2/cases` and its entry in
   `conformance/v2/expected.json`. `test/v2-check.test.mjs` fails when a code
   has no case.
-- **The cases are a fixed set.** Add one by hand when a finding needs it. Do
-  not generate them.
+- **The cases and the runs are fixed sets.** Add one by hand when a finding or
+  a sentence about running needs it. Do not generate them. A run is
+  `conformance/v2/runs/<name>.yaml`, and `test/v2-runs.test.mjs` replays it.
 - **A sentence about behavior goes into a page after a test runs it.** Run
   one suite with `node --test test/v2-run.test.mjs`.
 - **A rule belongs to a schema or to a named finding.** Do not add a check

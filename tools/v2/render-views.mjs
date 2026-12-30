@@ -12,14 +12,14 @@ import { fileURLToPath } from 'node:url'
 import * as coffee from '../../examples/v2/coffee-shop/implementations.mjs'
 import * as onboarding from '../../examples/v2/onboarding/implementations.mjs'
 import * as refund from '../../examples/v2/refund/implementations.mjs'
+import * as repair from '../../examples/v2/repair/implementations.mjs'
 import * as sync from '../../examples/v2/sync/implementations.mjs'
 import { bpmn } from './bpmn.mjs'
 import { check } from './check.mjs'
 import { needs } from './describe.mjs'
-import { indexSystem } from './read.mjs'
+import { readSystem } from './read.mjs'
 import { createEngine } from './run.mjs'
 import { page } from './views.mjs'
-import { parse } from 'yaml'
 
 const RUNS = {
   'coffee-shop': {
@@ -49,6 +49,14 @@ const RUNS = {
       return { implementations: sync.implementations(world) }
     },
     start: ['org.example.sync-customers', { authority: 'nightly schedule' }]
+  },
+  repair: {
+    title: 'A price above the limit is accepted, and the bicycle is repaired',
+    host: () => {
+      const world = { ...repair.createWorld(), price: 9000 }
+      return { implementations: repair.implementations(world), outside: repair.outside(world), kept: repair.given() }
+    },
+    start: ['org.example.repair-bicycle', { authority: 'customer', parameters: { customer: { name: 'Ada', phone: '555-0100' }, bicycle: { description: 'A blue city bicycle', problem: 'The brakes do not hold' } } }]
   }
 }
 
@@ -56,7 +64,7 @@ const RUNS = {
 export async function render(name) {
   const file = fileURLToPath(new URL(`../../examples/v2/${name}/sops.yaml`, import.meta.url))
   const text = readFileSync(file, 'utf8').replaceAll('\r\n', '\n')
-  const system = indexSystem(parse(text), file)
+  const system = readSystem(file)
   const run = RUNS[name]
   const engine = createEngine(system, run.host())
   await engine.start(...run.start)

@@ -17,7 +17,7 @@ const PUBLISHED = new Map(['unit', 'context', 'log'].map(name => {
 export function createSchemas(known = {}) {
   const files = new Map(Object.entries(known)) // path -> parsed document
   const registered = new Set()
-  const ajv = new Ajv2020({ allErrors: true, strict: false, validateSchema: false })
+  const ajv = new Ajv2020({ allErrors: true, strict: false, validateSchema: false, validateFormats: false })
   const key = path => pathToFileURL(path).href
 
   const load = path => {

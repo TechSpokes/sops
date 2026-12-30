@@ -10,7 +10,7 @@ One word has one meaning. These are the words of version 2.0.
 | Unit | A node in the system. A concept with an outside and an inside |
 | Environment | A unit that encloses other units |
 | Root | The unit that is in no environment |
-| Document | One file that holds one root |
+| Document | One file that holds one unit: the root of a system, or a unit that another document refers to |
 | Procedure | A workflow that a unit executes |
 | Step | A slot in a procedure |
 | Operation | The work a step asks for, described. A concept |

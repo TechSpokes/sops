@@ -37,7 +37,7 @@ components:
 
     Context:
       allOf:
-        - $ref: https://example.org/sops/context/2.0.0
+        - $ref: https://sops.me/schemas/context/2.0.0.schema.json
         - properties:
             authority: { type: string }
 

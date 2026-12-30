@@ -11,8 +11,8 @@ const json = relative => JSON.parse(readFileSync(path(relative), 'utf8'))
 const found = file => check(readSystem(path(file))).map(({ code, level, at }) => ({ code, level, at }))
 
 const expected = json('conformance/v2/expected.json')
-const cases = readdirSync(path('conformance/v2/cases')).filter(file => file !== 'schemas.yaml').map(file => file.replace(/\.yaml$/, '')).sort()
-const examples = ['coffee-shop', 'refund', 'onboarding', 'sync']
+const cases = readdirSync(path('conformance/v2/cases')).filter(file => file.endsWith('.yaml') && file !== 'schemas.yaml').map(file => file.replace(/\.yaml$/, '')).sort()
+const examples = ['coffee-shop', 'refund', 'onboarding', 'sync', 'repair']
 
 test('every case has its expected findings, and nothing else is expected', () => {
   assert.deepEqual(Object.keys(expected).sort(), cases)
@@ -53,7 +53,7 @@ for (const name of examples) {
   test(`example ${name} has no finding and says what is expected`, () => {
     const system = readSystem(path(`examples/v2/${name}/sops.yaml`))
     const { findings, ...rest } = json(`examples/v2/${name}/expected.json`)
-    assert.deepEqual(check(system), findings)
+    assert.deepEqual(check(system).map(({ code, level, at }) => ({ code, level, at })), findings)
     assert.deepEqual(summary(system), rest)
   })
 }
@@ -123,4 +123,41 @@ test('the unit and the relation of an interaction are its position, and are not 
     const findings = office(root => { clerk(root).provides[0][key] = key === 'unit' ? 'org.example.office.clerk' : 'provides' })
     assert.deepEqual(findings, ['MALFORMED /units/0/provides/0'])
   }
+})
+
+test('a system whose units are in their own files says the same as the system in one file', () => {
+  const whole = readSystem(path('conformance/v2/cases/valid.yaml'))
+  const files = readSystem(path('conformance/v2/cases/valid-files.yaml'))
+  assert.deepEqual(summary(files), summary(whole))
+  assert.deepEqual([...files.units.keys()], [...whole.units.keys()])
+})
+
+test('a unit in its own file is a document, and is checked alone', () => {
+  // Alone, the clerk is a root: what it depends on must be given from outside.
+  assert.deepEqual(found('conformance/v2/cases/files/archive.yaml'), [])
+  assert.ok(found('conformance/v2/cases/files/clerk.yaml').some(({ code, at }) => code === 'ROOT_DEPENDS' && at === 'org.example.office.clerk depends org.example.file-letter'))
+})
+
+test('a finding in a unit of another file is the finding of the same unit written in place', () => {
+  const files = change => {
+    const system = readSystem(path('conformance/v2/cases/valid-files.yaml'))
+    change(system.root)
+    return check(indexSystem(system.root, system.file)).map(({ code, at }) => `${code} ${at}`)
+  }
+  for (const change of [
+    root => { answer(root).start.redirects = ['nowhere'] },
+    root => { answer(root).start.passes = { $ref: 'schemas.yaml#/components/schemas/Nothing' } },
+    root => { clerk(root).colour = 'blue' }
+  ]) assert.deepEqual(files(change), office(change))
+})
+
+test('a reference to a unit names a file, without a fragment', () => {
+  assert.deepEqual(office(root => { root.units.push({ $ref: 'files/clerk.yaml#/units/0' }) }), ['MALFORMED /units/2/$ref'])
+})
+
+test('`format` in a schema refuses nothing', async () => {
+  const { createSchemas } = await import('../tools/v2/schemas.mjs')
+  const schemas = createSchemas({ '/s.yaml': { Address: { type: 'string', format: 'uri' } } })
+  assert.deepEqual(schemas.problems({ $ref: '#/Address' }, '/s.yaml', 'not an address'), [])
+  assert.equal(schemas.problems({ $ref: '#/Address' }, '/s.yaml', 1).length, 1)
 })

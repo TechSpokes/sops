@@ -41,6 +41,7 @@ export const LEVELS = {
   UNWRITTEN: 'report',
   ROOT_DEPENDS: 'report',
   UNUSED: 'report',
+  UNKNOWN_UNIT: 'error',
   NO_DEFINITION: 'report',
   NO_SCHEMA: 'report'
 }
@@ -114,7 +115,8 @@ function identities(system, add) {
       }
     }
     for (const enclosed of list(unit.units)) {
-      if (written(enclosed)) visit(enclosed)
+      if (written(enclosed) && '$ref' in enclosed) add('UNKNOWN_UNIT', unit.id, `${unit.id} encloses the unit of ${enclosed.$ref}. No document of this version is there, or it encloses itself.`)
+      else if (written(enclosed)) visit(enclosed)
       else add('UNWRITTEN', enclosed, `The unit ${enclosed} is named in ${unit.id} and written out nowhere in this root.`)
     }
   }

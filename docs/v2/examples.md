@@ -1,8 +1,9 @@
 # Examples
 
-Four systems, each a complete document with its schemas. They were chosen to
+Five systems, each a complete document with its schemas. They were chosen to
 be unlike each other: people at a counter, a decision with a person in the
-middle, teams working at the same time, and a job with no person at all.
+middle, teams working at the same time, a job with no person at all, and a
+small workshop that is written step by step.
 
 Each folder under [`examples/v2`](../../examples/v2) holds:
 
@@ -10,7 +11,7 @@ Each folder under [`examples/v2`](../../examples/v2) holds:
 | --- | --- |
 | `sops.yaml` | The document |
 | `schemas.yaml` | Its schemas |
-| `expected.json` | What the document must tell: no finding, and the derived lists |
+| `expected.json` | What the document must tell: its findings, and the derived lists |
 | `implementations.mjs` | Stand-ins for its operations, to run it |
 | `views.md` | Its [pictures](views.md): the system, each procedure, each decision and one run. Generated |
 | `<procedure id>.bpmn` | Each procedure that can be started from outside, as BPMN 2.0. Generated |
@@ -95,8 +96,23 @@ It shows:
 - **A run nobody asks for by hand.** When the job runs is not in the
   document. See [where a system runs](host.md).
 
+## Bicycle repair
+
+[`examples/v2/repair`](../../examples/v2/repair). A workshop says what a repair
+costs, asks the customer when it is above a limit, and repairs the bicycle.
+
+It is the example of [describe a business](describe.md). It shows:
+
+- **A first draft.** `first-draft.yaml` holds what the owner told, before the
+  holes were found.
+- **A customer outside the system.** The root depends on the answer of the
+  customer, and `passes` and `expects` of the step say what is asked and what
+  must come back.
+- **No answer.** After seven days without an answer, the customer is told
+  that nothing was repaired.
+
 ## What the examples are for
 
-They are the proof that the format says what these four need, and they are
+They are the proof that the format says what these five need, and they are
 part of the [authority](check.md#the-cases) for a program that reads the
 format: each `expected.json` says what such a program must find and derive.

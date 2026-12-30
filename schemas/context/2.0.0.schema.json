@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://example.org/sops/context/2.0.0",
+  "$id": "https://sops.me/schemas/context/2.0.0.schema.json",
   "title": "Context 2.0.0",
   "description": "The keys every context has during a run. The schema of a procedure's context adds the shape of authority, parameters and data.",
   "type": "object",

@@ -111,6 +111,13 @@
   "unknown-schema": [
     { "code": "UNKNOWN_SCHEMA", "level": "error", "at": "org.example.file-letter.start" }
   ],
+  "unknown-unit": [
+    { "code": "UNKNOWN_UNIT", "level": "error", "at": "org.example.office" }
+  ],
+  "unknown-unit-loop": [
+    { "code": "UNKNOWN_UNIT", "level": "error", "at": "org.example.office.annex" }
+  ],
+  "valid-files": [],
   "unknown-step": [
     { "code": "UNKNOWN_STEP", "level": "invalid", "at": "org.example.answer-letter.file" },
     { "code": "UNKNOWN_STEP", "level": "invalid", "at": "org.example.answer-letter.file" }

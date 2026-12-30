@@ -148,7 +148,8 @@ a step that looks up what happened.
 ## What an operation may use
 
 What an operation needs is in what it receives: the data its step passes, and
-what its unit keeps under the names in `retrieves`.
+what its unit keeps under the names in `retrieves`. When it receives the
+[address of a large thing](context.md#a-large-thing), it may open it.
 
 Work that reaches outside the unit is a procedure, and the step calls it.
 

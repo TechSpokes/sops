@@ -177,7 +177,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     console.log(`    outcomes  ${one.outcomes.join(', ')}`)
     for (const known of one.knows) {
       const origin = known.from.map(from => from.given ? `given in ${from.given}`
-        : from.calls ? `${from.step} calls ${from.calls.join(', ')} (${from.units.map(name).join(', ')})`
+        : from.calls ? `${from.step} calls ${from.calls.join(', ')} (${from.units.map(name).join(', ') || 'no unit of the document'})`
         : from.operation ? `${from.step}: ${from.operation}`
         : from.step).join('; ')
       console.log(`    knows     ${known.name} at ${known.place}, from ${origin || 'nowhere'}`)

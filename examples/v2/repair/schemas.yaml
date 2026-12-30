@@ -1,0 +1,103 @@
+# The schemas of the bicycle workshop. See sops.yaml in this folder.
+openapi: 3.2.0
+info:
+  title: Bicycle workshop schemas
+  version: 2.0.0
+paths: {}
+components:
+  schemas:
+
+    # What the business handles
+
+    Amount:
+      description: An amount in cents.
+      type: integer
+      minimum: 0
+    Bicycle:
+      type: object
+      required: [description, problem]
+      properties:
+        description: { type: string }
+        problem: { type: string }
+    Customer:
+      type: object
+      required: [name, phone]
+      properties:
+        name: { type: string }
+        phone: { type: string }
+
+    # What crosses a step
+
+    BicycleGiven:
+      type: object
+      required: [bicycle]
+      properties:
+        bicycle: { $ref: '#/components/schemas/Bicycle' }
+    PriceGiven:
+      type: object
+      required: [price]
+      properties:
+        price: { $ref: '#/components/schemas/Amount' }
+    PriceAsked:
+      type: object
+      required: [customer, price]
+      properties:
+        customer: { $ref: '#/components/schemas/Customer' }
+        price: { $ref: '#/components/schemas/Amount' }
+    AnswerGiven:
+      type: object
+      required: [accepted]
+      properties:
+        accepted: { type: boolean }
+    RepairDone:
+      type: object
+      required: [repaired]
+      properties:
+        repaired: { const: true }
+    Outcome:
+      description: What the customer is told. Without `repaired`, the bicycle was not repaired.
+      type: object
+      required: [customer]
+      properties:
+        customer: { $ref: '#/components/schemas/Customer' }
+        repaired: { const: true }
+
+    # The keys every context has. The workshop runs on behalf of a customer.
+
+    Context:
+      allOf:
+        - $ref: https://sops.me/schemas/context/2.0.0.schema.json
+        - properties:
+            authority: { type: string }
+
+    # One context for each procedure
+
+    RepairBicycleContext:
+      allOf:
+        - $ref: '#/components/schemas/Context'
+        - properties:
+            parameters:
+              type: object
+              required: [customer, bicycle]
+              properties:
+                customer: { $ref: '#/components/schemas/Customer' }
+                bicycle: { $ref: '#/components/schemas/Bicycle' }
+            data:
+              type: object
+              required: [price]
+              properties:
+                price: { $ref: '#/components/schemas/Amount' }
+                accepted: { type: boolean }
+                repaired: { const: true }
+    EstimateRepairContext:
+      allOf:
+        - $ref: '#/components/schemas/Context'
+        - properties:
+            parameters: { $ref: '#/components/schemas/BicycleGiven' }
+            data: { $ref: '#/components/schemas/PriceGiven' }
+    DoRepairContext:
+      allOf:
+        - $ref: '#/components/schemas/Context'
+        - properties:
+            parameters: { $ref: '#/components/schemas/BicycleGiven' }
+            data: { $ref: '#/components/schemas/RepairDone' }

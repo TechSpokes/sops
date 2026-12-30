@@ -412,7 +412,7 @@ test('a schema in any folder refers to a published schema by its `$id`, and noth
   const { createSchemas } = await import('../tools/v2/schemas.mjs')
   const elsewhere = '/elsewhere/schemas.yaml'
   const schemas = createSchemas({
-    [elsewhere]: { components: { schemas: { Context: { allOf: [{ $ref: 'https://example.org/sops/context/2.0.0' }, { properties: { authority: { type: 'string' } } }] } } } }
+    [elsewhere]: { components: { schemas: { Context: { allOf: [{ $ref: 'https://sops.me/schemas/context/2.0.0.schema.json' }, { properties: { authority: { type: 'string' } } }] } } } }
   })
   const reference = { $ref: '#/components/schemas/Context' }
   const meta = { run: 'r', execution: 'e', errors: [] }

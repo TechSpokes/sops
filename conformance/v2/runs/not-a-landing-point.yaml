@@ -1,0 +1,113 @@
+# The operation of a step that routes returns a value that is not one of its landing points.
+document: ../../../examples/v2/refund/sops.yaml
+start:
+  procedure: org.example.handle-refund
+  authority: customer
+  parameters:
+    request:
+      customer: ada@example.org
+      order: A-1
+      reason: It arrived broken
+kept:
+  org.example.support.desk:
+    limit: 5000
+  org.example.support.orders:
+    orders:
+      A-1:
+        number: A-1
+        customer: ada@example.org
+        total: 2400
+      A-2:
+        number: A-2
+        customer: bo@example.org
+        total: 18000
+answers:
+  org.example.find-order.start:
+    - receives:
+        number: A-1
+      retrieves:
+        orders:
+          A-1:
+            number: A-1
+            customer: ada@example.org
+            total: 2400
+          A-2:
+            number: A-2
+            customer: bo@example.org
+            total: 18000
+      returns:
+        order:
+          number: A-1
+          customer: ada@example.org
+          total: 2400
+  org.example.propose-decision.start:
+    - receives:
+        request:
+          customer: ada@example.org
+          order: A-1
+          reason: It arrived broken
+        order:
+          number: A-1
+          customer: ada@example.org
+          total: 2400
+      returns:
+        proposal:
+          decision: refund
+          amount: 2400
+          reason: The customer did not get what was paid for.
+  org.example.handle-refund.sort:
+    - receives:
+        proposal:
+          decision: refund
+          amount: 2400
+          reason: The customer did not get what was paid for.
+      retrieves:
+        limit: 5000
+      returns: maybe
+result:
+  error:
+    type: output
+    instance: org.example.handle-refund.sort
+keeps:
+  org.example.support.desk:
+    limit: 5000
+  org.example.support.orders:
+    orders:
+      A-1:
+        number: A-1
+        customer: ada@example.org
+        total: 2400
+      A-2:
+        number: A-2
+        customer: bo@example.org
+        total: 18000
+log:
+  name: org.example.handle-refund
+  unit: org.example.support.desk
+  status: error
+  inside:
+    - name: org.example.handle-refund.start
+      unit: org.example.support.desk
+      status: ok
+      inside:
+        - name: org.example.find-order
+          unit: org.example.support.orders
+          status: ok
+          inside:
+            - name: org.example.find-order.start
+              unit: org.example.support.orders
+              status: ok
+    - name: org.example.handle-refund.draft
+      unit: org.example.support.desk
+      status: ok
+      inside:
+        - name: org.example.propose-decision
+          unit: org.example.support.assistant
+          status: ok
+          inside:
+            - name: org.example.propose-decision.start
+              unit: org.example.support.assistant
+              status: ok
+    - name: org.example.handle-refund.sort
+      unit: org.example.support.desk
+      status: error

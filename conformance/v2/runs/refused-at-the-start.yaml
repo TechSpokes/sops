@@ -1,0 +1,44 @@
+# What is given at the start does not match the context. The error lists every field that is wrong, and nothing runs.
+document: ../../../examples/v2/coffee-shop/sops.yaml
+start:
+  procedure: coffee.order-drink
+  authority: Flo
+  parameters:
+    order:
+      drink: latte
+      size: huge
+kept:
+  coffee.shop.register:
+    prices:
+      latte:
+        small: 300
+        medium: 350
+        large: 400
+      tea:
+        small: 200
+        medium: 250
+        large: 300
+answers: {}
+result:
+  error:
+    type: input
+    instance: coffee.order-drink
+    pointers:
+      - "#/parameters"
+      - "#/parameters/order"
+      - "#/parameters/order/size"
+keeps:
+  coffee.shop.register:
+    prices:
+      latte:
+        small: 300
+        medium: 350
+        large: 400
+      tea:
+        small: 200
+        medium: 250
+        large: 300
+log:
+  name: coffee.order-drink
+  unit: coffee.shop.customer
+  status: error

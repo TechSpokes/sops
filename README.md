@@ -1,14 +1,14 @@
 # SOPs • A business described so that it can be checked and built
 
-SOPs is a format for describing how a business or a system works, in one
-YAML or JSON file:
+SOPs is a format for describing how a business or a system works, in YAML or
+JSON:
 
 - the **parts** of the system, and what each gives and asks for;
 - what **happens**, in what order;
 - each **piece of work** that someone must build.
 
-A program reads the file and says what nobody provides, before anything is
-built. The file is then handed to whoever builds the system, a person or an
+A program reads the document and says what nobody provides, before anything is
+built. The document is then handed to whoever builds the system, a person or an
 agent.
 
 This repository holds the specification, JSON Schemas, examples and offline
@@ -18,9 +18,9 @@ reference tools. It contains no production engine.
 
 The current version is **2.0**. Start at [its pages](docs/v2/README.md).
 
-It is not frozen yet. It may still change until a real business has been
-described with it. After that its files stay byte for byte, as those of the
-[earlier versions](#earlier-versions) do.
+It is not frozen yet. A real business has been described with it. Until the
+version is released it may still change. After that its files stay byte for
+byte, as those of the [earlier versions](#earlier-versions) do.
 
 ## Try it
 
@@ -73,7 +73,7 @@ org.example.handle-refund.sort  (Refund desk)
 Nothing in the system stores the limit, so somebody must give it before the
 first run. The check finds such things by reading.
 
-## Four examples
+## Five examples
 
 | Example | What to look at |
 | --- | --- |
@@ -81,6 +81,7 @@ first run. The check finds such things by reading.
 | [Refund](examples/v2/refund/sops.yaml) | A decision with a person in the middle, a time limit, and a payment that is never made twice |
 | [Onboarding](examples/v2/onboarding/sops.yaml) | Teams working at the same time, and a wait for a date |
 | [Customer sync](examples/v2/sync/sops.yaml) | A job with no person: a loop over pages, several items at once |
+| [Bicycle repair](examples/v2/repair/sops.yaml) | The smallest one, written [step by step](docs/v2/describe.md) from what the owner tells |
 
 Each is [described on one page](docs/v2/examples.md), and each folder holds
 what its document must tell.
@@ -103,7 +104,9 @@ can hold.
 
 ## Choose your next step
 
-- **Describe a system.** Read the [overview](docs/v2/README.md), then
+- **Describe a business.** Follow [one small business](docs/v2/describe.md) from
+  plain words to a document that passes the check. For the details, read the
+  [overview](docs/v2/README.md),
   [unit](docs/v2/unit.md), [procedure](docs/v2/procedure.md),
   [step](docs/v2/step.md) and [operation](docs/v2/operation.md).
 - **Capture a decision.** Read [what a decision is made of](docs/v2/decisions.md).
@@ -112,7 +115,8 @@ can hold.
 - **Write a program that reads the format.** The [cases](conformance/v2) and
   the examples, with what each must produce, are the authority. See
   [which text wins](docs/v2/README.md#which-text-wins).
-- **Run a described system.** Read [where a system runs](docs/v2/host.md).
+- **Write an engine.** Read [where a system runs](docs/v2/host.md), then
+  reproduce the [twelve runs](conformance/v2/README.md#runs).
 
 ## Earlier versions
 

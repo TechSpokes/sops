@@ -1,0 +1,78 @@
+# The first draft of the bicycle workshop, with the holes that the check finds.
+# See docs/v2/describe.md. The finished document is sops.yaml.
+sops: 2.0.0
+id: org.example.workshop
+name: Workshop
+definition: A workshop that repairs bicycles.
+
+provides:
+  - procedure: org.example.repair-bicycle
+    definition: The workshop repairs the bicycle of a customer.
+
+units:
+  - id: org.example.workshop.desk
+    name: Desk
+    definition: The person who talks to customers.
+    procedures:
+      - id: org.example.repair-bicycle
+        name: Repair bicycle
+        definition: Finds out what a repair costs, has it done when it is accepted, and tells the customer.
+        steps:
+          start:
+            definition: The desk asks the mechanic what the repair costs and waits.
+            reads: { bicycle: /parameters/bicycle }
+            writes: { price: /data/price }
+            redirects: [ sort ]
+            calls: org.example.estimate-repair
+          sort:
+            definition: Decides whether the customer must be asked.
+            reads: { price: /data/price }
+            redirects: [ repair, ask ]
+            operation:
+              definition: Returns `repair` when the price is at most the limit, and `ask` when it is above.
+          ask:
+            definition: The desk asks the customer to accept the price and waits.
+            reads: { price: /data/price }
+            writes: { accepted: /data/accepted }
+            redirects: [ answered ]
+            calls: org.example.accept-price
+          answered:
+            definition: Decides what follows the answer of the customer.
+            reads: { accepted: /data/accepted }
+            redirects: [ repair, tell ]
+            operation:
+              definition: Returns `repair` when the customer accepted, and `tell` when not.
+          repair:
+            definition: The desk has the bicycle repaired and waits.
+            reads: { bicycle: /parameters/bicycle }
+            writes: { repaired: /data/repaired }
+            redirects: [ tell ]
+            calls: org.example.do-repair
+          tell:
+            definition: The desk tells the customer the outcome and does not wait.
+            reads: { customer: /data/customer, repaired: /data/repaired }
+            redirects: [ end ]
+            triggers: org.example.tell-customer
+          end: {}
+          error: {}
+    provides:
+      - procedure: org.example.repair-bicycle
+        definition: The desk takes a bicycle and gives it back.
+    depends:
+      - procedure: org.example.estimate-repair
+        definition: The desk asks the mechanic for a price.
+      - procedure: org.example.accept-price
+        definition: The desk asks the customer to accept a price.
+      - procedure: org.example.do-repair
+        definition: The desk asks the mechanic for the repair.
+    triggers:
+      - procedure: org.example.tell-customer
+        definition: The desk sends the customer a message.
+  - id: org.example.workshop.mechanic
+    name: Mechanic
+    definition: The person who repairs bicycles.
+
+wiring:
+  - procedure: org.example.repair-bicycle
+    unit: org.example.workshop.desk
+    definition: The desk takes the bicycles.

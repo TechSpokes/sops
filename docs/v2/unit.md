@@ -41,10 +41,16 @@ All keys are optional arrays.
 | `units` | units | Units the unit encloses |
 | `wiring` | wires | Which unit executes a procedure in this environment |
 
-An item of `units` is the unit written out, or the id of a unit as a string.
+An item of `units` is one of three:
+
+- the unit, written out;
+- a reference to the [document of its own](document.md#several-files) that
+  holds the unit: `{ $ref: 'clerk.yaml' }`;
+- the id of a unit, as a string.
+
 An id alone names a unit that is not written yet: the
 [check](check.md) reports it as `UNWRITTEN` until the unit is written out in
-its place.
+its place, or in a file it refers to.
 
 `provides`, `depends` and `triggers` name procedures. They do not name units.
 
@@ -203,6 +209,7 @@ Each finding has a code. The codes and their levels are listed in the
 | A wire names a unit that does not provide the procedure | `WIRE_NOT_PROVIDED` |
 | Two wires in one environment for the same procedure | `WIRE_TWICE` |
 | A procedure or a unit is named and written out nowhere in the root | `UNWRITTEN` |
+| A reference in `units` leads to no document, or back to a file that encloses it | `UNKNOWN_UNIT` |
 | A procedure is written out more than once in the root | `PROCEDURE_TWICE` |
 | An `id` or a `name` is used twice in the root | `DUPLICATE_ID`, `DUPLICATE_NAME` |
 | An interaction or a wire without `definition` | `NO_DEFINITION` |

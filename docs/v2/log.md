@@ -62,6 +62,10 @@ An error in a triggered procedure reaches no step. Its entry has the status
 
 `error` means the system did not work. The entry describes what is wrong.
 
+`unset` means the execution has not returned. When a step stops waiting
+because its limit has passed, the entries of the work it waited for are
+`unset` until that work returns, if it ever does.
+
 An outcome of the business is not an error. The entry has status `ok`.
 
 ## Attributes

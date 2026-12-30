@@ -1,0 +1,7 @@
+# A unit that encloses its own file.
+sops: 2.0.0
+id: org.example.office.annex
+name: Annex
+definition: A part of the office.
+units:
+  - $ref: loop.yaml
