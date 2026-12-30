@@ -2,11 +2,11 @@
 
 ## Summary
 
-This repository holds the SOPs specification: pages, JSON Schemas, examples and offline reference tools. It contains no production engine, storage or provider adapter. Version 2.0 is current and may still be corrected. Versions 1.0, 1.1 and 1.2 are released and frozen. Read the full file before making changes; for reading or questions, this summary is enough.
+This repository holds the SOPs specification: pages, JSON Schemas, examples and offline reference tools. It contains no production engine, storage or provider adapter. Version 2.0 is current and may still be corrected. Versions 1.0, 1.1 and 1.2 are released and frozen. To describe a system with the format, follow `skills/sops-describe/SKILL.md` instead of the rules below. Read the full file before changing this repository; for reading or questions, this summary is enough.
 
 ## Must-follow rules
 
-These hold for every change.
+These hold for every change of this repository. They do not apply to a document that describes a system of your own.
 
 - Do not commit to `main`. Use one branch and one pull request for each issue, named like `s11/short-name`.
 - This repository is public. Leave out private projects, customers and credentials, also in issues and commits.
@@ -32,6 +32,12 @@ These hold for every change.
 - Add cases and runs by hand, when a finding or a sentence about running needs one. Do not generate them.
 - Put a sentence about behavior into a page only after a test runs it.
 
+### Skills
+
+- Change a skill in `skills/`. The files in `.claude/skills` and `.agents/skills` only lead to it.
+- Keep the frontmatter of the three files the same. `test/v2-skill.test.mjs` compares them.
+- Update the skill when a tool, a finding or a key it names changes.
+
 ### Generated files
 
 - Do not edit `examples/v2/*/views.md` or `examples/v2/*/*.bpmn`. Run `node tools/v2/render-views.mjs`.
@@ -44,6 +50,7 @@ Read those that belong to your change.
 - `docs/v2/README.md` – what version 2.0 is, which thing to write when, and which text wins
 - `docs/v2/tools.md` – what each reference tool is for
 - `conformance/v2/README.md` – how cases and runs are written, before you add one
+- `skills/sops-describe/SKILL.md` – how the format is used, before you change what a user meets
 - `docs/README.md` – the index of versions 1, before you touch anything of them
 
 ## Agent guidelines
@@ -66,7 +73,7 @@ Use a neutral example with `org.example` ids on the pages that define the format
 
 ### Where version 2.0 is
 
-Everything of version 2.0 is in a `v2` folder or has `2.0.0` in its name. The pages are in `docs/v2`, the schemas in `schemas/unit`, `schemas/context` and `schemas/log`, the tools in `tools/v2`, five complete systems in `examples/v2`, and the fixed cases and runs in `conformance/v2`. Its tests are `test/v2-*.test.mjs`.
+Everything of version 2.0 is in a `v2` folder or has `2.0.0` in its name. The pages are in `docs/v2`, the schemas in `schemas/unit`, `schemas/context` and `schemas/log`, the tools in `tools/v2`, five complete systems in `examples/v2`, and the fixed cases and runs in `conformance/v2`. Its tests are `test/v2-*.test.mjs`. `skills/sops-describe` tells an agent how to describe a system with the format, and `test/skill-prompts.md` holds the prompts to try it with.
 
 ### Where versions 1 are
 

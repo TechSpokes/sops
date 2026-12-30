@@ -16,7 +16,7 @@ const anchors = file => [...read(file).matchAll(/^#+ (.*)$/gm)].map(([, title]) 
 
 test('every link of the pages leads somewhere', () => {
   const pages = readdirSync(join(root, 'docs/v2')).map(name => join(root, 'docs/v2', name))
-  for (const page of [join(root, 'README.md'), join(root, 'conformance/v2/README.md'), ...pages]) {
+  for (const page of [...['README.md', 'conformance/v2/README.md', 'skills/sops-describe/SKILL.md'].map(name => join(root, name)), ...pages]) {
     for (const [, link] of read(page).matchAll(/\]\(([^)\s]+)\)/g)) {
       if (/^https?:/.test(link)) continue
       const [path, anchor] = link.split('#')

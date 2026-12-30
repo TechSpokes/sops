@@ -1,0 +1,108 @@
+# An office where employees ask for days off. Copy this file to begin a document
+# of your own: it shows each part of the format once, and it passes the check.
+sops: 2.0.0
+id: org.example.office
+name: Office
+definition: An office where employees ask for days off.
+
+provides:
+  - procedure: org.example.request-leave
+    definition: The office answers a request for days off.
+
+units:
+  - id: org.example.office.desk
+    name: Desk
+    definition: The program that takes the requests of employees.
+    procedures:
+      - id: org.example.request-leave
+        name: Request leave
+        definition: Approves a short leave at once, and asks the manager about a longer one.
+        context:
+          schema: { $ref: '#/components/schemas/LeaveContext' }
+        steps:
+          start:
+            definition: Decides whether the manager must be asked.
+            reads: { days: /parameters/days }
+            redirects: [ approve, ask ]
+            passes: { $ref: '#/components/schemas/DaysGiven' }
+            operation:
+              definition: Returns `approve` when the days are at most the limit, and `ask` when there are more.
+              details: The office sets the limit. A leave equal to the limit needs no question.
+              retrieves: { limit: { $ref: '#/components/schemas/Days' } }
+          approve:
+            definition: Writes down that the leave is approved.
+            writes: { approved: /data/approved }
+            redirects: [ end ]
+            expects: { $ref: '#/components/schemas/Decision' }
+            operation:
+              definition: Returns that the leave is approved.
+          ask:
+            definition: The desk asks the manager and waits, three days at most.
+            details: No answer in time is an error. The employee asks again.
+            reads: { days: /parameters/days }
+            writes: { approved: /data/approved }
+            redirects: [ end ]
+            within: P3D
+            calls: org.example.decide-leave
+          end: {}
+          error: {}
+    provides:
+      - procedure: org.example.request-leave
+        definition: The desk answers a request for days off.
+    depends:
+      - procedure: org.example.decide-leave
+        definition: The desk asks for a decision on a longer leave.
+
+  - id: org.example.office.manager
+    name: Manager
+    definition: The person who decides on longer leaves.
+    procedures:
+      - id: org.example.decide-leave
+        name: Decide leave
+        definition: Says whether a longer leave is approved.
+        context:
+          schema: { $ref: '#/components/schemas/LeaveContext' }
+        steps:
+          start:
+            definition: The manager decides.
+            reads: { days: /parameters/days }
+            writes: { approved: /data/approved }
+            redirects: [ end ]
+            passes: { $ref: '#/components/schemas/DaysGiven' }
+            expects: { $ref: '#/components/schemas/Decision' }
+            operation:
+              definition: Returns whether the leave is approved.
+              details: The manager decides freely. There is no rule.
+          end: {}
+          error: {}
+    provides:
+      - procedure: org.example.decide-leave
+        definition: The manager decides on a longer leave.
+
+wiring:
+  - procedure: org.example.request-leave
+    unit: org.example.office.desk
+    definition: The desk takes the requests.
+  - procedure: org.example.decide-leave
+    unit: org.example.office.manager
+    definition: Longer leaves are decided by the manager.
+
+components:
+  schemas:
+    Days: { type: integer, minimum: 1, description: A number of working days. }
+    DaysGiven:
+      type: object
+      required: [ days ]
+      additionalProperties: false
+      properties: { days: { $ref: '#/components/schemas/Days' } }
+    Decision:
+      type: object
+      required: [ approved ]
+      additionalProperties: false
+      properties: { approved: { type: boolean } }
+    LeaveContext:
+      type: object
+      required: [ parameters, data ]
+      properties:
+        parameters: { $ref: '#/components/schemas/DaysGiven' }
+        data: { $ref: '#/components/schemas/Decision' }

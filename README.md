@@ -131,6 +131,9 @@ can hold.
   [step](docs/v2/step.md) and [operation](docs/v2/operation.md). When you are not
   sure which one fits, see [which one to write](docs/v2/README.md#which-one-to-write).
 - Capture a decision. Read [what a decision is made of](docs/v2/decisions.md).
+- Let an agent do it. Open this repository with your agent and ask it to describe
+  your process. The skill [`sops-describe`](skills/sops-describe/SKILL.md) tells
+  it how.
 - Understand a finding. Read [the check](docs/v2/check.md).
 - Show a system to someone. Read [pictures](docs/v2/views.md).
 - Build a system that is described. Read [the order of the work](docs/v2/tools.md#the-order-of-the-work)
