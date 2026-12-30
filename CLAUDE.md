@@ -112,7 +112,7 @@ the scripts in `examples/scripts`. `tools/support-example.mjs`,
 ## Conventions
 
 - ES modules with two-space indentation and no semicolons. The only
-  dependencies are `ajv` and `yaml`. Ask before adding another.
+  dependencies are `ajv`, `ajv-formats` and `yaml`. Ask before adding another.
 - Keep line endings LF. Digests are computed over LF bytes.
 - Use one branch and one pull request per issue, named after the roadmap item,
   for example `s11/short-name`. Do not commit to `main`.

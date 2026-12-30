@@ -160,7 +160,7 @@ test('`format` in a schema is enforced', async () => {
   const values = {
     date: [['2030-02-28', '2028-02-29'], ['2030-02-31', '2030-2-1', 'tomorrow']],
     time: [['09:30:00Z', '09:30:00.5+02:00'], ['09:30', '25:00:00Z']],
-    'date-time': [['2030-01-01T09:30:00Z'], ['2030-01-01', '2030-02-31T09:30:00Z', '2030-01-01 09:30:00Z']],
+    'date-time': [['2030-01-01T09:30:00Z'], ['2030-01-01', '2030-02-31T09:30:00Z', '2030-01-01T09:30:00']],
     duration: [['P14D', 'PT1M', 'P1W', 'P1Y2M3DT4H'], ['P', 'PT', 'P1DT', '14 days']],
     email: [['ada@example.org'], ['ada', 'ada @example.org']],
     uri: [['https://example.org/a?b=c#d', 'mailto:ada@example.org'], ['example.org', '/a/b', 'https://example.org/a b']],

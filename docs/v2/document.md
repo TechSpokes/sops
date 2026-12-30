@@ -105,9 +105,9 @@ This holds for the formats that
 [JSON Schema defines](https://json-schema.org/draft/2020-12/json-schema-validation#section-7.3),
 such as `date`, `email` and `uri`. JSON Schema leaves it to each program
 whether `format` is enforced, and many programs ignore it unless they are told
-to. A program that runs a document turns it on. The reference tools enforce
-`date`, `time`, `date-time`, `duration`, `email`, `uri` and `uuid`, and print a
-warning for any other.
+to. A program that runs a document turns it on. The reference tools use
+the package `ajv-formats`. For a format it does not have, such as `iri`, they
+print a warning and do not check the value.
 
 The format reads three kinds of schema: the schema of a
 [context](context.md), the schemas of what a [step](step.md) passes and
