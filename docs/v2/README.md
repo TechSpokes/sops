@@ -173,6 +173,8 @@ They need Node.js 24 and no network.
 | `node tools/v2/check.mjs <document>` | Reports the findings of a document |
 | `node tools/v2/describe.mjs <document>` | Prints what the document needs from where it runs, and every decision |
 | `node tools/v2/describe.mjs <document> <step>` | Prints the operation of a step, complete, for its implementer |
+| `node tools/v2/files.mjs split <document> <folder>` | Writes [one file for each unit](document.md#apart-and-together-again) |
+| `node tools/v2/files.mjs combine <document> <file>` | Writes a document and all its files into one |
 | `node tools/v2/views.mjs <document>` | Prints the [pictures](views.md) of the document as one Markdown page: the system, each procedure, each decision |
 | `node tools/v2/bpmn.mjs <document> <procedure id>` | Prints one procedure as a BPMN 2.0 file |
 | `tools/v2/run.mjs` | A small engine, used by the tests to run the examples. It keeps everything in memory |

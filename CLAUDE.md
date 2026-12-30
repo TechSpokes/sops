@@ -46,7 +46,7 @@ formats share nothing but the repository.
 | --- | --- |
 | `docs/v2/` | The text of version 2.0. Start at `docs/v2/README.md` |
 | `schemas/unit`, `schemas/context`, `schemas/log` | The schemas of version 2.0 |
-| `tools/v2/` | Its reference tools: `check.mjs`, `describe.mjs`, `run.mjs`, `views.mjs`, `bpmn.mjs` |
+| `tools/v2/` | Its reference tools: `check.mjs`, `describe.mjs`, `files.mjs`, `run.mjs`, `views.mjs`, `bpmn.mjs` |
 | `examples/v2/` | Five complete systems, each with schemas, stand-in implementations and `expected.json` |
 | `conformance/v2/` | One small document for each finding of the check, and fixed runs of the examples, with what each must produce |
 | `schemas/<name>/<version>.schema.json` | Published formats, one file per version |

@@ -28,12 +28,15 @@ components:
         customer: { type: string }
         total: { $ref: '#/components/schemas/Amount' }
     Proposal:
+      description: A proposal to refund says how much.
       type: object
       required: [decision, reason]
       properties:
         decision: { enum: [refund, refuse] }
         amount: { $ref: '#/components/schemas/Amount' }
         reason: { type: string }
+      if: { properties: { decision: { const: refund } } }
+      then: { required: [amount] }
     Approval:
       type: object
       required: [approved]

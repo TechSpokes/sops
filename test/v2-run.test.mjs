@@ -149,6 +149,15 @@ test('refund: a payment that gave no answer is looked up, and never paid twice',
   assert.deepEqual(unpaid.data.payment, { refund: 'refund-A-1-1' })
 })
 
+test('refund: a proposal to refund that does not say how much is refused where it is made', async () => {
+  const implementations = { ...refund.implementations(refund.createWorld()), 'org.example.propose-decision.start': () => ({ proposal: { decision: 'refund', reason: 'It broke.' } }) }
+  const engine = createEngine(support, { implementations, kept: refund.given() })
+  const request = { customer: 'ada@example.org', order: 'A-1', reason: 'It broke.' }
+  const { error } = await engine.start('org.example.handle-refund', { authority: 'customer', parameters: { request } })
+  assert.deepEqual([error.type, error.instance], ['output', 'org.example.propose-decision.start'])
+  assert.ok(error.errors.some(({ detail }) => detail === 'amount is missing'))
+})
+
 test('refund: an operation that fails is asked again only when it is repeatable', async () => {
   const asked = { order: 0, pay: 0 }
   const world = refund.createWorld()

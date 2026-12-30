@@ -184,6 +184,37 @@ system, it reports what nobody answers.
 
 Schemas may be in files that several documents share.
 
+### Apart, and together again
+
+Nobody has to cut a document by hand. One command writes a file for each
+unit, and another makes one file of them:
+
+```sh
+node tools/v2/files.mjs split office.yaml parts
+node tools/v2/files.mjs combine parts/sops.yaml office-2.yaml
+```
+
+The folder `parts` holds the root in `sops.yaml`, all schemas in
+`schemas.yaml`, and each unit in a file of its own. A unit's file and
+`schemas.yaml` are all that is needed to work on that unit.
+
+One thing is added on the way. A step that asks another unit for a procedure
+often says nothing about the data: it is in the context of that procedure,
+which is now in another file. `split` writes it on the step, in `passes` and
+`expects`. The step then holds both what it gives and what it needs back, and
+the unit can be checked, built and tried before the others exist.
+
+So several people or agents can each take a unit and work at the same time:
+
+1. Check the whole system, and split it.
+2. Each one works on one unit, and checks its file alone.
+3. Put the files back in the folder and check `sops.yaml`. When a unit no
+   longer gives what another needs, the finding names the step.
+4. Go on with the files, or combine them.
+
+A change at the boundary of a unit concerns the others. A file that is
+checked alone cannot show that. The check of the whole system does.
+
 ## Version
 
 `sops: 2.0.0` names this specification. A document names exactly the version
