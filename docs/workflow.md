@@ -21,6 +21,7 @@ contract URI and operation selection. The ID uses the composition profile's
 restricted HTTPS spelling. Full URI resolution belongs to resource locking.
 Use string versions, unique string keys, JSON-compatible YAML 1.2 values
 and canonical safe decimal integers. Quote strings resembling numbers.
+A 1.2.0 source takes [any number](engine.md#numbers).
 The offline reader rejects tags, anchors, aliases and depth above 128.
 Read JSON as the same YAML subset. Object declaration order has no meaning.
 

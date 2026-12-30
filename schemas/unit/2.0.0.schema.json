@@ -1,0 +1,154 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sops.me/specification/2.0.0/schemas/unit.schema.json",
+  "title": "SOPs document 2.0.0",
+  "description": "A document holds one root unit. This schema gives the shape of what can be written. The relations between the parts are checked by the findings in docs/v2/check.md.",
+  "type": "object",
+  "$ref": "#/$defs/unitKeys",
+  "required": ["sops", "id", "name", "definition"],
+  "properties": {
+    "sops": { "const": "2.0.0" },
+    "components": {
+      "type": "object",
+      "properties": { "schemas": { "type": "object" } },
+      "additionalProperties": false
+    }
+  },
+  "unevaluatedProperties": false,
+  "$defs": {
+    "concept": {
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1 },
+        "definition": { "type": "string", "minLength": 1 },
+        "details": { "type": "string" },
+        "schema": { "$ref": "#/$defs/reference" }
+      }
+    },
+    "reference": {
+      "type": "object",
+      "required": ["$ref"],
+      "properties": { "$ref": { "type": "string", "minLength": 1 } },
+      "additionalProperties": false
+    },
+    "file": {
+      "description": "A unit written in its own document. The reference names the file, without a fragment.",
+      "type": "object",
+      "properties": { "$ref": { "type": "string", "pattern": "^[^#]+$" } },
+      "additionalProperties": false
+    },
+    "place": {
+      "type": "string",
+      "pattern": "^(/([^/~]|~[01])*)+$"
+    },
+    "unitKeys": {
+      "$ref": "#/$defs/concept",
+      "properties": {
+        "procedures": {
+          "type": "array",
+          "items": { "if": { "type": "string" }, "then": { "minLength": 1 }, "else": { "$ref": "#/$defs/procedure" } }
+        },
+        "provides": { "$ref": "#/$defs/interactions" },
+        "depends": { "$ref": "#/$defs/interactions" },
+        "triggers": { "$ref": "#/$defs/interactions" },
+        "units": {
+          "type": "array",
+          "items": {
+            "if": { "type": "string" },
+            "then": { "minLength": 1 },
+            "else": { "if": { "required": ["$ref"] }, "then": { "$ref": "#/$defs/file" }, "else": { "$ref": "#/$defs/unit" } }
+          }
+        },
+        "wiring": { "type": "array", "items": { "$ref": "#/$defs/wire" } }
+      }
+    },
+    "unit": {
+      "type": "object",
+      "$ref": "#/$defs/unitKeys",
+      "required": ["id", "name", "definition"],
+      "unevaluatedProperties": false
+    },
+    "interactions": {
+      "type": "array",
+      "items": { "if": { "type": "string" }, "then": { "minLength": 1 }, "else": { "$ref": "#/$defs/interaction" } }
+    },
+    "interaction": {
+      "type": "object",
+      "$ref": "#/$defs/concept",
+      "required": ["procedure"],
+      "properties": {
+        "procedure": { "type": "string", "minLength": 1 }
+      },
+      "unevaluatedProperties": false
+    },
+    "wire": {
+      "type": "object",
+      "$ref": "#/$defs/concept",
+      "required": ["procedure", "unit"],
+      "properties": {
+        "procedure": { "type": "string", "minLength": 1 },
+        "unit": { "type": "string", "minLength": 1 }
+      },
+      "unevaluatedProperties": false
+    },
+    "procedure": {
+      "type": "object",
+      "$ref": "#/$defs/concept",
+      "required": ["id", "name", "definition", "steps"],
+      "properties": {
+        "context": { "type": "object", "$ref": "#/$defs/concept", "unevaluatedProperties": false },
+        "steps": {
+          "type": "object",
+          "propertyNames": { "pattern": "^[^.]+$", "not": { "const": "context" } },
+          "additionalProperties": { "$ref": "#/$defs/step" }
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "step": {
+      "type": "object",
+      "$ref": "#/$defs/concept",
+      "properties": {
+        "reads": { "type": "object", "additionalProperties": { "$ref": "#/$defs/place" } },
+        "writes": { "type": "object", "additionalProperties": { "$ref": "#/$defs/place" } },
+        "redirects": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true },
+        "error": { "type": "string", "minLength": 1 },
+        "passes": { "$ref": "#/$defs/reference" },
+        "expects": { "$ref": "#/$defs/reference" },
+        "operation": { "$ref": "#/$defs/operation" },
+        "calls": {
+          "if": { "type": "string" },
+          "then": { "minLength": 1 },
+          "else": { "type": "array", "items": { "type": "string", "minLength": 1 }, "minItems": 1, "uniqueItems": true }
+        },
+        "triggers": { "type": "string", "minLength": 1 },
+        "each": { "$ref": "#/$defs/place" },
+        "concurrency": { "type": "integer", "minimum": 0 },
+        "within": {
+          "description": "An ISO 8601 duration, such as P3D or PT30S.",
+          "type": "string",
+          "pattern": "^P(?!$)(\\d+Y)?(\\d+M)?(\\d+W)?(\\d+D)?(T(?=\\d)(\\d+H)?(\\d+M)?(\\d+S)?)?$"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "operation": {
+      "type": "object",
+      "$ref": "#/$defs/concept",
+      "properties": {
+        "receives": { "$ref": "#/$defs/reference" },
+        "returns": { "$ref": "#/$defs/reference" },
+        "retrieves": { "$ref": "#/$defs/kept" },
+        "stores": { "$ref": "#/$defs/kept" },
+        "repeatable": { "type": "boolean" }
+      },
+      "unevaluatedProperties": false
+    },
+    "kept": {
+      "description": "What a unit keeps, each under its name, with the schema of the thing.",
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": { "$ref": "#/$defs/reference" }
+    }
+  }
+}

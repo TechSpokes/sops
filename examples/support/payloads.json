@@ -1,0 +1,213 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.example.org/support/payloads/1",
+  "$defs": {
+    "request": {
+      "$id": "https://schemas.example.org/support/request/1",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "order",
+        "amount",
+        "message",
+        "items"
+      ],
+      "properties": {
+        "order": {
+          "type": "string"
+        },
+        "amount": {
+          "type": "integer"
+        },
+        "message": {
+          "type": "string"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "https://schemas.example.org/support/item/1"
+          }
+        }
+      }
+    },
+    "result": {
+      "$id": "https://schemas.example.org/support/result/1",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "result",
+        "detail"
+      ],
+      "properties": {
+        "result": {
+          "type": "string"
+        },
+        "detail": {}
+      }
+    },
+    "unresolved": {
+      "$id": "https://schemas.example.org/support/unresolved/1",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "step",
+        "edge"
+      ],
+      "properties": {
+        "step": {
+          "type": "string"
+        },
+        "edge": {
+          "type": "string"
+        }
+      }
+    },
+    "message": {
+      "$id": "https://schemas.example.org/support/message/1",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "message"
+      ],
+      "properties": {
+        "message": {
+          "type": "string"
+        }
+      }
+    },
+    "label": {
+      "$id": "https://schemas.example.org/support/label/1",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "label"
+      ],
+      "properties": {
+        "label": {
+          "type": "string",
+          "enum": [
+            "complaint",
+            "question",
+            "refund"
+          ]
+        }
+      }
+    },
+    "reason": {
+      "$id": "https://schemas.example.org/support/reason/1",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reason"
+      ],
+      "properties": {
+        "reason": {
+          "type": "string"
+        }
+      }
+    },
+    "refund": {
+      "$id": "https://schemas.example.org/support/refund/1",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "order",
+        "amount"
+      ],
+      "properties": {
+        "order": {
+          "type": "string"
+        },
+        "amount": {
+          "type": "integer"
+        }
+      }
+    },
+    "receipt": {
+      "$id": "https://schemas.example.org/support/receipt/1",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "receipt"
+      ],
+      "properties": {
+        "receipt": {
+          "type": "string"
+        }
+      }
+    },
+    "reply": {
+      "$id": "https://schemas.example.org/support/reply/1",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "order",
+        "text"
+      ],
+      "properties": {
+        "order": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        }
+      }
+    },
+    "ticket": {
+      "$id": "https://schemas.example.org/support/ticket/1",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ticket"
+      ],
+      "properties": {
+        "ticket": {
+          "type": "string"
+        }
+      }
+    },
+    "item": {
+      "$id": "https://schemas.example.org/support/item/1",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "integer"
+        }
+      }
+    },
+    "finding": {
+      "$id": "https://schemas.example.org/support/finding/1",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ok"
+      ],
+      "properties": {
+        "ok": {
+          "type": "boolean"
+        }
+      }
+    },
+    "progress": {
+      "$id": "https://schemas.example.org/support/progress/1",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "n",
+        "done"
+      ],
+      "properties": {
+        "n": {
+          "type": "integer"
+        },
+        "done": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

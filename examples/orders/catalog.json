@@ -1,0 +1,187 @@
+[
+  {
+    "contract": "https://contracts.example.org/orders/service/1",
+    "operation": "place",
+    "input": {
+      "$ref": "https://schemas.example.org/orders/order/1"
+    },
+    "output": {
+      "$ref": "https://schemas.example.org/orders/confirmation/1"
+    },
+    "errors": {
+      "declined": {
+        "$ref": "https://schemas.example.org/orders/reason/1"
+      },
+      "unavailable": {
+        "$ref": "https://schemas.example.org/orders/origin/1"
+      }
+    },
+    "interaction": "requestReply",
+    "permissions": [],
+    "cancellation": "cooperative",
+    "effects": "write",
+    "idempotency": "keyed",
+    "businessKey": "/order"
+  },
+  {
+    "contract": "https://contracts.example.org/orders/review/1",
+    "operation": "review",
+    "input": {
+      "$ref": "https://schemas.example.org/orders/order/1"
+    },
+    "output": {
+      "$ref": "https://schemas.example.org/orders/review/1"
+    },
+    "errors": {
+      "rejected": {
+        "$ref": "https://schemas.example.org/orders/reason/1"
+      },
+      "expired": {
+        "$ref": "https://schemas.example.org/orders/reason/1"
+      }
+    },
+    "interaction": "requestReply",
+    "permissions": [
+      "reviewOrder"
+    ],
+    "cancellation": "cooperative",
+    "effects": "write",
+    "idempotency": "keyed",
+    "businessKey": "/order"
+  },
+  {
+    "contract": "https://contracts.example.org/orders/payments/1",
+    "operation": "charge",
+    "input": {
+      "$ref": "https://schemas.example.org/orders/order/1"
+    },
+    "output": {
+      "$ref": "https://schemas.example.org/orders/receipt/1"
+    },
+    "errors": {
+      "declined": {
+        "$ref": "https://schemas.example.org/orders/reason/1"
+      }
+    },
+    "interaction": "requestReply",
+    "permissions": [],
+    "cancellation": "cooperative",
+    "effects": "write",
+    "idempotency": "keyed",
+    "businessKey": "/order",
+    "reconcile": "chargeStatus"
+  },
+  {
+    "contract": "https://contracts.example.org/orders/payments/1",
+    "operation": "chargeStatus",
+    "input": {
+      "$ref": "https://schemas.example.org/orders/attempt/1"
+    },
+    "output": {
+      "$ref": "https://schemas.example.org/orders/status/1"
+    },
+    "errors": {},
+    "interaction": "requestReply",
+    "permissions": [],
+    "cancellation": "cooperative",
+    "effects": "read",
+    "idempotency": "natural"
+  },
+  {
+    "contract": "https://contracts.example.org/orders/desk/1",
+    "operation": "notify",
+    "input": {
+      "$ref": "https://schemas.example.org/orders/order/1"
+    },
+    "output": {
+      "$ref": "https://schemas.example.org/orders/notice/1"
+    },
+    "errors": {},
+    "interaction": "requestReply",
+    "permissions": [],
+    "cancellation": "cooperative",
+    "effects": "write",
+    "idempotency": "keyed",
+    "businessKey": "/order"
+  },
+  {
+    "contract": "https://example.org/sops/contracts/checks/1",
+    "operation": "integerAtLeast",
+    "input": {
+      "$ref": "https://example.org/sops/checks/1.0.0/integers"
+    },
+    "output": {
+      "$ref": "https://example.org/sops/checks/1.0.0/answer"
+    },
+    "errors": {},
+    "interaction": "requestReply",
+    "permissions": [],
+    "cancellation": "none",
+    "effects": "pure",
+    "idempotency": "natural"
+  },
+  {
+    "contract": "https://example.org/sops/contracts/checks/1",
+    "operation": "integerEquals",
+    "input": {
+      "$ref": "https://example.org/sops/checks/1.0.0/integers"
+    },
+    "output": {
+      "$ref": "https://example.org/sops/checks/1.0.0/answer"
+    },
+    "errors": {},
+    "interaction": "requestReply",
+    "permissions": [],
+    "cancellation": "none",
+    "effects": "pure",
+    "idempotency": "natural"
+  },
+  {
+    "contract": "https://example.org/sops/contracts/checks/1",
+    "operation": "integerGreaterThan",
+    "input": {
+      "$ref": "https://example.org/sops/checks/1.0.0/integers"
+    },
+    "output": {
+      "$ref": "https://example.org/sops/checks/1.0.0/answer"
+    },
+    "errors": {},
+    "interaction": "requestReply",
+    "permissions": [],
+    "cancellation": "none",
+    "effects": "pure",
+    "idempotency": "natural"
+  },
+  {
+    "contract": "https://example.org/sops/contracts/checks/1",
+    "operation": "isEmpty",
+    "input": {
+      "$ref": "https://example.org/sops/checks/1.0.0/container"
+    },
+    "output": {
+      "$ref": "https://example.org/sops/checks/1.0.0/answer"
+    },
+    "errors": {},
+    "interaction": "requestReply",
+    "permissions": [],
+    "cancellation": "none",
+    "effects": "pure",
+    "idempotency": "natural"
+  },
+  {
+    "contract": "https://example.org/sops/contracts/checks/1",
+    "operation": "stringEquals",
+    "input": {
+      "$ref": "https://example.org/sops/checks/1.0.0/strings"
+    },
+    "output": {
+      "$ref": "https://example.org/sops/checks/1.0.0/answer"
+    },
+    "errors": {},
+    "interaction": "requestReply",
+    "permissions": [],
+    "cancellation": "none",
+    "effects": "pure",
+    "idempotency": "natural"
+  }
+]

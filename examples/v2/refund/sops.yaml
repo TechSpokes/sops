@@ -1,0 +1,303 @@
+# A refund proposed by an AI model, approved by a person above a limit, and
+# paid once. Written in SOPs 2.0.0. See docs/v2/examples.md.
+sops: 2.0.0
+id: org.example.support
+name: Support
+definition: The part of a company that answers customers who ask for their money back.
+
+provides:
+  - procedure: org.example.handle-refund
+    definition: Support takes a refund request from a customer and answers it.
+
+units:
+  - id: org.example.support.desk
+    name: Refund desk
+    definition: The team that handles refund requests.
+    procedures:
+      - id: org.example.handle-refund
+        name: Handle refund
+        definition: Decides a refund request, pays it when it is accepted, and tells the customer.
+        context:
+          schema: { $ref: schemas.yaml#/components/schemas/HandleRefundContext }
+        steps:
+          start:
+            definition: The desk gets the order the request is about.
+            reads: { number: /parameters/request/order }
+            writes: { order: /data/order }
+            redirects: [ draft ]
+            calls: org.example.find-order
+          draft:
+            definition: The desk asks for a proposed decision and waits for it.
+            reads: { request: /parameters/request, order: /data/order }
+            writes: { proposal: /data/proposal }
+            redirects: [ sort ]
+            calls: org.example.propose-decision
+          sort:
+            definition: Decides who must confirm the proposal.
+            reads: { proposal: /data/proposal }
+            writes: { route: /data/route }
+            redirects: [ refuse, approve, pay ]
+            passes: { $ref: schemas.yaml#/components/schemas/ProposalGiven }
+            operation:
+              definition: Returns `refuse` when the proposal refuses, `pay` when the amount is at most the limit, and `approve` when it is above.
+              details: The limit is set by the business. An amount equal to the limit needs no approval.
+              retrieves: { limit: { $ref: schemas.yaml#/components/schemas/Amount } }
+          approve:
+            definition: The desk asks a team lead to approve the refund and waits for the answer, three days at most.
+            reads: { request: /parameters/request, order: /data/order, proposal: /data/proposal }
+            writes: { approval: /data/approval }
+            redirects: [ approved ]
+            error: unanswered
+            within: P3D
+            calls: org.example.approve-refund
+          approved:
+            definition: Decides what follows the answer of the team lead.
+            reads: { approval: /data/approval }
+            redirects: [ pay, declined ]
+            passes: { $ref: schemas.yaml#/components/schemas/ApprovalGiven }
+            operation:
+              definition: Returns `pay` when the approval says yes, and `declined` when it says no.
+          declined:
+            definition: The desk notes the reason the team lead gave.
+            reads: { reason: /data/approval/note }
+            writes: { reason: /data/refusal }
+            redirects: [ tell ]
+          unanswered:
+            definition: The desk notes that no approval came.
+            writes: { reason: /data/refusal }
+            redirects: [ tell ]
+            expects: { $ref: schemas.yaml#/components/schemas/ReasonGiven }
+            operation:
+              definition: Returns the reason given to the customer when no team lead answered.
+          refuse:
+            definition: The desk notes the reason of the proposal.
+            reads: { reason: /data/proposal/reason }
+            writes: { reason: /data/refusal }
+            redirects: [ tell ]
+          pay:
+            definition: The desk pays the refund and waits for the answer, one minute at most.
+            reads: { order: /data/order, amount: /data/proposal/amount }
+            writes: { payment: /data/payment }
+            redirects: [ tell ]
+            error: settle
+            within: PT1M
+            calls: org.example.pay-refund
+          settle:
+            definition: After a payment that gave no answer, the desk looks up whether the refund was paid.
+            reads: { order: /data/order }
+            writes: { payment: /data/payment }
+            redirects: [ found ]
+            calls: org.example.find-refund
+          found:
+            definition: Decides whether the refund must be paid again.
+            reads: { payment: /data/payment }
+            redirects: [ tell, again ]
+            passes: { $ref: schemas.yaml#/components/schemas/PaymentLookedUp }
+            operation:
+              definition: Returns `tell` when a refund was found, and `again` when none was found.
+          again:
+            definition: The desk pays the refund a second time, after it has seen that the first did not happen.
+            details: There is no third time. If this payment fails, the procedure returns the error and a person takes over.
+            reads: { order: /data/order, amount: /data/proposal/amount }
+            writes: { payment: /data/payment }
+            redirects: [ tell ]
+            calls: org.example.pay-refund
+          tell:
+            definition: The desk tells the customer the outcome and does not wait.
+            reads: { request: /parameters/request, payment: /data/payment, refusal: /data/refusal }
+            redirects: [ end ]
+            triggers: org.example.send-message
+          end: {}
+          error: {}
+    provides:
+      - procedure: org.example.handle-refund
+        definition: The desk takes a refund request and answers it.
+    depends:
+      - procedure: org.example.find-order
+        definition: The desk asks for the order a request is about and waits for it.
+      - procedure: org.example.propose-decision
+        definition: The desk asks for a proposed decision and waits for it.
+        details: The proposal saves the desk the reading. It decides nothing by itself.
+      - procedure: org.example.approve-refund
+        definition: The desk asks a team lead to approve a refund above the limit and waits for the answer.
+      - procedure: org.example.pay-refund
+        definition: The desk asks for the refund to be paid and waits for the answer.
+      - procedure: org.example.find-refund
+        definition: The desk asks whether a refund was paid for an order and waits for the answer.
+        details: The desk asks only after a payment that gave no answer.
+    triggers:
+      - procedure: org.example.send-message
+        definition: The desk asks for the customer to be told the outcome and does not wait.
+
+  - id: org.example.support.orders
+    name: Order system
+    definition: The system that holds every order of the company.
+    procedures:
+      - id: org.example.find-order
+        name: Find order
+        definition: Gives the order with a given number.
+        context:
+          schema: { $ref: schemas.yaml#/components/schemas/FindOrderContext }
+        steps:
+          start:
+            definition: The order system looks the order up.
+            reads: { number: /parameters/number }
+            writes: { order: /data/order }
+            redirects: [ end ]
+            passes: { $ref: schemas.yaml#/components/schemas/FindOrderParameters }
+            expects: { $ref: schemas.yaml#/components/schemas/FindOrderData }
+            operation:
+              definition: Returns the order with the number it receives.
+              details: A request about an order that does not exist cannot be handled. The operation then fails.
+              retrieves: { orders: { $ref: schemas.yaml#/components/schemas/Orders } }
+              repeatable: true
+          end: {}
+          error: {}
+    provides:
+      - procedure: org.example.find-order
+        definition: The order system answers with the order that has the number asked for.
+
+  - id: org.example.support.assistant
+    name: Assistant
+    definition: An AI model that reads a request and proposes a decision.
+    procedures:
+      - id: org.example.propose-decision
+        name: Propose decision
+        definition: Proposes to refund or to refuse, with an amount and a reason.
+        context:
+          schema: { $ref: schemas.yaml#/components/schemas/ProposeDecisionContext }
+        steps:
+          start:
+            definition: The assistant reads the request and the order and proposes a decision.
+            reads: { request: /parameters/request, order: /parameters/order }
+            writes: { proposal: /data/proposal }
+            redirects: [ end ]
+            passes: { $ref: schemas.yaml#/components/schemas/ProposeDecisionParameters }
+            expects: { $ref: schemas.yaml#/components/schemas/ProposeDecisionData }
+            operation:
+              definition: Returns a proposal to refund or to refuse, the amount when it refunds, and the reason in one sentence.
+              details: The amount is never above the total of the order. Asking again may give other words, and changes nothing outside.
+              repeatable: true
+          end: {}
+          error: {}
+    provides:
+      - procedure: org.example.propose-decision
+        definition: The assistant answers with a proposed decision.
+
+  - id: org.example.support.lead
+    name: Team lead
+    definition: The person who confirms refunds above the limit.
+    procedures:
+      - id: org.example.approve-refund
+        name: Approve refund
+        definition: Says yes or no to a proposed refund.
+        context:
+          schema: { $ref: schemas.yaml#/components/schemas/ApproveRefundContext }
+        steps:
+          start:
+            definition: The team lead reads the request, the order and the proposal, and answers.
+            reads: { request: /parameters/request, order: /parameters/order, proposal: /parameters/proposal }
+            writes: { approval: /data/approval }
+            redirects: [ end ]
+            passes: { $ref: schemas.yaml#/components/schemas/ApproveRefundParameters }
+            expects: { $ref: schemas.yaml#/components/schemas/ApproveRefundData }
+            operation:
+              definition: Returns yes or no, and a note that says why.
+              details: A person gives this answer. It can take days.
+          end: {}
+          error: {}
+    provides:
+      - procedure: org.example.approve-refund
+        definition: The team lead answers yes or no to a proposed refund.
+
+  - id: org.example.support.payments
+    name: Payment service
+    definition: The outside service that moves money.
+    procedures:
+      - id: org.example.pay-refund
+        name: Pay refund
+        definition: Pays an amount back to the card of an order.
+        context:
+          schema: { $ref: schemas.yaml#/components/schemas/PayRefundContext }
+        steps:
+          start:
+            definition: The payment service pays the amount back.
+            reads: { order: /parameters/order, amount: /parameters/amount }
+            writes: { payment: /data/payment }
+            redirects: [ end ]
+            passes: { $ref: schemas.yaml#/components/schemas/PayRefundParameters }
+            expects: { $ref: schemas.yaml#/components/schemas/PayRefundData }
+            operation:
+              definition: Pays the amount back to the card of the order and returns the id of the refund.
+              details: Paying twice is a loss. The operation is never asked a second time for the same step.
+          end: {}
+          error: {}
+      - id: org.example.find-refund
+        name: Find refund
+        definition: Says whether a refund was paid for an order.
+        context:
+          schema: { $ref: schemas.yaml#/components/schemas/FindRefundContext }
+        steps:
+          start:
+            definition: The payment service looks for a refund of the order.
+            reads: { order: /parameters/order }
+            writes: { payment: /data/payment }
+            redirects: [ end ]
+            passes: { $ref: schemas.yaml#/components/schemas/FindRefundParameters }
+            expects: { $ref: schemas.yaml#/components/schemas/FindRefundData }
+            operation:
+              definition: Returns the refund paid for the order, or nothing.
+              repeatable: true
+          end: {}
+          error: {}
+    provides:
+      - procedure: org.example.pay-refund
+        definition: The payment service pays a refund and answers with its id.
+      - procedure: org.example.find-refund
+        definition: The payment service answers with the refund paid for an order, or with nothing.
+
+  - id: org.example.support.mailer
+    name: Mailer
+    definition: The service that sends messages to customers.
+    procedures:
+      - id: org.example.send-message
+        name: Send message
+        definition: Sends the outcome of a request to the customer.
+        context:
+          schema: { $ref: schemas.yaml#/components/schemas/SendMessageContext }
+        steps:
+          start:
+            definition: The mailer writes and sends the message.
+            reads: { request: /parameters/request, payment: /parameters/payment, refusal: /parameters/refusal }
+            redirects: [ end ]
+            passes: { $ref: schemas.yaml#/components/schemas/SendMessageParameters }
+            operation:
+              definition: Sends the customer a message that says what was decided and why.
+          end: {}
+          error: {}
+    provides:
+      - procedure: org.example.send-message
+        definition: The mailer sends the outcome to the customer.
+
+wiring:
+  - procedure: org.example.handle-refund
+    unit: org.example.support.desk
+    definition: Refund requests are handled by the refund desk.
+  - procedure: org.example.find-order
+    unit: org.example.support.orders
+    definition: Orders are looked up in the order system.
+  - procedure: org.example.propose-decision
+    unit: org.example.support.assistant
+    definition: Decisions are proposed by the assistant.
+  - procedure: org.example.approve-refund
+    unit: org.example.support.lead
+    definition: Refunds above the limit are confirmed by the team lead.
+  - procedure: org.example.pay-refund
+    unit: org.example.support.payments
+    definition: Refunds are paid by the payment service.
+  - procedure: org.example.find-refund
+    unit: org.example.support.payments
+    definition: Paid refunds are looked up in the payment service.
+  - procedure: org.example.send-message
+    unit: org.example.support.mailer
+    definition: Customers are told by the mailer.

@@ -1,0 +1,241 @@
+{
+  "plan": {
+    "catalogIntegrity": "sha256-d35eb92594fab25cba6c224fd36af73078bd0139e9d9ea178196e76235c5349a",
+    "lock": {
+      "entry": "org.example.orders",
+      "lockVersion": "1.0.0",
+      "resources": [
+        {
+          "alias": "org.example.orders",
+          "dialect": "https://json-schema.org/draft/2020-12/schema",
+          "id": "https://schemas.example.org/orders/payloads/1",
+          "imports": [
+            "org.example.sops.checks"
+          ],
+          "integrity": "sha256-d441ade6c292ce88ef41ef43455012073fc405f5fe30d950b74bfe4f1d8257aa",
+          "retrieval": "https://schemas.example.org/orders/payloads/1",
+          "version": "1.0.0"
+        },
+        {
+          "alias": "org.example.sops.checks",
+          "dialect": "https://json-schema.org/draft/2020-12/schema",
+          "id": "https://example.org/sops/checks/1.0.0",
+          "imports": [],
+          "integrity": "sha256-53d7fe5e907c2a1c0662c57722f4d291f3a31713f979b63e6434de717c767c57",
+          "retrieval": "https://example.org/sops/checks/1.0.0",
+          "version": "1.0.0"
+        }
+      ]
+    },
+    "nodes": [
+      {
+        "error": "declined",
+        "fault": "unavailable",
+        "id": "charge",
+        "input": {
+          "from": "/input"
+        },
+        "operation": {
+          "businessKey": "/order",
+          "cancellation": "cooperative",
+          "contract": "https://contracts.example.org/orders/payments/1",
+          "effects": "write",
+          "errors": {
+            "declined": {
+              "$ref": "https://schemas.example.org/orders/reason/1"
+            }
+          },
+          "idempotency": "keyed",
+          "input": {
+            "$ref": "https://schemas.example.org/orders/order/1"
+          },
+          "interaction": "requestReply",
+          "operation": "charge",
+          "output": {
+            "$ref": "https://schemas.example.org/orders/receipt/1"
+          },
+          "permissions": [],
+          "reconcile": "chargeStatus"
+        },
+        "reconcile": {
+          "cancellation": "cooperative",
+          "contract": "https://contracts.example.org/orders/payments/1",
+          "effects": "read",
+          "errors": {},
+          "idempotency": "natural",
+          "input": {
+            "$ref": "https://schemas.example.org/orders/attempt/1"
+          },
+          "interaction": "requestReply",
+          "operation": "chargeStatus",
+          "output": {
+            "$ref": "https://schemas.example.org/orders/status/1"
+          },
+          "permissions": []
+        },
+        "slot": "payments",
+        "success": "placed"
+      },
+      {
+        "id": "compare",
+        "input": {
+          "object": {
+            "than": {
+              "value": 100
+            },
+            "value": {
+              "from": "/input/amount"
+            }
+          }
+        },
+        "operation": {
+          "cancellation": "none",
+          "contract": "https://example.org/sops/contracts/checks/1",
+          "effects": "pure",
+          "errors": {},
+          "idempotency": "natural",
+          "input": {
+            "$ref": "https://example.org/sops/checks/1.0.0/integers"
+          },
+          "interaction": "requestReply",
+          "operation": "integerGreaterThan",
+          "output": {
+            "$ref": "https://example.org/sops/checks/1.0.0/answer"
+          },
+          "permissions": []
+        },
+        "slot": "limit",
+        "success": "large"
+      },
+      {
+        "fail": "declined",
+        "id": "declined",
+        "payload": {
+          "from": "/entry/value"
+        }
+      },
+      {
+        "cases": {
+          "false": "charge",
+          "true": "review"
+        },
+        "id": "large",
+        "select": {
+          "from": "/steps/compare/output/result"
+        },
+        "type": "boolean"
+      },
+      {
+        "id": "placed",
+        "return": {
+          "object": {
+            "receipt": {
+              "from": "/steps/charge/output/receipt"
+            }
+          }
+        }
+      },
+      {
+        "error": "declined",
+        "fault": "unavailable",
+        "id": "review",
+        "input": {
+          "from": "/input"
+        },
+        "operation": {
+          "businessKey": "/order",
+          "cancellation": "cooperative",
+          "contract": "https://contracts.example.org/orders/review/1",
+          "effects": "write",
+          "errors": {
+            "expired": {
+              "$ref": "https://schemas.example.org/orders/reason/1"
+            },
+            "rejected": {
+              "$ref": "https://schemas.example.org/orders/reason/1"
+            }
+          },
+          "idempotency": "keyed",
+          "input": {
+            "$ref": "https://schemas.example.org/orders/order/1"
+          },
+          "interaction": "requestReply",
+          "operation": "review",
+          "output": {
+            "$ref": "https://schemas.example.org/orders/review/1"
+          },
+          "permissions": [
+            "reviewOrder"
+          ]
+        },
+        "slot": "review",
+        "success": "charge"
+      },
+      {
+        "fail": "unavailable",
+        "id": "unavailable",
+        "payload": {
+          "object": {
+            "code": {
+              "from": "/entry/code"
+            },
+            "step": {
+              "from": "/entry/step"
+            }
+          }
+        }
+      }
+    ],
+    "provides": {
+      "businessKey": "/order",
+      "cancellation": "cooperative",
+      "contract": "https://contracts.example.org/orders/service/1",
+      "effects": "write",
+      "errors": {
+        "declined": {
+          "$ref": "https://schemas.example.org/orders/reason/1"
+        },
+        "unavailable": {
+          "$ref": "https://schemas.example.org/orders/origin/1"
+        }
+      },
+      "idempotency": "keyed",
+      "input": {
+        "$ref": "https://schemas.example.org/orders/order/1"
+      },
+      "interaction": "requestReply",
+      "operation": "place",
+      "output": {
+        "$ref": "https://schemas.example.org/orders/confirmation/1"
+      },
+      "permissions": []
+    },
+    "schemaVersion": "1.2.0",
+    "start": "compare",
+    "workflow": "https://example.org/workflows/orders/1"
+  },
+  "revision": "sha256-c69896787304cb739a03fe4772132c229ffc91eb3ca918de64e20e8c36c7c3f3",
+  "sourceMap": {
+    "charge": {
+      "pointer": "/steps/charge"
+    },
+    "compare": {
+      "pointer": "/steps/compare"
+    },
+    "declined": {
+      "pointer": "/steps/declined"
+    },
+    "large": {
+      "pointer": "/steps/large"
+    },
+    "placed": {
+      "pointer": "/steps/placed"
+    },
+    "review": {
+      "pointer": "/steps/review"
+    },
+    "unavailable": {
+      "pointer": "/steps/unavailable"
+    }
+  }
+}

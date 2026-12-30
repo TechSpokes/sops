@@ -1,0 +1,160 @@
+{
+  "engine": {
+    "schemaVersion": "1.0.0",
+    "profiles": {
+      "core": "1.0.0",
+      "collections": "1.0.0",
+      "durability": "1.0.0"
+    },
+    "extensions": {
+      "org.example.audit": "1.0.0"
+    },
+    "guarantees": [
+      {
+        "interaction": "requestReply",
+        "effects": "read",
+        "cancellation": "cooperative",
+        "idempotency": "natural"
+      },
+      {
+        "interaction": "requestReply",
+        "effects": "write",
+        "cancellation": "cooperative",
+        "idempotency": "keyed"
+      }
+    ]
+  },
+  "matrix": [
+    {
+      "id": "coffee",
+      "plan": "coffee-shop",
+      "requirements": {
+        "schemaVersion": "1.0.0",
+        "profiles": {},
+        "extensions": {},
+        "revision": "sha256-ffecdbeaf38dfeaf2cd2052f2ab8d1dc92405aa3c8ab53f7a01d80f8d00cb1a5"
+      },
+      "expected": "ok"
+    },
+    {
+      "id": "review",
+      "plan": "repeated-review",
+      "requirements": {
+        "schemaVersion": "1.0.0",
+        "profiles": {},
+        "extensions": {},
+        "revision": "sha256-23c55a17689476863d92d08329912a7073abedf784ead8a3b30ce76fccf1c7f8"
+      },
+      "expected": "ok"
+    },
+    {
+      "id": "annotation",
+      "plan": "coffee-shop",
+      "requirements": {
+        "schemaVersion": "1.0.0",
+        "profiles": {},
+        "extensions": {},
+        "revision": "sha256-ffecdbeaf38dfeaf2cd2052f2ab8d1dc92405aa3c8ab53f7a01d80f8d00cb1a5",
+        "annotations": {
+          "org.example.color": "green"
+        }
+      },
+      "expected": "ok"
+    },
+    {
+      "id": "extension",
+      "plan": "coffee-shop",
+      "requirements": {
+        "schemaVersion": "1.0.0",
+        "profiles": {},
+        "extensions": {
+          "org.example.audit": "1.0.0"
+        },
+        "revision": "sha256-ffecdbeaf38dfeaf2cd2052f2ab8d1dc92405aa3c8ab53f7a01d80f8d00cb1a5"
+      },
+      "expected": "ok"
+    },
+    {
+      "id": "extension-version",
+      "plan": "coffee-shop",
+      "requirements": {
+        "schemaVersion": "1.0.0",
+        "profiles": {},
+        "extensions": {
+          "org.example.audit": "1.0.1"
+        },
+        "revision": "sha256-ffecdbeaf38dfeaf2cd2052f2ab8d1dc92405aa3c8ab53f7a01d80f8d00cb1a5"
+      },
+      "expected": "EXTENSION_MISMATCH"
+    },
+    {
+      "id": "mandatory",
+      "plan": "coffee-shop",
+      "requirements": {
+        "schemaVersion": "1.0.0",
+        "profiles": {},
+        "extensions": {
+          "org.example.unknown": "1.0.0"
+        },
+        "revision": "sha256-ffecdbeaf38dfeaf2cd2052f2ab8d1dc92405aa3c8ab53f7a01d80f8d00cb1a5"
+      },
+      "expected": "EXTENSION_MISMATCH"
+    },
+    {
+      "id": "wrong-profile",
+      "plan": "coffee-shop",
+      "requirements": {
+        "schemaVersion": "1.0.0",
+        "profiles": {
+          "core": "2.0.0"
+        },
+        "extensions": {},
+        "revision": "sha256-ffecdbeaf38dfeaf2cd2052f2ab8d1dc92405aa3c8ab53f7a01d80f8d00cb1a5"
+      },
+      "expected": "PROFILE_MISMATCH"
+    },
+    {
+      "id": "human",
+      "plan": "coffee-shop",
+      "requirements": {
+        "schemaVersion": "1.0.0",
+        "profiles": {
+          "human": "1.0.0"
+        },
+        "extensions": {},
+        "revision": "sha256-ffecdbeaf38dfeaf2cd2052f2ab8d1dc92405aa3c8ab53f7a01d80f8d00cb1a5"
+      },
+      "expected": "PROFILE_MISMATCH"
+    },
+    {
+      "id": "unsupported-guarantee",
+      "plan": "coffee-shop",
+      "requirements": {
+        "schemaVersion": "1.0.0",
+        "profiles": {},
+        "extensions": {},
+        "revision": "sha256-ffecdbeaf38dfeaf2cd2052f2ab8d1dc92405aa3c8ab53f7a01d80f8d00cb1a5"
+      },
+      "expected": "UNSUPPORTED_GUARANTEE",
+      "engine": {
+        "schemaVersion": "1.0.0",
+        "profiles": {
+          "core": "1.0.0",
+          "collections": "1.0.0",
+          "durability": "1.0.0"
+        },
+        "extensions": {
+          "org.example.audit": "1.0.0"
+        },
+        "guarantees": [
+          {
+            "interaction": "requestReply",
+            "effects": "read",
+            "cancellation": "cooperative",
+            "idempotency": "natural"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+# The units of the office are written in their own documents. Nothing is wrong.
+sops: 2.0.0
+id: org.example.office
+name: Office
+definition: An office that answers letters.
+provides:
+  - procedure: org.example.answer-letter
+    definition: The office answers a letter.
+units:
+  - $ref: files/clerk.yaml
+  - $ref: files/archive.yaml
+wiring:
+  - procedure: org.example.answer-letter
+    unit: org.example.office.clerk
+    definition: Letters are answered by the clerk.
+  - procedure: org.example.file-letter
+    unit: org.example.office.archive
+    definition: Answers are filed by the archive.

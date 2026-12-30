@@ -1,0 +1,289 @@
+{
+  "plan": {
+    "catalogIntegrity": "sha256-fcbe13139b243694bc72278afc52b08095d5319f6a42bf522ebf6d03e6ededd5",
+    "lock": {
+      "entry": "org.example.support",
+      "lockVersion": "1.0.0",
+      "resources": [
+        {
+          "alias": "org.example.support",
+          "dialect": "https://json-schema.org/draft/2020-12/schema",
+          "id": "https://schemas.example.org/support/payloads/1",
+          "imports": [],
+          "integrity": "sha256-9de4d92117df6d3ee28a9d6cf324d82f73e9b29d7abcf8677da48c878e025f5b",
+          "retrieval": "https://schemas.example.org/support/payloads/1",
+          "version": "1.0.0"
+        }
+      ]
+    },
+    "nodes": [
+      {
+        "error": "unresolved",
+        "fault": "unresolved",
+        "id": "answer",
+        "input": {
+          "object": {
+            "order": {
+              "from": "/input/order"
+            },
+            "text": {
+              "value": "A person will answer today."
+            }
+          }
+        },
+        "operation": {
+          "businessKey": "/order",
+          "cancellation": "cooperative",
+          "contract": "https://contracts.example.org/support/desk/1",
+          "effects": "write",
+          "errors": {
+            "unavailable": {
+              "$ref": "https://schemas.example.org/support/reason/1"
+            }
+          },
+          "idempotency": "keyed",
+          "input": {
+            "$ref": "https://schemas.example.org/support/reply/1"
+          },
+          "interaction": "requestReply",
+          "operation": "reply",
+          "output": {
+            "$ref": "https://schemas.example.org/support/ticket/1"
+          },
+          "permissions": []
+        },
+        "slot": "desk",
+        "success": "replied"
+      },
+      {
+        "cases": {
+          "complaint": "answer",
+          "question": "answer",
+          "refund": "refund"
+        },
+        "id": "choose",
+        "select": {
+          "from": "/steps/classify/output/label"
+        },
+        "type": "string"
+      },
+      {
+        "error": "unresolved",
+        "fault": "unresolved",
+        "id": "classify",
+        "input": {
+          "object": {
+            "message": {
+              "from": "/input/message"
+            }
+          }
+        },
+        "operation": {
+          "cancellation": "cooperative",
+          "contract": "https://contracts.example.org/support/triage/1",
+          "effects": "read",
+          "errors": {
+            "unreadable": {
+              "$ref": "https://schemas.example.org/support/reason/1"
+            }
+          },
+          "idempotency": "keyed",
+          "input": {
+            "$ref": "https://schemas.example.org/support/message/1"
+          },
+          "interaction": "requestReply",
+          "operation": "classify",
+          "output": {
+            "$ref": "https://schemas.example.org/support/label/1"
+          },
+          "permissions": []
+        },
+        "slot": "triage",
+        "success": "choose"
+      },
+      {
+        "error": "unresolved",
+        "fault": "unresolved",
+        "id": "explain",
+        "input": {
+          "object": {
+            "order": {
+              "from": "/input/order"
+            },
+            "text": {
+              "from": "/steps/refund/outcome/value/reason"
+            }
+          }
+        },
+        "operation": {
+          "businessKey": "/order",
+          "cancellation": "cooperative",
+          "contract": "https://contracts.example.org/support/desk/1",
+          "effects": "write",
+          "errors": {
+            "unavailable": {
+              "$ref": "https://schemas.example.org/support/reason/1"
+            }
+          },
+          "idempotency": "keyed",
+          "input": {
+            "$ref": "https://schemas.example.org/support/reply/1"
+          },
+          "interaction": "requestReply",
+          "operation": "reply",
+          "output": {
+            "$ref": "https://schemas.example.org/support/ticket/1"
+          },
+          "permissions": []
+        },
+        "slot": "desk",
+        "success": "replied"
+      },
+      {
+        "error": "refused",
+        "fault": "unresolved",
+        "id": "refund",
+        "input": {
+          "object": {
+            "amount": {
+              "from": "/input/amount"
+            },
+            "order": {
+              "from": "/input/order"
+            }
+          }
+        },
+        "operation": {
+          "businessKey": "/order",
+          "cancellation": "cooperative",
+          "contract": "https://contracts.example.org/support/payments/1",
+          "effects": "write",
+          "errors": {
+            "declined": {
+              "$ref": "https://schemas.example.org/support/reason/1"
+            },
+            "unavailable": {
+              "$ref": "https://schemas.example.org/support/reason/1"
+            }
+          },
+          "idempotency": "keyed",
+          "input": {
+            "$ref": "https://schemas.example.org/support/refund/1"
+          },
+          "interaction": "requestReply",
+          "operation": "refund",
+          "output": {
+            "$ref": "https://schemas.example.org/support/receipt/1"
+          },
+          "permissions": []
+        },
+        "slot": "payments",
+        "success": "refunded"
+      },
+      {
+        "id": "refunded",
+        "return": {
+          "object": {
+            "detail": {
+              "from": "/steps/refund/output/receipt"
+            },
+            "result": {
+              "value": "refunded"
+            }
+          }
+        }
+      },
+      {
+        "cases": {
+          "declined": "explain",
+          "unavailable": "unresolved"
+        },
+        "id": "refused",
+        "select": {
+          "from": "/steps/refund/outcome/code"
+        },
+        "type": "string"
+      },
+      {
+        "id": "replied",
+        "return": {
+          "object": {
+            "detail": {
+              "from": "/entry/value/ticket"
+            },
+            "result": {
+              "value": "replied"
+            }
+          }
+        }
+      },
+      {
+        "fail": "unresolved",
+        "id": "unresolved",
+        "payload": {
+          "object": {
+            "edge": {
+              "from": "/entry/edge"
+            },
+            "step": {
+              "from": "/entry/step"
+            }
+          }
+        }
+      }
+    ],
+    "provides": {
+      "cancellation": "cooperative",
+      "contract": "https://contracts.example.org/support/service/1",
+      "effects": "write",
+      "errors": {
+        "unresolved": {
+          "$ref": "https://schemas.example.org/support/unresolved/1"
+        }
+      },
+      "idempotency": "keyed",
+      "input": {
+        "$ref": "https://schemas.example.org/support/request/1"
+      },
+      "interaction": "requestReply",
+      "operation": "handle",
+      "output": {
+        "$ref": "https://schemas.example.org/support/result/1"
+      },
+      "permissions": []
+    },
+    "schemaVersion": "1.2.0",
+    "start": "classify",
+    "workflow": "https://example.org/workflows/support/1"
+  },
+  "revision": "sha256-a20a66a23efe91f46138fb0a2de9b5274c19dd2d2f5fca70daeabcceb1f017fc",
+  "sourceMap": {
+    "answer": {
+      "pointer": "/steps/answer"
+    },
+    "choose": {
+      "pointer": "/steps/choose"
+    },
+    "classify": {
+      "pointer": "/steps/classify"
+    },
+    "explain": {
+      "pointer": "/steps/explain"
+    },
+    "refund": {
+      "pointer": "/steps/refund"
+    },
+    "refunded": {
+      "pointer": "/steps/refunded"
+    },
+    "refused": {
+      "pointer": "/steps/refused"
+    },
+    "replied": {
+      "pointer": "/steps/replied"
+    },
+    "unresolved": {
+      "pointer": "/steps/unresolved"
+    }
+  }
+}

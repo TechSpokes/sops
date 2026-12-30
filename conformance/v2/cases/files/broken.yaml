@@ -1,0 +1,3 @@
+# A schema that is none. A case refers to it.
+Broken:
+  type: nothing

@@ -45,6 +45,11 @@ plan and snapshot shapes. The runners do not validate arbitrary documents.
 | integer | Compare value >= threshold as signed decimal integers in ±9,007,199,254,740,991. Use strings to prevent rounding during JSON parsing. Reject leading zeros, negative zero, plus signs, exponents and fractions. |
 | time | Compare value >= threshold at millisecond precision in Gregorian UTC, years 0001–9999, exactly YYYY-MM-DDTHH:mm:ss.sssZ. Reject offsets, invalid dates, leap seconds and hour 24. |
 
+The write row is about writes. For a plan from 1.2.0 an unknown outcome of an
+operation that declares `effects: none` or `read` needs no reconciliation,
+because the contract proves that nothing changed. See
+[what an answer proves](../docs/engine.md#what-an-answer-proves).
+
 For both comparisons a missing event value yields MISSING_VALUE. Null or a
 malformed operand yields INVALID_VALUE. Rust checks calendar fields before
 lexical ordering. TypeScript requires an exact UTC round trip and compares
@@ -71,3 +76,9 @@ This covers ordered observations, one logical write and a fixed all-required
 join. It does not simulate simultaneous database writes, external delivery,
 arbitrary decimal arithmetic or an entire SOP interpreter. A production
 host must still persist decisions atomically and fence abandoned workers.
+
+## Large values
+
+[sizes.json](sizes.json) does not hold its values of 16,777,216 bytes. Build
+the bytes of a payload from its description before a replay, as
+[what an engine must pass](../docs/vectors.md) says.

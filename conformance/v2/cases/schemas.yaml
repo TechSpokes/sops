@@ -1,0 +1,106 @@
+# The schemas the cases in this folder refer to.
+openapi: 3.2.0
+info:
+  title: Schemas of the cases
+  version: 2.0.0
+paths: {}
+components:
+  schemas:
+    Letter:
+      type: object
+      required: [from, text]
+      properties:
+        from: { type: string }
+        text: { type: string }
+    Letters:
+      type: array
+      items: { $ref: '#/components/schemas/Letter' }
+    Reference:
+      description: The number under which a letter is filed.
+      type: string
+
+    Context:
+      allOf:
+        - $ref: https://sops.me/specification/2.0.0/schemas/context.schema.json
+        - properties:
+            authority: { type: string }
+
+    AnswerLetterParameters:
+      type: object
+      required: [letter]
+      properties:
+        letter: { $ref: '#/components/schemas/Letter' }
+        copies:
+          type: array
+          items: { type: string }
+    AnswerLetterData:
+      type: object
+      required: [answer]
+      properties:
+        answer: { type: string }
+        reference: { $ref: '#/components/schemas/Reference' }
+        note: { type: string }
+        route: { type: string }
+        way: { enum: [file, keep] }
+        references:
+          type: array
+          items: { $ref: '#/components/schemas/Reference' }
+    AnswerLetterContext:
+      allOf:
+        - $ref: '#/components/schemas/Context'
+        - properties:
+            parameters: { $ref: '#/components/schemas/AnswerLetterParameters' }
+            data: { $ref: '#/components/schemas/AnswerLetterData' }
+
+    SignedLetterContext:
+      allOf:
+        - $ref: '#/components/schemas/AnswerLetterContext'
+        - properties:
+            data:
+              required: [signature]
+              properties:
+                signature: { type: string }
+
+    FileLetterParameters:
+      type: object
+      required: [answer]
+      properties:
+        answer: { type: string }
+    FileLetterData:
+      type: object
+      required: [reference]
+      properties:
+        reference: { $ref: '#/components/schemas/Reference' }
+    FileLetterContext:
+      allOf:
+        - $ref: '#/components/schemas/Context'
+        - properties:
+            parameters: { $ref: '#/components/schemas/FileLetterParameters' }
+            data: { $ref: '#/components/schemas/FileLetterData' }
+
+    NoticeContext:
+      allOf:
+        - $ref: '#/components/schemas/Context'
+        - properties:
+            parameters: { $ref: '#/components/schemas/FileLetterParameters' }
+
+    LetterGiven:
+      type: object
+      required: [letter]
+      properties:
+        letter: { $ref: '#/components/schemas/Letter' }
+        reference: { $ref: '#/components/schemas/Reference' }
+    NumberedLetterGiven:
+      type: object
+      required: [letter]
+      properties:
+        letter:
+          type: object
+          required: [number]
+          properties:
+            number: { type: integer }
+    AnswerGiven:
+      type: object
+      required: [answer]
+      properties:
+        answer: { type: string }

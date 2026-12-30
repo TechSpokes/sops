@@ -1,0 +1,224 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/sops/composition/1.1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "entry",
+    "components",
+    "bindings"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.1.0"
+    },
+    "entry": {
+      "type": "string",
+      "pattern": "^[a-z][A-Za-z0-9]*$"
+    },
+    "components": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z][A-Za-z0-9]*$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/component"
+      }
+    },
+    "bindings": {
+      "type": "object",
+      "minProperties": 0,
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z][A-Za-z0-9]*$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "minProperties": 0,
+        "propertyNames": {
+          "type": "string",
+          "pattern": "^[a-z][A-Za-z0-9]*$"
+        },
+        "additionalProperties": {
+          "type": "string",
+          "pattern": "^[a-z][A-Za-z0-9]*$"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "port": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "operation",
+        "input",
+        "output",
+        "errors",
+        "interaction",
+        "permissions",
+        "cancellation",
+        "effects",
+        "idempotency"
+      ],
+      "properties": {
+        "contract": {
+          "type": "string",
+          "pattern": "^https://[a-z0-9.-]+/[A-Za-z0-9._/-]+$"
+        },
+        "operation": {
+          "type": "string",
+          "pattern": "^[a-z][A-Za-z0-9]*$"
+        },
+        "input": {
+          "$ref": "https://example.org/sops/composition/1.0.0#/$defs/payload"
+        },
+        "output": {
+          "$ref": "https://example.org/sops/composition/1.0.0#/$defs/payload"
+        },
+        "errors": {
+          "type": "object",
+          "minProperties": 0,
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z][A-Za-z0-9]*$"
+          },
+          "additionalProperties": {
+            "$ref": "https://example.org/sops/composition/1.0.0#/$defs/payload"
+          }
+        },
+        "interaction": {
+          "const": "requestReply"
+        },
+        "permissions": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][A-Za-z0-9]*$"
+          }
+        },
+        "cancellation": {
+          "enum": [
+            "none",
+            "cooperative"
+          ]
+        },
+        "effects": {
+          "enum": [
+            "pure",
+            "none",
+            "read",
+            "write"
+          ]
+        },
+        "idempotency": {
+          "enum": [
+            "none",
+            "natural",
+            "keyed"
+          ]
+        },
+        "businessKey": {
+          "type": "string",
+          "pattern": "^(/([^~]|~[01])*)$"
+        },
+        "reconcile": {
+          "type": "string",
+          "pattern": "^[a-z][A-Za-z0-9]*$"
+        }
+      },
+      "dependentRequired": {
+        "reconcile": [
+          "businessKey"
+        ]
+      },
+      "if": {
+        "required": [
+          "reconcile"
+        ]
+      },
+      "then": {
+        "properties": {
+          "effects": {
+            "const": "write"
+          }
+        }
+      }
+    },
+    "service": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/port"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "effects": {
+              "not": {
+                "const": "pure"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "component": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "provides",
+        "requires"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "workflow",
+            "fixture",
+            "remote"
+          ]
+        },
+        "provides": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/port"
+          }
+        },
+        "requires": {
+          "type": "object",
+          "minProperties": 0,
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z][A-Za-z0-9]*$"
+          },
+          "additionalProperties": {
+            "$ref": "https://example.org/sops/composition/1.0.0#/$defs/key"
+          }
+        }
+      },
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "workflow"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "provides": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/service"
+            }
+          }
+        }
+      }
+    }
+  }
+}

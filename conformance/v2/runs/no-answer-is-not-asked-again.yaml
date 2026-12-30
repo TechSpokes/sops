@@ -1,0 +1,191 @@
+# A payment gives no answer. It is not repeatable, so it is looked up and not asked again.
+document: ../../../examples/v2/refund/sops.yaml
+start:
+  procedure: org.example.handle-refund
+  authority: customer
+  parameters:
+    request:
+      customer: ada@example.org
+      order: A-1
+      reason: It arrived broken
+kept:
+  org.example.support.desk:
+    limit: 5000
+  org.example.support.orders:
+    orders:
+      A-1:
+        number: A-1
+        customer: ada@example.org
+        total: 2400
+      A-2:
+        number: A-2
+        customer: bo@example.org
+        total: 18000
+answers:
+  org.example.find-order.start:
+    - receives:
+        number: A-1
+      retrieves:
+        orders:
+          A-1:
+            number: A-1
+            customer: ada@example.org
+            total: 2400
+          A-2:
+            number: A-2
+            customer: bo@example.org
+            total: 18000
+      returns:
+        order:
+          number: A-1
+          customer: ada@example.org
+          total: 2400
+  org.example.propose-decision.start:
+    - receives:
+        request:
+          customer: ada@example.org
+          order: A-1
+          reason: It arrived broken
+        order:
+          number: A-1
+          customer: ada@example.org
+          total: 2400
+      returns:
+        proposal:
+          decision: refund
+          amount: 2400
+          reason: The customer did not get what was paid for.
+  org.example.handle-refund.sort:
+    - receives:
+        proposal:
+          decision: refund
+          amount: 2400
+          reason: The customer did not get what was paid for.
+      retrieves:
+        limit: 5000
+      returns: pay
+  org.example.pay-refund.start:
+    - receives:
+        order:
+          number: A-1
+          customer: ada@example.org
+          total: 2400
+        amount: 2400
+      silent: true
+  org.example.find-refund.start:
+    - receives:
+        order:
+          number: A-1
+          customer: ada@example.org
+          total: 2400
+      returns:
+        payment:
+          refund: refund-A-1-1
+  org.example.handle-refund.found:
+    - receives:
+        payment:
+          refund: refund-A-1-1
+      returns: tell
+  org.example.send-message.start:
+    - receives:
+        request:
+          customer: ada@example.org
+          order: A-1
+          reason: It arrived broken
+        payment:
+          refund: refund-A-1-1
+result:
+  data:
+    order:
+      number: A-1
+      customer: ada@example.org
+      total: 2400
+    proposal:
+      decision: refund
+      amount: 2400
+      reason: The customer did not get what was paid for.
+    route: pay
+    payment:
+      refund: refund-A-1-1
+  errors:
+    - type: time
+      instance: org.example.handle-refund.pay
+keeps:
+  org.example.support.desk:
+    limit: 5000
+  org.example.support.orders:
+    orders:
+      A-1:
+        number: A-1
+        customer: ada@example.org
+        total: 2400
+      A-2:
+        number: A-2
+        customer: bo@example.org
+        total: 18000
+log:
+  name: org.example.handle-refund
+  unit: org.example.support.desk
+  status: ok
+  inside:
+    - name: org.example.handle-refund.start
+      unit: org.example.support.desk
+      status: ok
+      inside:
+        - name: org.example.find-order
+          unit: org.example.support.orders
+          status: ok
+          inside:
+            - name: org.example.find-order.start
+              unit: org.example.support.orders
+              status: ok
+    - name: org.example.handle-refund.draft
+      unit: org.example.support.desk
+      status: ok
+      inside:
+        - name: org.example.propose-decision
+          unit: org.example.support.assistant
+          status: ok
+          inside:
+            - name: org.example.propose-decision.start
+              unit: org.example.support.assistant
+              status: ok
+    - name: org.example.handle-refund.sort
+      unit: org.example.support.desk
+      status: ok
+    - name: org.example.handle-refund.pay
+      unit: org.example.support.desk
+      status: error
+      inside:
+        - name: org.example.pay-refund
+          unit: org.example.support.payments
+          status: unset
+          inside:
+            - name: org.example.pay-refund.start
+              unit: org.example.support.payments
+              status: unset
+    - name: org.example.handle-refund.settle
+      unit: org.example.support.desk
+      status: ok
+      inside:
+        - name: org.example.find-refund
+          unit: org.example.support.payments
+          status: ok
+          inside:
+            - name: org.example.find-refund.start
+              unit: org.example.support.payments
+              status: ok
+    - name: org.example.handle-refund.found
+      unit: org.example.support.desk
+      status: ok
+    - name: org.example.handle-refund.tell
+      unit: org.example.support.desk
+      status: ok
+      inside:
+        - name: org.example.send-message
+          unit: org.example.support.mailer
+          status: ok
+          inside:
+            - name: org.example.send-message.start
+              unit: org.example.support.mailer
+              status: ok

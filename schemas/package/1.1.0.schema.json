@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/sops/package/1.1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "entry",
+    "workflows",
+    "files"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.1.0"
+    },
+    "entry": {
+      "type": "string",
+      "pattern": "^[a-z][A-Za-z0-9]*$"
+    },
+    "workflows": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z][A-Za-z0-9]*$"
+      },
+      "additionalProperties": {
+        "$ref": "https://example.org/sops/package/1.0.0#/$defs/digest"
+      }
+    },
+    "files": {
+      "type": "array",
+      "minItems": 7,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "role",
+          "integrity"
+        ],
+        "properties": {
+          "path": {
+            "$ref": "https://example.org/sops/package/1.0.0#/properties/files/items/properties/path"
+          },
+          "role": {
+            "enum": [
+              "workflow",
+              "catalog",
+              "dependencies",
+              "composition",
+              "payload",
+              "requirements",
+              "bindings",
+              "asset"
+            ]
+          },
+          "integrity": {
+            "$ref": "https://example.org/sops/package/1.0.0#/$defs/digest"
+          },
+          "workflow": {
+            "type": "string",
+            "pattern": "^[a-z][A-Za-z0-9]*$"
+          }
+        },
+        "if": {
+          "properties": {
+            "role": {
+              "enum": [
+                "workflow",
+                "requirements",
+                "bindings"
+              ]
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "workflow"
+          ]
+        },
+        "else": {
+          "properties": {
+            "workflow": false
+          }
+        }
+      }
+    }
+  }
+}

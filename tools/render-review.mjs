@@ -1,9 +1,10 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { views } from './views.mjs'
-import { advanced, coffee, review } from './example-graphs.mjs'
+import { advanced, coffee, review, support } from './example-graphs.mjs'
 
 const examples = [
   ['advanced', 'Advanced workflow', advanced(), 'The loop and named join each occupy one node. Follow each step link to see its bindings.'],
+  ['support', 'Support request', support(), 'Each case of a route is one edge. The entry record reads from every step that leads to its reader.'],
   ['review', 'Repeated review', review(), 'The map is collapsed. Its label gives the possible item count and join policy.'],
   ['coffee', 'Coffee shop', coffee(), 'The draft passes the entire order context to each call. Both ticket requests are shown. The payment error edge represents the draft’s _on_failure spelling.']
 ]

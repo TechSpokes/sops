@@ -16,8 +16,11 @@ function source(file) {
   return { data: doc.toJS(), link, text }
 }
 
-export function advanced() {
-  const { text, link } = source('workflows/advanced.yaml')
+export const advanced = () => compiled('workflows/advanced.yaml')
+export const support = () => compiled('support/workflow.yaml')
+
+function compiled(file) {
+  const { text, link } = source(file)
   const graph = workflowGraph(readWorkflow(text))
   const links = Object.fromEntries(Object.keys(graph.steps).map(k => [k, link(['steps', k])]))
   return { graph, links }

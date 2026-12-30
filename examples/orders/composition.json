@@ -1,0 +1,158 @@
+{
+  "schemaVersion": "1.1.0",
+  "entry": "orders",
+  "components": {
+    "orders": {
+      "kind": "workflow",
+      "provides": [
+        {
+          "businessKey": "/order",
+          "cancellation": "cooperative",
+          "contract": "https://contracts.example.org/orders/service/1",
+          "effects": "write",
+          "errors": {
+            "declined": {
+              "$ref": "https://schemas.example.org/orders/reason/1"
+            },
+            "unavailable": {
+              "$ref": "https://schemas.example.org/orders/origin/1"
+            }
+          },
+          "idempotency": "keyed",
+          "input": {
+            "$ref": "https://schemas.example.org/orders/order/1"
+          },
+          "interaction": "requestReply",
+          "operation": "place",
+          "output": {
+            "$ref": "https://schemas.example.org/orders/confirmation/1"
+          },
+          "permissions": []
+        }
+      ],
+      "requires": {
+        "payments": {
+          "contract": "https://contracts.example.org/orders/payments/1",
+          "operation": "charge"
+        },
+        "review": {
+          "contract": "https://contracts.example.org/orders/review/1",
+          "operation": "review"
+        }
+      }
+    },
+    "review": {
+      "kind": "workflow",
+      "provides": [
+        {
+          "businessKey": "/order",
+          "cancellation": "cooperative",
+          "contract": "https://contracts.example.org/orders/review/1",
+          "effects": "write",
+          "errors": {
+            "expired": {
+              "$ref": "https://schemas.example.org/orders/reason/1"
+            },
+            "rejected": {
+              "$ref": "https://schemas.example.org/orders/reason/1"
+            }
+          },
+          "idempotency": "keyed",
+          "input": {
+            "$ref": "https://schemas.example.org/orders/order/1"
+          },
+          "interaction": "requestReply",
+          "operation": "review",
+          "output": {
+            "$ref": "https://schemas.example.org/orders/review/1"
+          },
+          "permissions": [
+            "reviewOrder"
+          ]
+        }
+      ],
+      "requires": {
+        "desk": {
+          "contract": "https://contracts.example.org/orders/desk/1",
+          "operation": "notify"
+        }
+      }
+    },
+    "payments": {
+      "kind": "remote",
+      "provides": [
+        {
+          "contract": "https://contracts.example.org/orders/payments/1",
+          "operation": "charge",
+          "input": {
+            "$ref": "https://schemas.example.org/orders/order/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/orders/receipt/1"
+          },
+          "errors": {
+            "declined": {
+              "$ref": "https://schemas.example.org/orders/reason/1"
+            }
+          },
+          "interaction": "requestReply",
+          "permissions": [],
+          "cancellation": "cooperative",
+          "effects": "write",
+          "idempotency": "keyed",
+          "businessKey": "/order",
+          "reconcile": "chargeStatus"
+        },
+        {
+          "contract": "https://contracts.example.org/orders/payments/1",
+          "operation": "chargeStatus",
+          "input": {
+            "$ref": "https://schemas.example.org/orders/attempt/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/orders/status/1"
+          },
+          "errors": {},
+          "interaction": "requestReply",
+          "permissions": [],
+          "cancellation": "cooperative",
+          "effects": "read",
+          "idempotency": "natural"
+        }
+      ],
+      "requires": {}
+    },
+    "desk": {
+      "kind": "remote",
+      "provides": [
+        {
+          "contract": "https://contracts.example.org/orders/desk/1",
+          "operation": "notify",
+          "input": {
+            "$ref": "https://schemas.example.org/orders/order/1"
+          },
+          "output": {
+            "$ref": "https://schemas.example.org/orders/notice/1"
+          },
+          "errors": {},
+          "interaction": "requestReply",
+          "permissions": [],
+          "cancellation": "cooperative",
+          "effects": "write",
+          "idempotency": "keyed",
+          "businessKey": "/order"
+        }
+      ],
+      "requires": {}
+    }
+  },
+  "bindings": {
+    "orders": {
+      "review": "review",
+      "payments": "payments"
+    },
+    "review": {
+      "desk": "desk"
+    }
+  }
+}

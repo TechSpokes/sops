@@ -1,0 +1,103 @@
+{
+  "findings": [],
+  "start": [
+    {
+      "procedure": "org.example.handle-refund",
+      "unit": "org.example.support.desk"
+    }
+  ],
+  "implement": [
+    "org.example.handle-refund.sort",
+    "org.example.handle-refund.approved",
+    "org.example.handle-refund.unanswered",
+    "org.example.handle-refund.found",
+    "org.example.find-order.start",
+    "org.example.propose-decision.start",
+    "org.example.approve-refund.start",
+    "org.example.pay-refund.start",
+    "org.example.find-refund.start",
+    "org.example.send-message.start"
+  ],
+  "repeatable": [
+    "org.example.find-order.start",
+    "org.example.propose-decision.start",
+    "org.example.find-refund.start"
+  ],
+  "keep": [
+    {
+      "unit": "org.example.support.desk",
+      "name": "limit",
+      "given": true
+    },
+    {
+      "unit": "org.example.support.orders",
+      "name": "orders",
+      "given": true
+    }
+  ],
+  "give": [],
+  "hear": [],
+  "decisions": [
+    {
+      "address": "org.example.handle-refund.sort",
+      "units": [
+        "org.example.support.desk"
+      ],
+      "outcomes": [
+        "refuse",
+        "approve",
+        "pay"
+      ],
+      "knows": [
+        {
+          "place": "/data/proposal",
+          "from": [
+            "org.example.handle-refund.draft"
+          ]
+        }
+      ],
+      "kept": [
+        "limit"
+      ]
+    },
+    {
+      "address": "org.example.handle-refund.approved",
+      "units": [
+        "org.example.support.desk"
+      ],
+      "outcomes": [
+        "pay",
+        "declined"
+      ],
+      "knows": [
+        {
+          "place": "/data/approval",
+          "from": [
+            "org.example.handle-refund.approve"
+          ]
+        }
+      ],
+      "kept": []
+    },
+    {
+      "address": "org.example.handle-refund.found",
+      "units": [
+        "org.example.support.desk"
+      ],
+      "outcomes": [
+        "tell",
+        "again"
+      ],
+      "knows": [
+        {
+          "place": "/data/payment",
+          "from": [
+            "org.example.handle-refund.pay",
+            "org.example.handle-refund.settle"
+          ]
+        }
+      ],
+      "kept": []
+    }
+  ]
+}

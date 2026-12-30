@@ -1,0 +1,41 @@
+# A procedure outside the root gives back something the step does not accept.
+document: ../cases/root-depends.yaml
+start:
+  procedure: org.example.answer-letter
+  authority: post
+  parameters:
+    letter:
+      from: ada@example.org
+      text: Hello
+answers:
+  org.example.answer-letter.start:
+    - receives:
+        letter:
+          from: ada@example.org
+          text: Hello
+      returns:
+        answer: Dear Ada
+outside:
+  org.example.file-letter:
+    - receives:
+        answer: Dear Ada
+      returns:
+        number: 1
+result:
+  error:
+    type: output
+    instance: org.example.answer-letter.file
+    pointers:
+      - "#"
+keeps: {}
+log:
+  name: org.example.answer-letter
+  unit: org.example.office.clerk
+  status: error
+  inside:
+    - name: org.example.answer-letter.start
+      unit: org.example.office.clerk
+      status: ok
+    - name: org.example.answer-letter.file
+      unit: org.example.office.clerk
+      status: error

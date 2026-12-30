@@ -1,0 +1,37 @@
+# See docs/testing.md. Answers that arrive complete and cannot be used.
+# The charge has a status operation and the review has none.
+schemaVersion: 1.0.0
+workflow: ../orders/workflow.yaml
+dependencies: ../orders
+cases:
+  - name: the status report supplies the receipt
+    input: { order: A1, amount: 100 }
+    answers:
+      charge:
+        unusable: { ok: { receipt: 7 } }
+        report: { key: A1, status: completed, output: { receipt: R1 } }
+    expect: { status: returned, step: placed, value: { receipt: R1 } }
+  - name: the status report says that the charge was declined
+    input: { order: A1, amount: 100 }
+    answers:
+      charge:
+        unusable: { error: { code: closed, value: {} } }
+        report: { key: A1, status: failed, code: declined, value: { reason: no funds } }
+    expect: { status: terminated, step: declined, code: declined, value: { reason: no funds } }
+  - name: the status report says that nothing was charged
+    input: { order: A1, amount: 100 }
+    answers:
+      charge:
+        unusable: { ok: {} }
+        report: { key: A1, status: notStarted }
+    expect: { status: terminated, step: unavailable, value: { step: charge, code: RETRY_EXHAUSTED } }
+  - name: a review that answers something else is not asked again
+    input: { order: A1, amount: 101 }
+    answers:
+      review: { unusable: { ok: { reviewer: 7 } } }
+    expect: { status: terminated, step: unavailable, value: { step: review, code: INVALID_OUTPUT } }
+  - name: a review that fails with an undeclared error is not asked again
+    input: { order: A1, amount: 101 }
+    answers:
+      review: { unusable: { error: { code: closed, value: {} } } }
+    expect: { status: terminated, step: unavailable, value: { step: review, code: INVALID_ERROR } }

@@ -1,0 +1,29 @@
+# See docs/testing.md.
+schemaVersion: 1.0.0
+workflow: ../support/workflow.yaml
+dependencies: ../support
+cases:
+  - name: refund paid
+    input: { order: A1, amount: 3, message: Please help, items: [] }
+    answers:
+      classify: { ok: { label: refund } }
+      refund: { ok: { receipt: R1 } }
+    expect: { status: returned, step: refunded, value: { result: refunded, detail: R1 } }
+  - name: declined refund is explained
+    input: { order: A1, amount: 3, message: Please help, items: [] }
+    answers:
+      classify: { ok: { label: refund } }
+      refund: { error: { code: declined, value: { reason: expired } } }
+      explain: { ok: { ticket: T1 } }
+    expect: { status: returned, step: replied, value: { result: replied, detail: T1 } }
+  - name: a provider fault is not a declined refund
+    input: { order: A1, amount: 3, message: Please help, items: [] }
+    answers:
+      classify: { ok: { label: refund } }
+      refund: { fault: { classification: transient, code: TIMEOUT } }
+    expect: { status: terminated, step: unresolved, code: unresolved, value: { step: refund, edge: fault } }
+samples:
+  classify: { ok: { label: refund }, alternatives: [{ label: question }], errors: { unreadable: { reason: blurred } } }
+  refund: { ok: { receipt: R1 }, errors: { declined: { reason: expired }, unavailable: { reason: offline } } }
+  explain: { ok: { ticket: T1 }, errors: { unavailable: { reason: offline } } }
+  answer: { ok: { ticket: T1 }, errors: { unavailable: { reason: offline } } }

@@ -1,0 +1,18 @@
+{
+  "lock": {
+    "lockVersion": "1.0.0",
+    "entry": "org.example.support",
+    "resources": [
+      {
+        "alias": "org.example.support",
+        "id": "https://schemas.example.org/support/payloads/1",
+        "retrieval": "https://schemas.example.org/support/payloads/1",
+        "dialect": "https://json-schema.org/draft/2020-12/schema",
+        "version": "1.0.0",
+        "imports": [],
+        "integrity": "sha256-9de4d92117df6d3ee28a9d6cf324d82f73e9b29d7abcf8677da48c878e025f5b"
+      }
+    ]
+  },
+  "catalogIntegrity": "sha256-fcbe13139b243694bc72278afc52b08095d5319f6a42bf522ebf6d03e6ededd5"
+}

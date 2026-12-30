@@ -25,6 +25,10 @@ version match. Unknown profiles and fields fail closed. Only annotations
 can be ignored and they must have no behavioral meaning. A changed
 requirements manifest needs fresh admission even for the same plan revision.
 
+A manifest names one version of each extension. An engine that supports
+several versions has a manifest for each of them. The host presents the one
+that fits the plan.
+
 Each provided and consumed operation must fit a single advertised tuple of
 interaction, effect, idempotency and cancellation. Never mix fields from
 different tuples. The [preflight](../tools/profiles.mjs) returns the sorted

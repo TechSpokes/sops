@@ -28,6 +28,13 @@ export function views(graph, { controlDirection = 'LR' } = {}) {
     }
   }
   for (const { consumer, parts } of reads) {
+    if (parts[0] === 'entry') {
+      const text = label(parts.join('.'))
+      for (const name of names)
+        if (graph.steps[name].exits.some(exit => exit.target === consumer))
+          edges.lineage.push(['s_' + name, 's_' + consumer, text])
+      continue
+    }
     const source = parts[0] === 'input' ? 'input' : 's_' + parts[1]
     edges.lineage.push([source, 's_' + consumer, label(parts.slice(parts[0] === 'input' ? 1 : 2).join('.') || 'input')])
   }

@@ -1,0 +1,82 @@
+schemaVersion: 1.1.0
+id: https://example.org/workflows/advanced/1
+provides:
+  contract: https://contracts.example.org/review/1
+  operation: reviewChecklist
+  input: { $ref: https://schemas.example.org/checklist/1 }
+  output: { $ref: https://schemas.example.org/report/1 }
+  errors:
+    unresolved: { $ref: https://schemas.example.org/unresolved/1 }
+  interaction: requestReply
+  permissions: [reviewRequirement]
+  cancellation: cooperative
+  effects: read
+  idempotency: natural
+requires:
+  reviewer:
+    contract: https://contracts.example.org/reviewer/1
+    operation: reviewRequirement
+start: review
+steps:
+  review:
+    call: reviewer
+    input: { from: /input/requirements }
+    map:
+      item: { $ref: https://schemas.example.org/requirement/1 }
+      join: collect
+      maxConcurrency: 2
+    success: summarize
+    error: unresolved
+  summarize:
+    input: { from: /steps/review/output }
+    aggregate:
+      state: { $ref: https://schemas.example.org/report/1 }
+      seed: { value: { kind: empty } }
+      combine: { from: /item }
+    success: route
+  route:
+    decide: { from: /input/confirm }
+    then: response
+    else: complete
+  response:
+    wait:
+      source: https://example.org/events
+      type: review.ready
+      correlation: { from: /input/title }
+      reply: { $ref: https://schemas.example.org/requirement/1 }
+      timeoutMs: 30000
+    received: refine
+    timeout: unresolved
+  refine:
+    call: reviewer
+    input: { from: /steps/response/output }
+    loop:
+      done: { from: /state/done }
+      maxIterations: 2
+    exhausted: unresolved
+    success: checks
+    error: unresolved
+  checks:
+    parallel:
+      left: { call: reviewer, input: { from: /steps/refine/output } }
+      right: { call: reviewer, input: { from: /steps/refine/output } }
+    join: requireAll
+    maxConcurrency: 2
+    success: sign
+    error: unresolved
+  sign:
+    approval:
+      subject: { from: /steps/checks/output }
+      permission: approve
+      timeoutMs: 60000
+    approved: complete
+    rejected: unresolved
+    timeout: unresolved
+  complete:
+    return:
+      object:
+        findings: { from: /steps/review/output }
+        last: { from: /steps/summarize/output }
+  unresolved:
+    fail: unresolved
+    payload: { value: { reason: incomplete } }

@@ -1,0 +1,85 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "https://example.org/workflows/repeated-review/1",
+  "provides": {
+    "contract": "https://contracts.example.org/review/1",
+    "operation": "reviewChecklist",
+    "input": {
+      "$ref": "https://schemas.example.org/checklist/1"
+    },
+    "output": {
+      "$ref": "https://schemas.example.org/report/1"
+    },
+    "errors": {
+      "unresolved": {
+        "$ref": "https://schemas.example.org/unresolved/1"
+      }
+    },
+    "interaction": "requestReply",
+    "permissions": [
+      "reviewRequirement",
+      "assembleReport"
+    ],
+    "cancellation": "cooperative",
+    "effects": "read",
+    "idempotency": "natural"
+  },
+  "requires": {
+    "reviewer": {
+      "contract": "https://contracts.example.org/reviewer/1",
+      "operation": "reviewRequirement"
+    },
+    "publisher": {
+      "contract": "https://contracts.example.org/publisher/1",
+      "operation": "assembleReport"
+    }
+  },
+  "start": "review",
+  "steps": {
+    "review": {
+      "actor": "reviewer",
+      "call": "reviewer",
+      "input": {
+        "from": "/input/requirements"
+      },
+      "map": {
+        "item": {
+          "$ref": "https://schemas.example.org/requirement/1"
+        },
+        "join": "requireAll",
+        "maxConcurrency": 4
+      },
+      "success": "assemble",
+      "error": "unresolved"
+    },
+    "assemble": {
+      "actor": "editor",
+      "call": "publisher",
+      "input": {
+        "object": {
+          "findings": {
+            "from": "/steps/review/output"
+          },
+          "title": {
+            "from": "/input/title"
+          }
+        }
+      },
+      "success": "complete",
+      "error": "unresolved"
+    },
+    "complete": {
+      "return": {
+        "from": "/steps/assemble/output"
+      }
+    },
+    "unresolved": {
+      "fail": "unresolved",
+      "payload": {
+        "value": {
+          "reason": "reviewRequired"
+        }
+      }
+    }
+  }
+}

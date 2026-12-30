@@ -1,0 +1,19 @@
+# See docs/testing.md.
+schemaVersion: 1.0.0
+workflow: ../orders/review.yaml
+dependencies: ../orders
+cases:
+  - name: approved
+    input: { order: A1, amount: 300 }
+    answers: { notify: { ok: { ticket: T1 } }, ask: { signal: { kind: approved } } }
+    expect: { status: returned, step: approved }
+  - name: rejected
+    input: { order: A1, amount: 300 }
+    answers: { notify: { ok: { ticket: T1 } }, ask: { signal: { kind: rejected } } }
+    expect: { status: terminated, step: rejected, code: rejected }
+  - name: nobody decides
+    input: { order: A1, amount: 300 }
+    answers: { notify: { ok: { ticket: T1 } }, ask: { signal: { kind: timeout } } }
+    expect: { status: terminated, step: expired, code: expired }
+samples:
+  notify: { ok: { ticket: T1 } }

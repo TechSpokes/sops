@@ -14,6 +14,8 @@ const files = [
   'examples/profiles/matrix.json','conformance/branch.json','conformance/transitions.json'
 ].sort()
 export const legacyFiles = Object.freeze(files)
+// Released sources never change. Work on the live tree cannot alter a release.
+export const released = new URL('../releases/1.1.0/',import.meta.url)
 const digest = data => createHash('sha256').update(data).digest('hex')
 
 // Input allowlist is fixed. Never treat manifest entries as filesystem paths.
@@ -21,7 +23,7 @@ export function buildDistribution(directory) {
   mkdirSync(directory)
   const sha256 = {}
   for (const name of files) {
-    const data = readFileSync(new URL('../' + name, import.meta.url), 'utf8').replaceAll('\r\n','\n')
+    const data = readFileSync(new URL(name, released), 'utf8').replaceAll('\r\n','\n')
     const target = join(directory,name)
     mkdirSync(dirname(target), { recursive: true })
     writeFileSync(target,data,{flag:'wx'})

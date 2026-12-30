@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="definitions" targetNamespace="urn:sops:org.example.workshop">
+  <bpmn:process id="org.example.repair-bicycle" name="Repair bicycle" isExecutable="false">
+    <bpmn:documentation>Finds out what a repair costs, has it done when it is accepted, and tells the customer.</bpmn:documentation>
+    <bpmn:startEvent id="asked" name="Repair bicycle is asked for"><bpmn:outgoing>flow_1</bpmn:outgoing></bpmn:startEvent>
+    <bpmn:callActivity id="step_start" name="Estimate repair (Mechanic)" calledElement="org.example.estimate-repair"><bpmn:documentation>The desk asks the mechanic what the repair costs and waits.
+reads: bicycle at /parameters/bicycle
+writes: price at /data/price</bpmn:documentation><bpmn:incoming>flow_1</bpmn:incoming><bpmn:outgoing>flow_2</bpmn:outgoing></bpmn:callActivity>
+    <bpmn:businessRuleTask id="step_sort" name="sort"><bpmn:documentation>Decides whether the customer must be asked.
+reads: price at /data/price</bpmn:documentation><bpmn:incoming>flow_2</bpmn:incoming><bpmn:outgoing>flow_3</bpmn:outgoing></bpmn:businessRuleTask>
+    <bpmn:exclusiveGateway id="step_sort_way"><bpmn:incoming>flow_3</bpmn:incoming><bpmn:outgoing>flow_4</bpmn:outgoing><bpmn:outgoing>flow_5</bpmn:outgoing></bpmn:exclusiveGateway>
+    <bpmn:callActivity id="step_ask" name="org.example.accept-price (outside)" calledElement="org.example.accept-price"><bpmn:documentation>The desk asks the customer to accept the price and waits, seven days at most.
+reads: customer at /parameters/customer, price at /data/price
+writes: accepted at /data/accepted</bpmn:documentation><bpmn:incoming>flow_5</bpmn:incoming><bpmn:outgoing>flow_6</bpmn:outgoing></bpmn:callActivity>
+    <bpmn:boundaryEvent id="step_ask_failed" name="fails" attachedToRef="step_ask"><bpmn:outgoing>flow_7</bpmn:outgoing><bpmn:errorEventDefinition id="definition_errorEventDefinition"/></bpmn:boundaryEvent>
+    <bpmn:boundaryEvent id="step_ask_late" name="7 days" attachedToRef="step_ask"><bpmn:outgoing>flow_8</bpmn:outgoing><bpmn:timerEventDefinition id="definition_timerEventDefinition"><bpmn:timeDuration>P7D</bpmn:timeDuration></bpmn:timerEventDefinition></bpmn:boundaryEvent>
+    <bpmn:businessRuleTask id="step_answered" name="answered"><bpmn:documentation>Decides what follows the answer of the customer.
+reads: accepted at /data/accepted</bpmn:documentation><bpmn:incoming>flow_6</bpmn:incoming><bpmn:outgoing>flow_9</bpmn:outgoing></bpmn:businessRuleTask>
+    <bpmn:exclusiveGateway id="step_answered_way"><bpmn:incoming>flow_9</bpmn:incoming><bpmn:outgoing>flow_10</bpmn:outgoing><bpmn:outgoing>flow_11</bpmn:outgoing></bpmn:exclusiveGateway>
+    <bpmn:callActivity id="step_repair" name="Do repair (Mechanic)" calledElement="org.example.do-repair"><bpmn:documentation>The desk has the bicycle repaired and waits.
+reads: bicycle at /parameters/bicycle
+writes: repaired at /data/repaired</bpmn:documentation><bpmn:incoming>flow_4</bpmn:incoming><bpmn:incoming>flow_10</bpmn:incoming><bpmn:outgoing>flow_12</bpmn:outgoing></bpmn:callActivity>
+    <bpmn:sendTask id="step_tell" name="org.example.tell-customer (outside)"><bpmn:documentation>The desk tells the customer the outcome and does not wait.
+reads: customer at /parameters/customer, repaired at /data/repaired</bpmn:documentation><bpmn:incoming>flow_7</bpmn:incoming><bpmn:incoming>flow_8</bpmn:incoming><bpmn:incoming>flow_11</bpmn:incoming><bpmn:incoming>flow_12</bpmn:incoming><bpmn:outgoing>flow_13</bpmn:outgoing></bpmn:sendTask>
+    <bpmn:endEvent id="step_end" name="end"><bpmn:incoming>flow_13</bpmn:incoming></bpmn:endEvent>
+    <bpmn:sequenceFlow id="flow_1" sourceRef="asked" targetRef="step_start"/>
+    <bpmn:sequenceFlow id="flow_2" sourceRef="step_start" targetRef="step_sort"/>
+    <bpmn:sequenceFlow id="flow_3" sourceRef="step_sort" targetRef="step_sort_way"/>
+    <bpmn:sequenceFlow id="flow_4" sourceRef="step_sort_way" targetRef="step_repair" name="repair"/>
+    <bpmn:sequenceFlow id="flow_5" sourceRef="step_sort_way" targetRef="step_ask" name="ask"/>
+    <bpmn:sequenceFlow id="flow_6" sourceRef="step_ask" targetRef="step_answered"/>
+    <bpmn:sequenceFlow id="flow_7" sourceRef="step_ask_failed" targetRef="step_tell"/>
+    <bpmn:sequenceFlow id="flow_8" sourceRef="step_ask_late" targetRef="step_tell"/>
+    <bpmn:sequenceFlow id="flow_9" sourceRef="step_answered" targetRef="step_answered_way"/>
+    <bpmn:sequenceFlow id="flow_10" sourceRef="step_answered_way" targetRef="step_repair" name="repair"/>
+    <bpmn:sequenceFlow id="flow_11" sourceRef="step_answered_way" targetRef="step_tell" name="tell"/>
+    <bpmn:sequenceFlow id="flow_12" sourceRef="step_repair" targetRef="step_tell"/>
+    <bpmn:sequenceFlow id="flow_13" sourceRef="step_tell" targetRef="step_end"/>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="diagram">
+    <bpmndi:BPMNPlane id="plane" bpmnElement="org.example.repair-bicycle">
+      <bpmndi:BPMNShape id="shape_asked" bpmnElement="asked"><dc:Bounds x="92" y="82" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_step_start" bpmnElement="step_start"><dc:Bounds x="240" y="60" width="100" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_step_sort" bpmnElement="step_sort"><dc:Bounds x="420" y="60" width="100" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_step_sort_way" bpmnElement="step_sort_way" isMarkerVisible="true"><dc:Bounds x="625" y="75" width="50" height="50"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_step_ask" bpmnElement="step_ask"><dc:Bounds x="780" y="60" width="100" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_step_ask_failed" bpmnElement="step_ask_failed"><dc:Bounds x="784" y="122" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_step_ask_late" bpmnElement="step_ask_late"><dc:Bounds x="840" y="122" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_step_answered" bpmnElement="step_answered"><dc:Bounds x="960" y="60" width="100" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_step_answered_way" bpmnElement="step_answered_way" isMarkerVisible="true"><dc:Bounds x="1165" y="75" width="50" height="50"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_step_repair" bpmnElement="step_repair"><dc:Bounds x="1320" y="60" width="100" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_step_tell" bpmnElement="step_tell"><dc:Bounds x="1500" y="60" width="100" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_step_end" bpmnElement="step_end"><dc:Bounds x="1712" y="82" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="edge_flow_1" bpmnElement="flow_1"><di:waypoint x="128" y="100"/><di:waypoint x="240" y="100"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_2" bpmnElement="flow_2"><di:waypoint x="340" y="100"/><di:waypoint x="420" y="100"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_3" bpmnElement="flow_3"><di:waypoint x="520" y="100"/><di:waypoint x="625" y="100"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_4" bpmnElement="flow_4"><di:waypoint x="675" y="100"/><di:waypoint x="689" y="100"/><di:waypoint x="689" y="190"/><di:waypoint x="1292" y="190"/><di:waypoint x="1292" y="100"/><di:waypoint x="1320" y="100"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_5" bpmnElement="flow_5"><di:waypoint x="675" y="100"/><di:waypoint x="780" y="100"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_6" bpmnElement="flow_6"><di:waypoint x="880" y="100"/><di:waypoint x="960" y="100"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_7" bpmnElement="flow_7"><di:waypoint x="802" y="158"/><di:waypoint x="802" y="184"/><di:waypoint x="1472" y="184"/><di:waypoint x="1472" y="100"/><di:waypoint x="1500" y="100"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_8" bpmnElement="flow_8"><di:waypoint x="858" y="158"/><di:waypoint x="858" y="190"/><di:waypoint x="1478" y="190"/><di:waypoint x="1478" y="100"/><di:waypoint x="1500" y="100"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_9" bpmnElement="flow_9"><di:waypoint x="1060" y="100"/><di:waypoint x="1165" y="100"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_10" bpmnElement="flow_10"><di:waypoint x="1215" y="100"/><di:waypoint x="1320" y="100"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_11" bpmnElement="flow_11"><di:waypoint x="1215" y="100"/><di:waypoint x="1235" y="100"/><di:waypoint x="1235" y="184"/><di:waypoint x="1478" y="184"/><di:waypoint x="1478" y="100"/><di:waypoint x="1500" y="100"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_12" bpmnElement="flow_12"><di:waypoint x="1420" y="100"/><di:waypoint x="1500" y="100"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_13" bpmnElement="flow_13"><di:waypoint x="1600" y="100"/><di:waypoint x="1712" y="100"/></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

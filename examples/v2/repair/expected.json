@@ -1,0 +1,77 @@
+{
+  "findings": [
+    {
+      "code": "ROOT_DEPENDS",
+      "level": "report",
+      "at": "org.example.workshop depends org.example.accept-price"
+    }
+  ],
+  "start": [
+    {
+      "procedure": "org.example.repair-bicycle",
+      "unit": "org.example.workshop.desk"
+    }
+  ],
+  "implement": [
+    "org.example.repair-bicycle.sort",
+    "org.example.repair-bicycle.answered",
+    "org.example.estimate-repair.start",
+    "org.example.do-repair.start"
+  ],
+  "repeatable": [],
+  "keep": [
+    {
+      "unit": "org.example.workshop.desk",
+      "name": "limit",
+      "given": true
+    }
+  ],
+  "give": [
+    "org.example.accept-price"
+  ],
+  "hear": [
+    "org.example.tell-customer"
+  ],
+  "decisions": [
+    {
+      "address": "org.example.repair-bicycle.sort",
+      "units": [
+        "org.example.workshop.desk"
+      ],
+      "outcomes": [
+        "repair",
+        "ask"
+      ],
+      "knows": [
+        {
+          "place": "/data/price",
+          "from": [
+            "org.example.repair-bicycle.start"
+          ]
+        }
+      ],
+      "kept": [
+        "limit"
+      ]
+    },
+    {
+      "address": "org.example.repair-bicycle.answered",
+      "units": [
+        "org.example.workshop.desk"
+      ],
+      "outcomes": [
+        "repair",
+        "tell"
+      ],
+      "knows": [
+        {
+          "place": "/data/accepted",
+          "from": [
+            "org.example.repair-bicycle.ask"
+          ]
+        }
+      ],
+      "kept": []
+    }
+  ]
+}

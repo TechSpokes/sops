@@ -1,0 +1,146 @@
+{
+  "plan": {
+    "catalogIntegrity": "sha256-d35eb92594fab25cba6c224fd36af73078bd0139e9d9ea178196e76235c5349a",
+    "lock": {
+      "entry": "org.example.orders",
+      "lockVersion": "1.0.0",
+      "resources": [
+        {
+          "alias": "org.example.orders",
+          "dialect": "https://json-schema.org/draft/2020-12/schema",
+          "id": "https://schemas.example.org/orders/payloads/1",
+          "imports": [
+            "org.example.sops.checks"
+          ],
+          "integrity": "sha256-d441ade6c292ce88ef41ef43455012073fc405f5fe30d950b74bfe4f1d8257aa",
+          "retrieval": "https://schemas.example.org/orders/payloads/1",
+          "version": "1.0.0"
+        },
+        {
+          "alias": "org.example.sops.checks",
+          "dialect": "https://json-schema.org/draft/2020-12/schema",
+          "id": "https://example.org/sops/checks/1.0.0",
+          "imports": [],
+          "integrity": "sha256-53d7fe5e907c2a1c0662c57722f4d291f3a31713f979b63e6434de717c767c57",
+          "retrieval": "https://example.org/sops/checks/1.0.0",
+          "version": "1.0.0"
+        }
+      ]
+    },
+    "nodes": [
+      {
+        "id": "approved",
+        "return": {
+          "object": {
+            "reviewer": {
+              "from": "/steps/ask/output/actor"
+            }
+          }
+        }
+      },
+      {
+        "approval": {
+          "permission": "approveOrder",
+          "subject": {
+            "from": "/input"
+          },
+          "timeoutMs": 172800000
+        },
+        "approved": "approved",
+        "id": "ask",
+        "rejected": "rejected",
+        "timeout": "expired"
+      },
+      {
+        "fail": "expired",
+        "id": "expired",
+        "payload": {
+          "value": {
+            "reason": "nobody decided in two days"
+          }
+        }
+      },
+      {
+        "id": "notify",
+        "input": {
+          "from": "/input"
+        },
+        "operation": {
+          "businessKey": "/order",
+          "cancellation": "cooperative",
+          "contract": "https://contracts.example.org/orders/desk/1",
+          "effects": "write",
+          "errors": {},
+          "idempotency": "keyed",
+          "input": {
+            "$ref": "https://schemas.example.org/orders/order/1"
+          },
+          "interaction": "requestReply",
+          "operation": "notify",
+          "output": {
+            "$ref": "https://schemas.example.org/orders/notice/1"
+          },
+          "permissions": []
+        },
+        "slot": "desk",
+        "success": "ask"
+      },
+      {
+        "fail": "rejected",
+        "id": "rejected",
+        "payload": {
+          "value": {
+            "reason": "rejected by the reviewer"
+          }
+        }
+      }
+    ],
+    "provides": {
+      "businessKey": "/order",
+      "cancellation": "cooperative",
+      "contract": "https://contracts.example.org/orders/review/1",
+      "effects": "write",
+      "errors": {
+        "expired": {
+          "$ref": "https://schemas.example.org/orders/reason/1"
+        },
+        "rejected": {
+          "$ref": "https://schemas.example.org/orders/reason/1"
+        }
+      },
+      "idempotency": "keyed",
+      "input": {
+        "$ref": "https://schemas.example.org/orders/order/1"
+      },
+      "interaction": "requestReply",
+      "operation": "review",
+      "output": {
+        "$ref": "https://schemas.example.org/orders/review/1"
+      },
+      "permissions": [
+        "reviewOrder"
+      ]
+    },
+    "schemaVersion": "1.2.0",
+    "start": "notify",
+    "workflow": "https://example.org/workflows/order-review/1"
+  },
+  "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+  "sourceMap": {
+    "approved": {
+      "pointer": "/steps/approved"
+    },
+    "ask": {
+      "pointer": "/steps/ask"
+    },
+    "expired": {
+      "pointer": "/steps/expired"
+    },
+    "notify": {
+      "pointer": "/steps/notify"
+    },
+    "rejected": {
+      "pointer": "/steps/rejected"
+    }
+  }
+}

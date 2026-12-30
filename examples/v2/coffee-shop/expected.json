@@ -1,0 +1,113 @@
+{
+  "findings": [],
+  "start": [
+    {
+      "procedure": "coffee.order-drink",
+      "unit": "coffee.shop.customer"
+    },
+    {
+      "procedure": "coffee.list-drinks",
+      "unit": "coffee.shop.counter"
+    }
+  ],
+  "implement": [
+    "coffee.order-drink.got",
+    "coffee.order-drink.keep",
+    "coffee.announce-order.start",
+    "coffee.announce-order.held",
+    "coffee.take-order.paid",
+    "coffee.take-payment.start",
+    "coffee.price-order.start",
+    "coffee.record-order.start",
+    "coffee.print-receipt.start",
+    "coffee.print-ticket.start",
+    "coffee.prepare-drink.start",
+    "coffee.put-drink.start",
+    "coffee.take-drink.start",
+    "coffee.list-drinks.start"
+  ],
+  "repeatable": [],
+  "keep": [
+    {
+      "unit": "coffee.shop.customer",
+      "name": "receipts",
+      "given": false
+    },
+    {
+      "unit": "coffee.shop.register",
+      "name": "prices",
+      "given": true
+    },
+    {
+      "unit": "coffee.shop.register",
+      "name": "orders",
+      "given": false
+    },
+    {
+      "unit": "coffee.shop.counter",
+      "name": "drinks",
+      "given": false
+    }
+  ],
+  "give": [],
+  "hear": [],
+  "decisions": [
+    {
+      "address": "coffee.order-drink.got",
+      "units": [
+        "coffee.shop.customer"
+      ],
+      "outcomes": [
+        "keep",
+        "end"
+      ],
+      "knows": [
+        {
+          "place": "/data/receipt",
+          "from": [
+            "coffee.order-drink.start"
+          ]
+        }
+      ],
+      "kept": []
+    },
+    {
+      "address": "coffee.announce-order.held",
+      "units": [
+        "coffee.shop.customer"
+      ],
+      "outcomes": [
+        "collect",
+        "end"
+      ],
+      "knows": [
+        {
+          "place": "/data/receipt",
+          "from": [
+            "coffee.announce-order.start"
+          ]
+        }
+      ],
+      "kept": []
+    },
+    {
+      "address": "coffee.take-order.paid",
+      "units": [
+        "coffee.shop.cashier"
+      ],
+      "outcomes": [
+        "record",
+        "end"
+      ],
+      "knows": [
+        {
+          "place": "/data/payment",
+          "from": [
+            "coffee.take-order.pay"
+          ]
+        }
+      ],
+      "kept": []
+    }
+  ]
+}

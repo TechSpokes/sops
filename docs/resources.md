@@ -46,7 +46,7 @@ Run `npm ci --ignore-scripts` once. Run `node --test test/resources.test.mjs` of
 
 - INVALID_LOCK and INVALID_URI cover document structure and URL normalization.
 - DUPLICATE_ALIAS, DUPLICATE_ID, MISSING_IMPORT, IMPORT_CYCLE and UNUSED_RESOURCE cover registration and closure.
-- IMPORT_DEPTH and SCHEMA_DEPTH bound the helper to 64 simultaneously active imports and 64 nested schema edges. These are local runner limits. They do not bound total bytes, width or validator work.
+- IMPORT_DEPTH and SCHEMA_DEPTH bound the helper to 64 simultaneously active imports and 64 nested schema edges. These are local runner limits. They do not bound total bytes, width or validator work. A schema edge is a keyword that holds a schema in the text of one document. `$defs` is one, a schema that is `true` or `false` counts, and no reference is followed. The error names the resource. A 1.2.0 workflow passes this limit first and then a second rule with the same code, which follows references from each payload and names the payloads. See [exact rules](checking.md#exact-rules).
 - RETRIEVAL_DENIED means the catalog does not authorize the key. MISSING_RESOURCE means the key is allowed but unavailable.
 - INTEGRITY_MISMATCH, INVALID_DOCUMENT, DIALECT_MISMATCH and IDENTITY_MISMATCH precede schema compilation.
 - INVALID_ANCHOR, INVALID_FRAGMENT and UNSUPPORTED_DYNAMIC identify unsupported names or references. UNRESOLVED_REFERENCE and INVALID_SCHEMA classify missing targets and compilation failures.

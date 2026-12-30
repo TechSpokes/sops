@@ -1,0 +1,289 @@
+{
+  "plan": {
+    "catalogIntegrity": "sha256-34e3223e8e2579eaff94c7c4e311014a66d8d226daea160eb690d800e8acf436",
+    "lock": {
+      "entry": "org.example.payloads",
+      "lockVersion": "1.0.0",
+      "resources": [
+        {
+          "alias": "org.example.payloads",
+          "dialect": "https://json-schema.org/draft/2020-12/schema",
+          "id": "https://schemas.example.org/planPayloads/1",
+          "imports": [],
+          "integrity": "sha256-f3d1736546e55092a4695b9e954c26912dc86cd1b142b2b00a53dbdaebf30d4b",
+          "retrieval": "https://schemas.example.org/planPayloads/1",
+          "version": "1.0.0"
+        }
+      ]
+    },
+    "nodes": [
+      {
+        "error": "unresolved",
+        "id": "checks",
+        "join": "requireAll",
+        "maxConcurrency": 2,
+        "parallel": {
+          "left": {
+            "input": {
+              "from": "/steps/refine/output"
+            },
+            "operation": {
+              "cancellation": "cooperative",
+              "contract": "https://contracts.example.org/reviewer/1",
+              "effects": "read",
+              "errors": {
+                "unresolved": {
+                  "$ref": "https://schemas.example.org/unresolved/1"
+                }
+              },
+              "idempotency": "natural",
+              "input": {
+                "$ref": "https://schemas.example.org/requirement/1"
+              },
+              "interaction": "requestReply",
+              "operation": "reviewRequirement",
+              "output": {
+                "$ref": "https://schemas.example.org/finding/1"
+              },
+              "permissions": []
+            },
+            "slot": "reviewer"
+          },
+          "right": {
+            "input": {
+              "from": "/steps/refine/output"
+            },
+            "operation": {
+              "cancellation": "cooperative",
+              "contract": "https://contracts.example.org/reviewer/1",
+              "effects": "read",
+              "errors": {
+                "unresolved": {
+                  "$ref": "https://schemas.example.org/unresolved/1"
+                }
+              },
+              "idempotency": "natural",
+              "input": {
+                "$ref": "https://schemas.example.org/requirement/1"
+              },
+              "interaction": "requestReply",
+              "operation": "reviewRequirement",
+              "output": {
+                "$ref": "https://schemas.example.org/finding/1"
+              },
+              "permissions": []
+            },
+            "slot": "reviewer"
+          }
+        },
+        "success": "sign"
+      },
+      {
+        "id": "complete",
+        "return": {
+          "object": {
+            "findings": {
+              "from": "/steps/review/output"
+            },
+            "last": {
+              "from": "/steps/summarize/output"
+            }
+          }
+        }
+      },
+      {
+        "error": "unresolved",
+        "exhausted": "unresolved",
+        "id": "refine",
+        "input": {
+          "from": "/steps/response/output"
+        },
+        "loop": {
+          "done": {
+            "from": "/state/done"
+          },
+          "maxIterations": 2
+        },
+        "operation": {
+          "cancellation": "cooperative",
+          "contract": "https://contracts.example.org/reviewer/1",
+          "effects": "read",
+          "errors": {
+            "unresolved": {
+              "$ref": "https://schemas.example.org/unresolved/1"
+            }
+          },
+          "idempotency": "natural",
+          "input": {
+            "$ref": "https://schemas.example.org/requirement/1"
+          },
+          "interaction": "requestReply",
+          "operation": "reviewRequirement",
+          "output": {
+            "$ref": "https://schemas.example.org/finding/1"
+          },
+          "permissions": []
+        },
+        "slot": "reviewer",
+        "success": "checks"
+      },
+      {
+        "id": "response",
+        "received": "refine",
+        "timeout": "unresolved",
+        "wait": {
+          "correlation": {
+            "from": "/input/title"
+          },
+          "reply": {
+            "$ref": "https://schemas.example.org/requirement/1"
+          },
+          "source": "https://example.org/events",
+          "timeoutMs": 30000,
+          "type": "review.ready"
+        }
+      },
+      {
+        "error": "unresolved",
+        "id": "review",
+        "input": {
+          "from": "/input/requirements"
+        },
+        "map": {
+          "item": {
+            "$ref": "https://schemas.example.org/requirement/1"
+          },
+          "join": "collect",
+          "maxConcurrency": 2
+        },
+        "operation": {
+          "cancellation": "cooperative",
+          "contract": "https://contracts.example.org/reviewer/1",
+          "effects": "read",
+          "errors": {
+            "unresolved": {
+              "$ref": "https://schemas.example.org/unresolved/1"
+            }
+          },
+          "idempotency": "natural",
+          "input": {
+            "$ref": "https://schemas.example.org/requirement/1"
+          },
+          "interaction": "requestReply",
+          "operation": "reviewRequirement",
+          "output": {
+            "$ref": "https://schemas.example.org/finding/1"
+          },
+          "permissions": []
+        },
+        "slot": "reviewer",
+        "success": "summarize"
+      },
+      {
+        "decide": {
+          "from": "/input/confirm"
+        },
+        "else": "complete",
+        "id": "route",
+        "then": "response"
+      },
+      {
+        "approval": {
+          "permission": "approve",
+          "subject": {
+            "from": "/steps/checks/output"
+          },
+          "timeoutMs": 60000
+        },
+        "approved": "complete",
+        "id": "sign",
+        "rejected": "unresolved",
+        "timeout": "unresolved"
+      },
+      {
+        "aggregate": {
+          "combine": {
+            "from": "/item"
+          },
+          "seed": {
+            "value": {
+              "kind": "empty"
+            }
+          },
+          "state": {
+            "$ref": "https://schemas.example.org/report/1"
+          }
+        },
+        "id": "summarize",
+        "input": {
+          "from": "/steps/review/output"
+        },
+        "success": "route"
+      },
+      {
+        "fail": "unresolved",
+        "id": "unresolved",
+        "payload": {
+          "value": {
+            "reason": "incomplete"
+          }
+        }
+      }
+    ],
+    "provides": {
+      "cancellation": "cooperative",
+      "contract": "https://contracts.example.org/review/1",
+      "effects": "read",
+      "errors": {
+        "unresolved": {
+          "$ref": "https://schemas.example.org/unresolved/1"
+        }
+      },
+      "idempotency": "natural",
+      "input": {
+        "$ref": "https://schemas.example.org/checklist/1"
+      },
+      "interaction": "requestReply",
+      "operation": "reviewChecklist",
+      "output": {
+        "$ref": "https://schemas.example.org/report/1"
+      },
+      "permissions": [
+        "reviewRequirement"
+      ]
+    },
+    "schemaVersion": "1.1.0",
+    "start": "review",
+    "workflow": "https://example.org/workflows/advanced/1"
+  },
+  "revision": "sha256-2826cea3f1aa6ce3d0ca21705f801a0c920dc81c4153668ac85d94cae6453598",
+  "sourceMap": {
+    "checks": {
+      "pointer": "/steps/checks"
+    },
+    "complete": {
+      "pointer": "/steps/complete"
+    },
+    "refine": {
+      "pointer": "/steps/refine"
+    },
+    "response": {
+      "pointer": "/steps/response"
+    },
+    "review": {
+      "pointer": "/steps/review"
+    },
+    "route": {
+      "pointer": "/steps/route"
+    },
+    "sign": {
+      "pointer": "/steps/sign"
+    },
+    "summarize": {
+      "pointer": "/steps/summarize"
+    },
+    "unresolved": {
+      "pointer": "/steps/unresolved"
+    }
+  }
+}

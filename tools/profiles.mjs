@@ -12,11 +12,11 @@ const dependencies = new Map([
 
 // The caller authenticates the S2 bundle and requirements before preflight.
 export function checkProfiles({ plan, revision }, engine, required) {
-  if (!['1.0.0','1.1.0'].includes(plan.schemaVersion)) throw Error('UNSUPPORTED_PLAN')
+  if (!['1.0.0','1.1.0','1.2.0'].includes(plan.schemaVersion)) throw Error('UNSUPPORTED_PLAN')
   if (!requirementsValid(required) || !engineValid(engine)) throw Error('INVALID_MANIFEST')
   if (required.revision !== revision) throw Error('REVISION_MISMATCH')
   const needed = new Set(['core', ...Object.keys(required.profiles).sort()])
-  if (plan.schemaVersion === '1.1.0' && engine.extensions['org.sops.workflow'] !== '1.1.0')
+  if (plan.schemaVersion !== '1.0.0' && engine.extensions['org.sops.workflow'] !== plan.schemaVersion)
     throw Error('EXTENSION_MISMATCH org.sops.workflow')
   for (const node of plan.nodes) {
     if (node.map || node.parallel || node.loop || node.aggregate) needed.add('collections')
@@ -38,6 +38,8 @@ export function checkProfiles({ plan, revision }, engine, required) {
   }
   const fields = ['interaction','effects','idempotency','cancellation']
   for (const op of [plan.provides, ...plan.nodes.flatMap(n => n.parallel ? Object.values(n.parallel) : n.slot ? [n] : []).map(n => n.operation)]) {
+    // Every engine for this plan version evaluates the pure checks.
+    if (op.effects === 'pure') continue
     if (!engine.guarantees.some(g => fields.every(k => g[k] === op[k])))
       throw Error('UNSUPPORTED_GUARANTEE ' + op.operation)
   }

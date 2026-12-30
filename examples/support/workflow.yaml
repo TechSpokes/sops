@@ -1,0 +1,69 @@
+# Handle a support message. See docs/outcomes.md.
+schemaVersion: 1.2.0
+id: https://example.org/workflows/support/1
+provides:
+  contract: https://contracts.example.org/support/service/1
+  operation: handle
+  input: { $ref: https://schemas.example.org/support/request/1 }
+  output: { $ref: https://schemas.example.org/support/result/1 }
+  errors:
+    unresolved: { $ref: https://schemas.example.org/support/unresolved/1 }
+  interaction: requestReply
+  permissions: []
+  cancellation: cooperative
+  effects: write
+  idempotency: keyed
+requires:
+  triage: { contract: https://contracts.example.org/support/triage/1, operation: classify }
+  payments: { contract: https://contracts.example.org/support/payments/1, operation: refund }
+  desk: { contract: https://contracts.example.org/support/desk/1, operation: reply }
+start: classify
+steps:
+  classify:
+    call: triage
+    input: { object: { message: { from: /input/message } } }
+    success: choose
+    error: unresolved
+    fault: unresolved
+  # The label has three possible values and each has a case, so no else is needed.
+  choose:
+    route: { from: /steps/classify/output/label }
+    cases:
+      refund: refund
+      question: answer
+      complaint: answer
+  refund:
+    call: payments
+    input: { object: { order: { from: /input/order }, amount: { from: /input/amount } } }
+    success: refunded
+    error: refused
+    fault: unresolved
+  # Both declared errors arrive on one edge. The code tells them apart.
+  refused:
+    route: { from: /steps/refund/outcome/code }
+    cases:
+      declined: explain
+      unavailable: unresolved
+  explain:
+    call: desk
+    input:
+      object:
+        order: { from: /input/order }
+        text: { from: /steps/refund/outcome/value/reason }
+    success: replied
+    error: unresolved
+    fault: unresolved
+  answer:
+    call: desk
+    input: { object: { order: { from: /input/order }, text: { value: A person will answer today. } } }
+    success: replied
+    error: unresolved
+    fault: unresolved
+  refunded:
+    return: { object: { result: { value: refunded }, detail: { from: /steps/refund/output/receipt } } }
+  replied:
+    return: { object: { result: { value: replied }, detail: { from: /entry/value/ticket } } }
+  # Several edges lead here. The entry record says which one was taken.
+  unresolved:
+    fail: unresolved
+    payload: { object: { step: { from: /entry/step }, edge: { from: /entry/edge } } }

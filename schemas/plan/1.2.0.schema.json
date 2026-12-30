@@ -1,0 +1,428 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/sops/plan/1.2.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "revision",
+    "plan",
+    "sourceMap"
+  ],
+  "properties": {
+    "revision": {
+      "$ref": "https://example.org/sops/plan/1.0.0#/properties/revision"
+    },
+    "plan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion",
+        "workflow",
+        "provides",
+        "start",
+        "nodes",
+        "lock",
+        "catalogIntegrity"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "const": "1.2.0"
+        },
+        "workflow": {
+          "$ref": "https://example.org/sops/workflow/1.0.0#/properties/id"
+        },
+        "provides": {
+          "$ref": "https://example.org/sops/composition/1.1.0#/$defs/service"
+        },
+        "start": {
+          "$ref": "https://example.org/sops/workflow/1.0.0#/$defs/name"
+        },
+        "nodes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/node"
+          }
+        },
+        "lock": {
+          "$ref": "https://example.org/sops/resource-lock/1.0.0"
+        },
+        "catalogIntegrity": {
+          "$ref": "https://example.org/sops/plan/1.0.0#/properties/revision"
+        }
+      }
+    },
+    "sourceMap": {
+      "$ref": "https://example.org/sops/plan/1.0.0#/properties/sourceMap"
+    }
+  },
+  "$defs": {
+    "node": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/call"
+        },
+        {
+          "$ref": "#/$defs/loop"
+        },
+        {
+          "$ref": "#/$defs/parallel"
+        },
+        {
+          "$ref": "#/$defs/select"
+        },
+        {
+          "$ref": "#/$defs/wait"
+        },
+        {
+          "$ref": "#/$defs/approval"
+        },
+        {
+          "$ref": "#/$defs/aggregate"
+        },
+        {
+          "$ref": "#/$defs/return"
+        },
+        {
+          "$ref": "#/$defs/fail"
+        }
+      ]
+    },
+    "call": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "slot",
+        "operation",
+        "input",
+        "success"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "https://example.org/sops/workflow/1.0.0#/$defs/name"
+        },
+        "slot": {
+          "$ref": "https://example.org/sops/workflow/1.0.0#/$defs/name"
+        },
+        "operation": {
+          "$ref": "https://example.org/sops/composition/1.1.0#/$defs/port"
+        },
+        "input": {
+          "$ref": "https://example.org/sops/binding/1.0.0"
+        },
+        "map": {
+          "$ref": "https://example.org/sops/workflow/1.1.0#/$defs/map"
+        },
+        "success": {
+          "$ref": "https://example.org/sops/workflow/1.0.0#/$defs/name"
+        },
+        "error": {
+          "$ref": "https://example.org/sops/workflow/1.0.0#/$defs/name"
+        },
+        "fault": {
+          "$ref": "https://example.org/sops/workflow/1.0.0#/$defs/name"
+        },
+        "reconcile": {
+          "$ref": "https://example.org/sops/composition/1.1.0#/$defs/port"
+        }
+      }
+    },
+    "loop": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "slot",
+        "operation",
+        "input",
+        "loop",
+        "success",
+        "exhausted"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "https://example.org/sops/workflow/1.0.0#/$defs/name"
+        },
+        "slot": {
+          "$ref": "https://example.org/sops/workflow/1.0.0#/$defs/name"
+        },
+        "operation": {
+          "$ref": "https://example.org/sops/composition/1.1.0#/$defs/port"
+        },
+        "input": {
+          "$ref": "https://example.org/sops/binding/1.0.0"
+        },
+        "loop": {
+          "$ref": "https://example.org/sops/workflow/1.1.0#/$defs/loop"
+        },
+        "success": {
+          "$ref": "https://example.org/sops/workflow/1.0.0#/$defs/name"
+        },
+        "error": {
+          "$ref": "https://example.org/sops/workflow/1.0.0#/$defs/name"
+        },
+        "exhausted": {
+          "$ref": "https://example.org/sops/workflow/1.0.0#/$defs/name"
+        },
+        "fault": {
+          "$ref": "https://example.org/sops/workflow/1.0.0#/$defs/name"
+        },
+        "reconcile": {
+          "$ref": "https://example.org/sops/composition/1.1.0#/$defs/port"
+        }
+      }
+    },
+    "parallel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "parallel",
+        "join",
+        "maxConcurrency",
+        "success"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "https://example.org/sops/workflow/1.0.0#/$defs/name"
+        },
+        "parallel": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "$ref": "https://example.org/sops/workflow/1.0.0#/$defs/name"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "slot",
+              "operation",
+              "input"
+            ],
+            "properties": {
+              "slot": {
+                "$ref": "https://example.org/sops/workflow/1.0.0#/$defs/name"
+              },
+              "operation": {
+                "$ref": "https://example.org/sops/composition/1.1.0#/$defs/port"
+              },
+              "input": {
+                "$ref": "https://example.org/sops/binding/1.0.0"
+              },
+              "reconcile": {
+                "$ref": "https://example.org/sops/composition/1.1.0#/$defs/port"
+              }
+            }
+          }
+        },
+        "join": {
+          "enum": [
+            "requireAll",
+            "collect"
+          ]
+        },
+        "maxConcurrency": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "success": {
+          "$ref": "https://example.org/sops/workflow/1.0.0#/$defs/name"
+        },
+        "error": {
+          "$ref": "https://example.org/sops/workflow/1.0.0#/$defs/name"
+        },
+        "fault": {
+          "$ref": "https://example.org/sops/workflow/1.0.0#/$defs/name"
+        }
+      }
+    },
+    "select": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "select",
+            "type",
+            "cases"
+          ],
+          "properties": {
+            "id": {
+              "$ref": "https://example.org/sops/workflow/1.0.0#/$defs/name"
+            },
+            "select": {
+              "$ref": "https://example.org/sops/binding/1.0.0"
+            },
+            "type": {
+              "const": "boolean"
+            },
+            "cases": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "true",
+                "false"
+              ],
+              "properties": {
+                "true": {
+                  "$ref": "https://example.org/sops/workflow/1.0.0#/$defs/name"
+                },
+                "false": {
+                  "$ref": "https://example.org/sops/workflow/1.0.0#/$defs/name"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "select",
+            "type",
+            "cases"
+          ],
+          "properties": {
+            "id": {
+              "$ref": "https://example.org/sops/workflow/1.0.0#/$defs/name"
+            },
+            "select": {
+              "$ref": "https://example.org/sops/binding/1.0.0"
+            },
+            "type": {
+              "const": "string"
+            },
+            "cases": {
+              "type": "object",
+              "minProperties": 1,
+              "maxProperties": 64,
+              "additionalProperties": {
+                "$ref": "https://example.org/sops/workflow/1.0.0#/$defs/name"
+              }
+            },
+            "else": {
+              "$ref": "https://example.org/sops/workflow/1.0.0#/$defs/name"
+            }
+          }
+        }
+      ]
+    },
+    "wait": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "wait",
+        "received",
+        "timeout"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "https://example.org/sops/workflow/1.0.0#/$defs/name"
+        },
+        "wait": {
+          "$ref": "https://example.org/sops/workflow/1.1.0#/$defs/wait"
+        },
+        "received": {
+          "$ref": "https://example.org/sops/workflow/1.0.0#/$defs/name"
+        },
+        "timeout": {
+          "$ref": "https://example.org/sops/workflow/1.0.0#/$defs/name"
+        }
+      }
+    },
+    "approval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "approval",
+        "approved",
+        "rejected",
+        "timeout"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "https://example.org/sops/workflow/1.0.0#/$defs/name"
+        },
+        "approval": {
+          "$ref": "https://example.org/sops/workflow/1.1.0#/$defs/approval"
+        },
+        "approved": {
+          "$ref": "https://example.org/sops/workflow/1.0.0#/$defs/name"
+        },
+        "rejected": {
+          "$ref": "https://example.org/sops/workflow/1.0.0#/$defs/name"
+        },
+        "timeout": {
+          "$ref": "https://example.org/sops/workflow/1.0.0#/$defs/name"
+        }
+      }
+    },
+    "aggregate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "aggregate",
+        "input",
+        "success"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "https://example.org/sops/workflow/1.0.0#/$defs/name"
+        },
+        "aggregate": {
+          "$ref": "https://example.org/sops/workflow/1.1.0#/$defs/aggregate"
+        },
+        "input": {
+          "$ref": "https://example.org/sops/binding/1.0.0"
+        },
+        "success": {
+          "$ref": "https://example.org/sops/workflow/1.0.0#/$defs/name"
+        }
+      }
+    },
+    "return": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "return"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "https://example.org/sops/workflow/1.0.0#/$defs/name"
+        },
+        "return": {
+          "$ref": "https://example.org/sops/binding/1.0.0"
+        }
+      }
+    },
+    "fail": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "fail",
+        "payload"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "https://example.org/sops/workflow/1.0.0#/$defs/name"
+        },
+        "fail": {
+          "$ref": "https://example.org/sops/workflow/1.0.0#/$defs/name"
+        },
+        "payload": {
+          "$ref": "https://example.org/sops/binding/1.0.0"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,349 @@
+# The schemas of the coffee shop example. See sops.yaml in this folder.
+openapi: 3.2.0
+info:
+  title: Coffee shop schemas
+  version: 2.0.0
+paths: {}
+components:
+  schemas:
+
+    # What the business handles
+
+    Order:
+      type: object
+      required: [drink, size, name]
+      properties:
+        drink: { type: string }
+        size: { enum: [small, medium, large] }
+        name: { type: string }
+    Price:
+      description: An amount in cents.
+      type: integer
+      minimum: 0
+    Payment:
+      enum: [paid, refused]
+    OrderNumber:
+      type: integer
+      minimum: 1
+    Receipt:
+      type: object
+      required: [number, drink, size, name, price]
+      properties:
+        number: { $ref: '#/components/schemas/OrderNumber' }
+        drink: { type: string }
+        size: { enum: [small, medium, large] }
+        name: { type: string }
+        price: { $ref: '#/components/schemas/Price' }
+    Ticket:
+      type: object
+      required: [number, drink, size, name]
+      properties:
+        number: { $ref: '#/components/schemas/OrderNumber' }
+        drink: { type: string }
+        size: { enum: [small, medium, large] }
+        name: { type: string }
+    Drink:
+      description: A finished drink with what its ticket says.
+      type: object
+      required: [number, drink, size, name]
+      properties:
+        number: { $ref: '#/components/schemas/OrderNumber' }
+        drink: { type: string }
+        size: { enum: [small, medium, large] }
+        name: { type: string }
+
+    # The keys every context has. The shop runs on behalf of a person, by name.
+
+    Context:
+      allOf:
+        - $ref: https://sops.me/specification/2.0.0/schemas/context.schema.json
+        - properties:
+            authority: { type: string }
+
+    # One context for each procedure
+
+    OrderDrinkParameters:
+      type: object
+      required: [order, card]
+      properties:
+        order: { $ref: "#/components/schemas/Order" }
+        card: { type: string }
+    OrderDrinkData:
+      type: object
+      required: [payment]
+      properties:
+        payment: { $ref: "#/components/schemas/Payment" }
+        receipt: { $ref: "#/components/schemas/Receipt" }
+    OrderDrinkContext:
+      allOf:
+        - $ref: "#/components/schemas/Context"
+        - properties:
+            parameters: { $ref: "#/components/schemas/OrderDrinkParameters" }
+            data: { $ref: "#/components/schemas/OrderDrinkData" }
+
+    TakeOrderParameters:
+      type: object
+      required: [order, card]
+      properties:
+        order: { $ref: '#/components/schemas/Order' }
+        card: { type: string }
+    TakeOrderData:
+      type: object
+      required: [price, payment]
+      properties:
+        price: { $ref: '#/components/schemas/Price' }
+        payment: { $ref: '#/components/schemas/Payment' }
+        receipt: { $ref: '#/components/schemas/Receipt' }
+    TakeOrderContext:
+      allOf:
+        - $ref: '#/components/schemas/Context'
+        - properties:
+            parameters: { $ref: '#/components/schemas/TakeOrderParameters' }
+            data: { $ref: '#/components/schemas/TakeOrderData' }
+
+    PriceOrderParameters:
+      type: object
+      required: [order]
+      properties:
+        order: { $ref: '#/components/schemas/Order' }
+    PriceOrderData:
+      type: object
+      required: [price]
+      properties:
+        price: { $ref: '#/components/schemas/Price' }
+    PriceOrderContext:
+      allOf:
+        - $ref: '#/components/schemas/Context'
+        - properties:
+            parameters: { $ref: '#/components/schemas/PriceOrderParameters' }
+            data: { $ref: '#/components/schemas/PriceOrderData' }
+
+    TakePaymentParameters:
+      type: object
+      required: [price, card]
+      properties:
+        price: { $ref: '#/components/schemas/Price' }
+        card: { type: string }
+    TakePaymentData:
+      type: object
+      required: [outcome]
+      properties:
+        outcome: { $ref: '#/components/schemas/Payment' }
+    TakePaymentContext:
+      allOf:
+        - $ref: '#/components/schemas/Context'
+        - properties:
+            parameters: { $ref: '#/components/schemas/TakePaymentParameters' }
+            data: { $ref: '#/components/schemas/TakePaymentData' }
+
+    RecordOrderParameters:
+      type: object
+      required: [order, price]
+      properties:
+        order: { $ref: '#/components/schemas/Order' }
+        price: { $ref: '#/components/schemas/Price' }
+    RecordOrderData:
+      type: object
+      required: [number, receipt]
+      properties:
+        number: { $ref: '#/components/schemas/OrderNumber' }
+        receipt: { $ref: '#/components/schemas/Receipt' }
+    RecordOrderContext:
+      allOf:
+        - $ref: '#/components/schemas/Context'
+        - properties:
+            parameters: { $ref: '#/components/schemas/RecordOrderParameters' }
+            data: { $ref: '#/components/schemas/RecordOrderData' }
+
+    PrintReceiptParameters:
+      type: object
+      required: [number, order, price]
+      properties:
+        number: { $ref: '#/components/schemas/OrderNumber' }
+        order: { $ref: '#/components/schemas/Order' }
+        price: { $ref: '#/components/schemas/Price' }
+    PrintReceiptData:
+      type: object
+      required: [receipt]
+      properties:
+        receipt: { $ref: '#/components/schemas/Receipt' }
+    PrintReceiptContext:
+      allOf:
+        - $ref: '#/components/schemas/Context'
+        - properties:
+            parameters: { $ref: '#/components/schemas/PrintReceiptParameters' }
+            data: { $ref: '#/components/schemas/PrintReceiptData' }
+
+    PrintTicketParameters:
+      type: object
+      required: [number, order]
+      properties:
+        number: { $ref: '#/components/schemas/OrderNumber' }
+        order: { $ref: '#/components/schemas/Order' }
+    PrintTicketData:
+      type: object
+      required: [ticket]
+      properties:
+        ticket: { $ref: '#/components/schemas/Ticket' }
+    PrintTicketContext:
+      allOf:
+        - $ref: '#/components/schemas/Context'
+        - properties:
+            parameters: { $ref: '#/components/schemas/PrintTicketParameters' }
+            data: { $ref: '#/components/schemas/PrintTicketData' }
+
+    PrepareDrinkParameters:
+      type: object
+      required: [ticket]
+      properties:
+        ticket: { $ref: '#/components/schemas/Ticket' }
+    PrepareDrinkData:
+      type: object
+      required: [drink]
+      properties:
+        drink: { $ref: '#/components/schemas/Drink' }
+    PrepareDrinkContext:
+      allOf:
+        - $ref: '#/components/schemas/Context'
+        - properties:
+            parameters: { $ref: '#/components/schemas/PrepareDrinkParameters' }
+            data: { $ref: '#/components/schemas/PrepareDrinkData' }
+
+    StageDrinkParameters:
+      type: object
+      required: [drink]
+      properties:
+        drink: { $ref: '#/components/schemas/Drink' }
+    StageDrinkData:
+      type: object
+    StageDrinkContext:
+      allOf:
+        - $ref: '#/components/schemas/Context'
+        - properties:
+            parameters: { $ref: '#/components/schemas/StageDrinkParameters' }
+            data: { $ref: '#/components/schemas/StageDrinkData' }
+
+    AnnounceOrderParameters:
+      type: object
+      required: [number, name]
+      properties:
+        number: { $ref: '#/components/schemas/OrderNumber' }
+        name: { type: string }
+    AnnounceOrderData:
+      type: object
+      properties:
+        receipt: { $ref: '#/components/schemas/Receipt' }
+        drink: { $ref: '#/components/schemas/Drink' }
+    AnnounceOrderContext:
+      allOf:
+        - $ref: '#/components/schemas/Context'
+        - properties:
+            parameters: { $ref: '#/components/schemas/AnnounceOrderParameters' }
+            data: { $ref: '#/components/schemas/AnnounceOrderData' }
+
+    HandOverDrinkParameters:
+      type: object
+      required: [receipt]
+      properties:
+        receipt: { $ref: '#/components/schemas/Receipt' }
+    HandOverDrinkData:
+      type: object
+      properties:
+        drink: { $ref: '#/components/schemas/Drink' }
+    HandOverDrinkContext:
+      allOf:
+        - $ref: '#/components/schemas/Context'
+        - properties:
+            parameters: { $ref: '#/components/schemas/HandOverDrinkParameters' }
+            data: { $ref: '#/components/schemas/HandOverDrinkData' }
+
+    PutDrinkParameters:
+      type: object
+      required: [drink]
+      properties:
+        drink: { $ref: '#/components/schemas/Drink' }
+    PutDrinkData:
+      type: object
+    PutDrinkContext:
+      allOf:
+        - $ref: '#/components/schemas/Context'
+        - properties:
+            parameters: { $ref: '#/components/schemas/PutDrinkParameters' }
+            data: { $ref: '#/components/schemas/PutDrinkData' }
+
+    TakeDrinkParameters:
+      type: object
+      required: [number]
+      properties:
+        number: { $ref: '#/components/schemas/OrderNumber' }
+    TakeDrinkData:
+      type: object
+      properties:
+        drink: { $ref: '#/components/schemas/Drink' }
+    TakeDrinkContext:
+      allOf:
+        - $ref: '#/components/schemas/Context'
+        - properties:
+            parameters: { $ref: '#/components/schemas/TakeDrinkParameters' }
+            data: { $ref: '#/components/schemas/TakeDrinkData' }
+
+    ListDrinksParameters:
+      type: object
+    ListDrinksData:
+      type: object
+      required: [drinks]
+      properties:
+        drinks:
+          type: array
+          items: { $ref: '#/components/schemas/Drink' }
+    ListDrinksContext:
+      allOf:
+        - $ref: '#/components/schemas/Context'
+        - properties:
+            parameters: { $ref: '#/components/schemas/ListDrinksParameters' }
+            data: { $ref: '#/components/schemas/ListDrinksData' }
+
+    # What a step passes or expects, where it is not the whole of parameters or data
+
+    PaymentGiven:
+      type: object
+      required: [payment]
+      properties:
+        payment: { $ref: '#/components/schemas/Payment' }
+    NumberGiven:
+      type: object
+      required: [number]
+      properties:
+        number: { $ref: '#/components/schemas/OrderNumber' }
+    ReceiptHeld:
+      type: object
+      properties:
+        receipt: { $ref: '#/components/schemas/Receipt' }
+    ReceiptGiven:
+      type: object
+      required: [receipt]
+      properties:
+        receipt: { $ref: "#/components/schemas/Receipt" }
+
+    # What the units keep
+
+    Receipts:
+      type: array
+      items: { $ref: "#/components/schemas/Receipt" }
+    PriceList:
+      type: object
+      additionalProperties:
+        type: object
+        additionalProperties: { $ref: "#/components/schemas/Price" }
+    Orders:
+      type: array
+      items:
+        type: object
+        required: [number, order, price]
+        properties:
+          number: { $ref: "#/components/schemas/OrderNumber" }
+          order: { $ref: "#/components/schemas/Order" }
+          price: { $ref: "#/components/schemas/Price" }
+    Drinks:
+      type: array
+      items: { $ref: "#/components/schemas/Drink" }

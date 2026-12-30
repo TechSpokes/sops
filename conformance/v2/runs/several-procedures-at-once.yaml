@@ -1,0 +1,107 @@
+# One step calls three procedures. What they give back is put together.
+document: ../../../examples/v2/onboarding/sops.yaml
+start:
+  procedure: org.example.onboard-employee
+  authority: hiring manager
+  parameters:
+    employee:
+      name: Ada Park
+      first-day: "2030-02-11"
+answers:
+  org.example.prepare-laptop.start:
+    - receives:
+        employee:
+          name: Ada Park
+          first-day: "2030-02-11"
+      returns:
+        laptop: SN-8
+  org.example.create-account.start:
+    - receives:
+        employee:
+          name: Ada Park
+          first-day: "2030-02-11"
+      returns:
+        account: ada.park
+      stores:
+        accounts:
+          ada.park: Ada Park
+  org.example.enroll-in-payroll.start:
+    - receives:
+        employee:
+          name: Ada Park
+          first-day: "2030-02-11"
+      returns:
+        payroll:
+          first-pay: "2030-02-28"
+      stores:
+        payroll:
+          - name: Ada Park
+            first-pay: "2030-02-28"
+  org.example.onboard-employee.wait:
+    - receives:
+        day: "2030-02-11"
+  org.example.send-welcome.start:
+    - receives:
+        employee:
+          name: Ada Park
+          first-day: "2030-02-11"
+        account: ada.park
+result:
+  data:
+    account: ada.park
+    laptop: SN-8
+    payroll:
+      first-pay: "2030-02-28"
+  errors: []
+keeps:
+  org.example.company.it:
+    accounts:
+      ada.park: Ada Park
+  org.example.company.finance:
+    payroll:
+      - name: Ada Park
+        first-pay: "2030-02-28"
+log:
+  name: org.example.onboard-employee
+  unit: org.example.company.people
+  status: ok
+  inside:
+    - name: org.example.onboard-employee.start
+      unit: org.example.company.people
+      status: ok
+      inside:
+        - name: org.example.create-account
+          unit: org.example.company.it
+          status: ok
+          inside:
+            - name: org.example.create-account.start
+              unit: org.example.company.it
+              status: ok
+        - name: org.example.prepare-laptop
+          unit: org.example.company.it
+          status: ok
+          inside:
+            - name: org.example.prepare-laptop.start
+              unit: org.example.company.it
+              status: ok
+        - name: org.example.enroll-in-payroll
+          unit: org.example.company.finance
+          status: ok
+          inside:
+            - name: org.example.enroll-in-payroll.start
+              unit: org.example.company.finance
+              status: ok
+    - name: org.example.onboard-employee.wait
+      unit: org.example.company.people
+      status: ok
+    - name: org.example.onboard-employee.welcome
+      unit: org.example.company.people
+      status: ok
+      inside:
+        - name: org.example.send-welcome
+          unit: org.example.company.mailer
+          status: ok
+          inside:
+            - name: org.example.send-welcome.start
+              unit: org.example.company.mailer
+              status: ok

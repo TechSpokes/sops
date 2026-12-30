@@ -1,0 +1,252 @@
+# An order is stored and the making of the drink is triggered. The making fails. The run that triggered it has not waited, and ends with its receipt.
+document: ../../../examples/v2/coffee-shop/sops.yaml
+start:
+  procedure: coffee.order-drink
+  authority: Ada
+  parameters:
+    order:
+      drink: latte
+      size: medium
+      name: Ada
+    card: valid
+kept:
+  coffee.shop.register:
+    prices:
+      latte:
+        small: 300
+        medium: 350
+        large: 400
+      tea:
+        small: 200
+        medium: 250
+        large: 300
+answers:
+  coffee.price-order.start:
+    - receives:
+        order:
+          drink: latte
+          size: medium
+          name: Ada
+      retrieves:
+        prices:
+          latte:
+            small: 300
+            medium: 350
+            large: 400
+          tea:
+            small: 200
+            medium: 250
+            large: 300
+      returns:
+        price: 350
+  coffee.take-payment.start:
+    - receives:
+        price: 350
+        card: valid
+      returns:
+        outcome: paid
+  coffee.take-order.paid:
+    - receives:
+        payment: paid
+      returns: record
+  coffee.record-order.start:
+    - receives:
+        order:
+          drink: latte
+          size: medium
+          name: Ada
+        price: 350
+      returns:
+        number: 1
+      stores:
+        orders:
+          - number: 1
+            order:
+              drink: latte
+              size: medium
+              name: Ada
+            price: 350
+  coffee.print-receipt.start:
+    - receives:
+        number: 1
+        order:
+          drink: latte
+          size: medium
+          name: Ada
+        price: 350
+      returns:
+        receipt:
+          number: 1
+          drink: latte
+          size: medium
+          name: Ada
+          price: 350
+  coffee.order-drink.got:
+    - receives:
+        receipt:
+          number: 1
+          drink: latte
+          size: medium
+          name: Ada
+          price: 350
+      returns: keep
+  coffee.order-drink.keep:
+    - receives:
+        receipt:
+          number: 1
+          drink: latte
+          size: medium
+          name: Ada
+          price: 350
+      returns: {}
+      stores:
+        receipts:
+          - number: 1
+            drink: latte
+            size: medium
+            name: Ada
+            price: 350
+  coffee.print-ticket.start:
+    - receives:
+        number: 1
+        order:
+          drink: latte
+          size: medium
+          name: Ada
+      returns:
+        ticket:
+          number: 1
+          drink: latte
+          size: medium
+          name: Ada
+  coffee.prepare-drink.start:
+    - receives:
+        ticket:
+          number: 1
+          drink: latte
+          size: medium
+          name: Ada
+      fails: true
+result:
+  data:
+    payment: paid
+    receipt:
+      number: 1
+      drink: latte
+      size: medium
+      name: Ada
+      price: 350
+  errors: []
+keeps:
+  coffee.shop.register:
+    prices:
+      latte:
+        small: 300
+        medium: 350
+        large: 400
+      tea:
+        small: 200
+        medium: 250
+        large: 300
+    orders:
+      - number: 1
+        order:
+          drink: latte
+          size: medium
+          name: Ada
+        price: 350
+  coffee.shop.customer:
+    receipts:
+      - number: 1
+        drink: latte
+        size: medium
+        name: Ada
+        price: 350
+log:
+  name: coffee.order-drink
+  unit: coffee.shop.customer
+  status: ok
+  inside:
+    - name: coffee.order-drink.start
+      unit: coffee.shop.customer
+      status: ok
+      inside:
+        - name: coffee.take-order
+          unit: coffee.shop.cashier
+          status: ok
+          inside:
+            - name: coffee.take-order.start
+              unit: coffee.shop.cashier
+              status: ok
+              inside:
+                - name: coffee.price-order
+                  unit: coffee.shop.register
+                  status: ok
+                  inside:
+                    - name: coffee.price-order.start
+                      unit: coffee.shop.register
+                      status: ok
+            - name: coffee.take-order.pay
+              unit: coffee.shop.cashier
+              status: ok
+              inside:
+                - name: coffee.take-payment
+                  unit: coffee.shop.terminal
+                  status: ok
+                  inside:
+                    - name: coffee.take-payment.start
+                      unit: coffee.shop.terminal
+                      status: ok
+            - name: coffee.take-order.paid
+              unit: coffee.shop.cashier
+              status: ok
+            - name: coffee.take-order.record
+              unit: coffee.shop.cashier
+              status: ok
+              inside:
+                - name: coffee.record-order
+                  unit: coffee.shop.register
+                  status: ok
+                  inside:
+                    - name: coffee.record-order.start
+                      unit: coffee.shop.register
+                      status: ok
+                    - name: coffee.record-order.ticket
+                      unit: coffee.shop.register
+                      status: ok
+                      inside:
+                        - name: coffee.print-ticket
+                          unit: coffee.shop.ticket-printer
+                          status: ok
+                          inside:
+                            - name: coffee.print-ticket.start
+                              unit: coffee.shop.ticket-printer
+                              status: ok
+                            - name: coffee.print-ticket.tell
+                              unit: coffee.shop.ticket-printer
+                              status: ok
+                              inside:
+                                - name: coffee.prepare-drink
+                                  unit: coffee.shop.barista
+                                  status: error
+                                  inside:
+                                    - name: coffee.prepare-drink.start
+                                      unit: coffee.shop.barista
+                                      status: error
+                    - name: coffee.record-order.print
+                      unit: coffee.shop.register
+                      status: ok
+                      inside:
+                        - name: coffee.print-receipt
+                          unit: coffee.shop.receipt-printer
+                          status: ok
+                          inside:
+                            - name: coffee.print-receipt.start
+                              unit: coffee.shop.receipt-printer
+                              status: ok
+    - name: coffee.order-drink.got
+      unit: coffee.shop.customer
+      status: ok
+    - name: coffee.order-drink.keep
+      unit: coffee.shop.customer
+      status: ok

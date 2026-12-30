@@ -1,0 +1,316 @@
+# Moving a running execution
+
+An execution stays on the plan it was admitted with. A new version of the
+workflow never disturbs it. That is the default, and it is the right choice
+for almost every change.
+
+Sometimes a defect sits in a part that a running execution has not reached
+yet. An operator can then move that one execution to a corrected plan, to a
+corrected deployment or to both. The move is explicit, checked and recorded
+in the history. An engine never does it on its own.
+
+## The check
+
+[`checkMigration`](../tools/migrate.mjs) replays the record under both plans
+and compares what happened. Everything the run has done must be the same.
+Everything it has not reached may change.
+
+The check is given the record with its trusted admission, both plans with
+their locked resources, and the deployment revision that the move puts in
+force. The deployment in force is `current.deployment` of the admission, or
+`deployment` of the header if the run has not moved. The check asks whether
+the two deployment revisions are equal. A move that names no deployment
+keeps the one in force. Of the deployments themselves the check reads
+only what they bind to the slots, for [open calls](#open-calls).
+
+First apply these rules in order. None of them names a step.
+
+| Reason | Applies when |
+| --- | --- |
+| `CLOSED`, `CANCELLED` | The run has ended, or cancellation was requested |
+| `SAME_PLAN` | Both plan revisions are equal, and the deployment of the move is the one in force |
+| `UNSUPPORTED_VERSION` | The new plan has an earlier schema version than the plan in force |
+| `CONTRACT_CHANGED` | `provides` differs, or the content of a schema it refers to |
+
+Then drop recorded `transition` events and list the facts of each plan in
+replay order. A history without them therefore gives the same verdict.
+
+- **A step with calls, a wait or an approval** gives one fact when it begins,
+  before the fact of its edge. A loop gives one for each iteration. The fact
+  has the `step` and the item path `[]`, also in a loop. Once the record has
+  a claim for one of its members it also has:
+  - `join`, the join of a map or parallel step
+  - `calls`, one digest for each member in position order, also for a member
+    that is a [check](checks.md). It covers [the request](#the-request) that
+    the host receives, without the name of the slot
+  - for the step where the run waits, `stopRule`, if a recorded failure has
+    stopped the join. It is `firstRecorded` before 1.2.0 and
+    `lowestPosition` since, see [several failures](outcomes.md#several-failures-in-one-join)
+  - for that step also `contracts`, the content of every schema that each
+    request refers to, directly or through other schemas
+- **An edge taken** gives the `step`, `itemPath`, `edge` and `reads` of its
+  [transition](trace.md), and `outcome`, all that later steps can read of it.
+
+A step that is due but was never claimed is only a position, so its input may
+change. Steps such as `decide` that need no answer count as taken as soon as
+the record determines them.
+
+The content of a schema is its text in the lock. The check compares texts and
+validates no value with them, so it refuses no keyword. Replay under each
+plan still applies [the rules of that plan](checking.md#exact-rules).
+
+The move is allowed if both lists and the open effect IDs are equal, the
+new plan can replay the record, and every [open call](#open-calls) keeps
+the binding of its slot.
+
+If the new plan cannot read the record to its end, its list ends with the
+fact of the step where it stops. That fact has no `stopRule` and no
+`contracts`, and the two are not compared at that step. If the new plan
+can read nothing of the record, the verdict names no step.
+
+### The request
+
+The digest in `calls` is the [plan digest](plans.md) of an object with
+exactly these fields. The digest sorts them, so they have no order. A
+verdict depends only on whether two such digests are equal, so an
+implementation may compare the fields instead.
+
+| Field | Content | Present |
+| --- | --- | --- |
+| `step` | ID of the step | Always |
+| `itemPath` | `[]`, or the position in a map or a parallel step, or the iteration of a loop, as `[i]` | Always |
+| `effect` | [Effect ID](advanced.md#occurrences-signals-and-restart) of the member | Always |
+| `branch` | Name of the member | In a parallel step |
+| `input` | The input value | For a call |
+| `operation` | `operation` of the step or the member, as the plan has it | For a call |
+| `reconcile` | `reconcile` of the step or the member, as the plan has it | If the plan has one there |
+| `businessKey` | Value of the [business key](writes.md) in the input | If the operation declares one |
+| `wait` | `wait` of the step, as the plan has it | For a wait |
+| `correlation` | The correlation value | For a wait |
+| `approval` | `approval` of the step, as the plan has it | For an approval |
+| `subject` | Plan digest of the subject value | For an approval |
+
+The name of a parallel member is covered. It is part of the request, and
+the result of the member is kept under it. A plan that renames a member of a
+step with a claim therefore gives `CALLS_CHANGED`. The name of the slot is
+not covered. It says which requirement the member uses, and the operation
+behind it is covered.
+
+### Open calls
+
+An attempt is settled only under the binding it was sent under. Only the
+provider that got the request knows its effect ID. Another provider
+honestly reports that it never started, and the call would be sent again.
+A call to a workflow is no different: its child is the workflow that the
+slot was bound to.
+
+An open call is one with a claim that no event has settled or fenced as not
+started. The binding of its slot must be the same in the deployment in
+force and in the deployment of the move, whether the slot is bound to a
+provider or to a workflow. The binding is the entry of the slot in the
+[binding document](provider-bindings.md), without the name of the slot,
+because a new plan may name the slot differently. Two bindings are the same
+if they are equal member by member.
+
+Otherwise the move is refused with `BINDING_CHANGED` and `effects`, the
+sorted effect IDs of every such call. This holds for a move of any kind,
+not only for one of the deployment alone. To bind a slot to something else,
+wait until no call of the slot is open, or settle those calls under the
+binding in force. A call that is due and has no claim is not open, and
+neither is one whose last attempt was fenced. A wait and an approval have
+no slot.
+
+The check applies the rule when it is given what both deployments bind: the
+binding in force for each slot of the old plan, and the binding of the move
+for each slot of the new plan. A slot without a binding there counts as
+changed. The host gives both for every move. The rule comes last, so a
+difference between the plans is reported first. The proof stays as it is.
+
+## The verdict
+
+An allowed move returns a proof and its [digest](plans.md). Store the proof
+next to the payloads.
+
+| Field | Content |
+| --- | --- |
+| `from`, `to` | Both plan revisions |
+| `version` | Number of events the check covers |
+| `transitions` | Every edge taken, in the form of the `transition` event |
+| `open` | Sorted effect IDs of the open calls |
+
+`transitions` holds `step`, `itemPath`, `edge` and `reads` only.
+
+Otherwise the verdict names the step and item path of the first fact in the
+old plan that differs, and the first reason that applies to it.
+
+1. `PATH_CHANGED`: another step or edge comes at this point.
+2. `JOIN_CHANGED`: `join` or `stopRule` differs.
+3. `CALLS_CHANGED`: `calls` differs.
+4. `CONTRACT_CHANGED`: `contracts` differs.
+5. `READS_CHANGED`: `reads` differs.
+6. `OUTCOME_CHANGED`: `outcome` differs.
+7. The code of the replay error, if the new plan stops reading the record
+   here. For example `INVALID_CLAIM` if fewer calls may now be open.
+
+`BINDING_CHANGED` names no step. It has `effects`, as
+[above](#open-calls).
+
+If an edge now leads to another step, the difference shows at the step that
+the old plan went to.
+
+## The move
+
+1. Admit the deployment of the move as for a new run. It has passed
+   [preparation](package.md#several-workflows) and
+   [provider admission](provider-bindings.md#admission-protocol), and one
+   of its workflows has the plan `to`. Otherwise the move is refused with
+   `DEPLOYMENT_REFUSED` and `reasons`, the code of every refusal there.
+   Examples are `WRONG_PORT` for a slot with a workflow of another
+   contract, `CYCLE`, and `PLAN_MISMATCH` for a deployment that holds
+   another plan for the workflow.
+2. Check the committed history at its current version, with what both
+   deployments bind.
+3. Append `migrated` with `from`, `to`, the new `deployment` revision and the
+   `proof` digest, only if the version is still the same. Otherwise check
+   again. In the same commit store `{ revision, deployment }` as `current` in
+   the trusted admission.
+4. Continue with the new plan and deployment.
+
+The first step is the gate of every new run. Without it a move could put a
+deployment in force that no run may start under. A workflow of another
+contract in a slot would be started as a child and do its work, and its
+caller could not take the result. The check does not repeat this step,
+because it reads no package. An auditor who has the deployments can admit
+each one again.
+
+Replay compares `current` with the last `migrated` event, and rejects the old
+plan with `WRONG_PLAN`. A run can move more than once. A 1.0.0 history
+continues at 1.1.0, with its earlier events unchanged.
+
+## The deployment alone
+
+A deployment decides who fulfils each slot. A move can change it and keep
+the plan: `from` and `to` are then the plan in force, and the deployment
+revision is another one. This is how a correction in a called workflow
+reaches a parent that is running. Once no call of the slot is open, the new
+deployment binds the slot to the corrected workflow, and every child that
+starts from then on is that one.
+
+- The deployment is admitted first, as for any move.
+- `CLOSED`, `CANCELLED` and `SAME_PLAN` apply as for any move.
+- Nothing of the plan can differ, so the check allows it, unless an
+  [open call](#open-calls) would get another binding.
+- The proof has the same fields, with `from` equal to `to`. It proves the
+  state of the record at the move and nothing of either deployment. The
+  deployment is in the `migrated` event. The trusted admission holds only
+  the last one in `current`, so an earlier one rests on the record.
+- The `migrated` event records the new deployment, `current` names it, and
+  the [audit](#audit) repeats the check as for any move.
+
+A `migrated` event that changes neither the plan nor the deployment is
+refused by replay with `WRONG_MIGRATION`. After a move of the deployment
+alone replay takes the same plan, with an admission whose `current` names
+the new deployment.
+
+## Runs that call each other
+
+A [child run](children.md) and its parent are two runs. Each one moves by
+itself, with its own check, and no check reads the other run.
+
+**The parent moves.** For the check, an open call to a workflow is an open
+call like any other. `calls`, `contracts` and the open effect IDs decide.
+
+- The `parent` header of the child names the call as its delivery does: the
+  execution of the parent, the revision in the header of the parent's
+  history, the step, the item path and the effect. A move changes none of
+  them. The revision is never the plan in force. So the child is still the
+  child, under the same ID.
+- Nothing of the child is compared with the new plan of the parent. A
+  child that has started goes on under its own admission, with its own
+  plan revision and deployment.
+- The slot of an open call [keeps its binding](#open-calls), so the child
+  of a call is always the workflow that the slot was bound to at the claim.
+  A child is admitted with the deployment in force of the parent at that
+  moment. In the records, the deployment in the header of a child is
+  therefore one that was in force for its parent between the claim that
+  started it and the event that settles the call.
+  [The audit of a child](#a-child-and-its-parent) checks this.
+
+**The child moves.** Its own check decides. `CONTRACT_CHANGED` refuses a
+plan that provides something else, down to the schemas, so the caller still
+gets what the contract says. The caller does not look at the plan or the
+deployment of the child. It records nothing when the child moves, and it
+takes the result by the contract. The `parent` header of the child stays as
+it is.
+
+A correction that needs both runs is two moves, each with its own check, in
+either order.
+
+**Chains of calls.** Preparation allows no cycle and at most 8 workflows in
+a chain of calls. That holds within one deployment. A move admits its
+deployment and looks at no other run, so it holds for each deployment and
+not for a tree of runs. A child keeps the deployment that it was admitted
+with, and its own children start under the deployment in force for it. A
+chain of runs can so pass through several deployments. It can be longer
+than 8 and come back to a workflow, once for each move. It still ends,
+because every deployment ends its own chains and only a move joins two of
+them.
+
+## Audit
+
+Replay trusts `current` in the admission. It does not repeat the check, because
+it has only one of the plans. An auditor who has all of them can.
+`auditMigrations` goes through the `migrated` events, checks the record before
+each one again and compares the digest. A move with another proof, or at
+another point of the record, is an `INVALID_PROOF`.
+
+The proof does not cover what a deployment binds. An auditor who has the
+deployments gives what each one binds, and the audit repeats the rule for
+[open calls](#open-calls) at every move. A move
+that broke it is a `BINDING_CHANGED`, with the sequence of the event.
+
+### A child and its parent
+
+Each run of a tree passes replay and this audit by itself. What ties a
+child to its parent is checked with both records. `auditChild` takes the
+two runs, each with its history, admission and payloads.
+
+| Code | Meaning |
+| --- | --- |
+| `WRONG_CHILD` | No claim of the parent names the run as its child, the `parent` header of the run does not name that call, the run was started with another input than the call sent, or the parent recorded another result than the run ended with |
+| `WRONG_DEPLOYMENT` | The deployment in the header of the run was not in force for the parent between that claim and the event that settles the call |
+| `WRONG_WORKFLOW` | No such deployment binds the plan revision in the header of the run to the slot of the call |
+
+The claim that started a child is the last one that names it and was not
+fenced: a fence follows a lookup that found no run. The call is settled by
+its `succeeded` or `failed` event. A record without one is open to its end.
+The deployments in force in that time are the one at the claim and the one
+of every `migrated` event in between.
+
+The input and the result are compared by an auditor who has the plans. The
+input in the header of the child must equal the input of the call under the
+plan of the parent. The event that settles the call must be what the
+[outcome table](children.md#outcome) gives for the last event of the child.
+A result that the parent recorded as an answer that cannot be used is not
+compared. `WRONG_WORKFLOW` needs what each deployment binds as well. The
+first two comparisons and the deployment need the two records alone.
+
+This also guards the deployment of an earlier move. The proof does not
+cover it, and the trusted admission holds only the last one. A record whose
+earlier `migrated` event names another deployment no longer fits a child
+that started under the real one.
+
+## Identity after a move
+
+The execution ID, the header and every effect ID stay as they are. Effect IDs
+of open and of future calls are derived from the revision in the header, not
+from the plan in force. Deliveries and checkpoints carry the header revision
+as well. A provider therefore sees no difference, a retry after the move is
+recognized as the same effect, and [child runs](children.md) keep their ID
+and their `parent` header.
+
+## Vectors
+
+The vectors are in [migrations.json](../conformance/migrations.json), see
+[what an engine must pass](vectors.md). The functions are in
+[migrate.mjs](../tools/migrate.mjs).

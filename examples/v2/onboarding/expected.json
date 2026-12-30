@@ -1,0 +1,34 @@
+{
+  "findings": [],
+  "start": [
+    {
+      "procedure": "org.example.onboard-employee",
+      "unit": "org.example.company.people"
+    }
+  ],
+  "implement": [
+    "org.example.onboard-employee.wait",
+    "org.example.create-account.start",
+    "org.example.prepare-laptop.start",
+    "org.example.enroll-in-payroll.start",
+    "org.example.send-welcome.start"
+  ],
+  "repeatable": [
+    "org.example.onboard-employee.wait"
+  ],
+  "keep": [
+    {
+      "unit": "org.example.company.it",
+      "name": "accounts",
+      "given": false
+    },
+    {
+      "unit": "org.example.company.finance",
+      "name": "payroll",
+      "given": false
+    }
+  ],
+  "give": [],
+  "hear": [],
+  "decisions": []
+}

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="definitions" targetNamespace="urn:sops:org.example.sync">
+  <bpmn:process id="org.example.sync-customers" name="Sync customers" isExecutable="false">
+    <bpmn:documentation>Copies every customer changed since the last sync, page by page.</bpmn:documentation>
+    <bpmn:startEvent id="asked" name="Sync customers is asked for"><bpmn:outgoing>flow_1</bpmn:outgoing></bpmn:startEvent>
+    <bpmn:task id="step_start" name="start"><bpmn:documentation>The job gets the time of the last sync and notes the time of this one.
+writes: since at /data/since, started at /data/started</bpmn:documentation><bpmn:incoming>flow_1</bpmn:incoming><bpmn:outgoing>flow_2</bpmn:outgoing></bpmn:task>
+    <bpmn:callActivity id="step_fetch" name="List changed customers (Sales system)" calledElement="org.example.list-changed-customers"><bpmn:documentation>The job asks the sales system for the next page of changed customers and waits.
+reads: since at /data/since, page at /data/next
+writes: customers at /data/customers, next at /data/next</bpmn:documentation><bpmn:incoming>flow_2</bpmn:incoming><bpmn:incoming>flow_7</bpmn:incoming><bpmn:outgoing>flow_3</bpmn:outgoing></bpmn:callActivity>
+    <bpmn:callActivity id="step_copy" name="Save customer (Billing system)" calledElement="org.example.save-customer"><bpmn:documentation>The job writes each customer of the page into the billing system, five at a time.
+reads: customer at /data/customers
+writes: result at /data/results
+at most 5 at the same time</bpmn:documentation><bpmn:incoming>flow_3</bpmn:incoming><bpmn:outgoing>flow_4</bpmn:outgoing><bpmn:multiInstanceLoopCharacteristics isSequential="false"/></bpmn:callActivity>
+    <bpmn:task id="step_count" name="count"><bpmn:documentation>The job adds the results of the page to the totals of the run.
+reads: results at /data/results, totals at /data/totals
+writes: totals at /data/totals</bpmn:documentation><bpmn:incoming>flow_4</bpmn:incoming><bpmn:outgoing>flow_5</bpmn:outgoing></bpmn:task>
+    <bpmn:businessRuleTask id="step_more" name="more"><bpmn:documentation>Decides whether another page must be fetched.
+reads: next at /data/next</bpmn:documentation><bpmn:incoming>flow_5</bpmn:incoming><bpmn:outgoing>flow_6</bpmn:outgoing></bpmn:businessRuleTask>
+    <bpmn:exclusiveGateway id="step_more_way"><bpmn:incoming>flow_6</bpmn:incoming><bpmn:outgoing>flow_7</bpmn:outgoing><bpmn:outgoing>flow_8</bpmn:outgoing></bpmn:exclusiveGateway>
+    <bpmn:task id="step_mark" name="mark"><bpmn:documentation>The job keeps the time of this sync as the time of the last one.
+reads: started at /data/started</bpmn:documentation><bpmn:incoming>flow_8</bpmn:incoming><bpmn:outgoing>flow_9</bpmn:outgoing></bpmn:task>
+    <bpmn:sendTask id="step_report" name="Send report (Mailer)"><bpmn:documentation>The job asks for the report to be sent and does not wait.
+reads: totals at /data/totals</bpmn:documentation><bpmn:incoming>flow_9</bpmn:incoming><bpmn:outgoing>flow_10</bpmn:outgoing></bpmn:sendTask>
+    <bpmn:endEvent id="step_end" name="end"><bpmn:incoming>flow_10</bpmn:incoming></bpmn:endEvent>
+    <bpmn:sequenceFlow id="flow_1" sourceRef="asked" targetRef="step_start"/>
+    <bpmn:sequenceFlow id="flow_2" sourceRef="step_start" targetRef="step_fetch"/>
+    <bpmn:sequenceFlow id="flow_3" sourceRef="step_fetch" targetRef="step_copy"/>
+    <bpmn:sequenceFlow id="flow_4" sourceRef="step_copy" targetRef="step_count"/>
+    <bpmn:sequenceFlow id="flow_5" sourceRef="step_count" targetRef="step_more"/>
+    <bpmn:sequenceFlow id="flow_6" sourceRef="step_more" targetRef="step_more_way"/>
+    <bpmn:sequenceFlow id="flow_7" sourceRef="step_more_way" targetRef="step_fetch" name="fetch"/>
+    <bpmn:sequenceFlow id="flow_8" sourceRef="step_more_way" targetRef="step_mark" name="mark"/>
+    <bpmn:sequenceFlow id="flow_9" sourceRef="step_mark" targetRef="step_report"/>
+    <bpmn:sequenceFlow id="flow_10" sourceRef="step_report" targetRef="step_end"/>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="diagram">
+    <bpmndi:BPMNPlane id="plane" bpmnElement="org.example.sync-customers">
+      <bpmndi:BPMNShape id="shape_asked" bpmnElement="asked"><dc:Bounds x="92" y="82" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_step_start" bpmnElement="step_start"><dc:Bounds x="240" y="60" width="100" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_step_fetch" bpmnElement="step_fetch"><dc:Bounds x="420" y="60" width="100" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_step_copy" bpmnElement="step_copy"><dc:Bounds x="600" y="60" width="100" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_step_count" bpmnElement="step_count"><dc:Bounds x="780" y="60" width="100" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_step_more" bpmnElement="step_more"><dc:Bounds x="960" y="60" width="100" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_step_more_way" bpmnElement="step_more_way" isMarkerVisible="true"><dc:Bounds x="1165" y="75" width="50" height="50"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_step_mark" bpmnElement="step_mark"><dc:Bounds x="1320" y="60" width="100" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_step_report" bpmnElement="step_report"><dc:Bounds x="1500" y="60" width="100" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="shape_step_end" bpmnElement="step_end"><dc:Bounds x="1712" y="82" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="edge_flow_1" bpmnElement="flow_1"><di:waypoint x="128" y="100"/><di:waypoint x="240" y="100"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_2" bpmnElement="flow_2"><di:waypoint x="340" y="100"/><di:waypoint x="420" y="100"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_3" bpmnElement="flow_3"><di:waypoint x="520" y="100"/><di:waypoint x="600" y="100"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_4" bpmnElement="flow_4"><di:waypoint x="700" y="100"/><di:waypoint x="780" y="100"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_5" bpmnElement="flow_5"><di:waypoint x="880" y="100"/><di:waypoint x="960" y="100"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_6" bpmnElement="flow_6"><di:waypoint x="1060" y="100"/><di:waypoint x="1165" y="100"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_7" bpmnElement="flow_7"><di:waypoint x="1215" y="100"/><di:waypoint x="1229" y="100"/><di:waypoint x="1229" y="184"/><di:waypoint x="392" y="184"/><di:waypoint x="392" y="100"/><di:waypoint x="420" y="100"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_8" bpmnElement="flow_8"><di:waypoint x="1215" y="100"/><di:waypoint x="1320" y="100"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_9" bpmnElement="flow_9"><di:waypoint x="1420" y="100"/><di:waypoint x="1500" y="100"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="edge_flow_10" bpmnElement="flow_10"><di:waypoint x="1600" y="100"/><di:waypoint x="1712" y="100"/></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

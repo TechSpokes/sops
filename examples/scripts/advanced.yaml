@@ -1,0 +1,31 @@
+# See docs/testing.md.
+schemaVersion: 1.0.0
+workflow: ../workflows/advanced.yaml
+dependencies: ../plans
+cases:
+  - name: no confirmation needed
+    input: { title: Launch, requirements: [{ id: 1 }, { id: 2 }], confirm: false }
+    answers:
+      review/0: { ok: { finding: first } }
+      review/1: { error: { code: unresolved, value: { reason: unclear } } }
+    expect: { status: returned, step: complete }
+  - name: confirmed, refined once and approved
+    input: { title: Launch, requirements: [], confirm: true }
+    answers:
+      response: { signal: { kind: reply, value: { done: false } } }
+      refine/0: { ok: { done: true } }
+      checks/left: { ok: { side: left } }
+      checks/right: { ok: { side: right } }
+      sign: { signal: { kind: approved } }
+    order: [checks/right, checks/left]
+    expect: { status: returned, step: complete, value: { findings: [], last: { kind: empty } } }
+  - name: nobody replies
+    input: { title: Launch, requirements: [], confirm: true }
+    answers:
+      response: { signal: { kind: timeout } }
+    expect: { status: terminated, step: unresolved, code: unresolved, value: { reason: incomplete } }
+samples:
+  review: { ok: {}, errors: { unresolved: { reason: unclear } } }
+  response: { ok: { done: true }, alternatives: [{ done: false }] }
+  refine: { ok: { done: true }, alternatives: [{ done: false }], errors: { unresolved: { reason: unclear } } }
+  checks: { ok: {}, errors: { unresolved: { reason: unclear } } }

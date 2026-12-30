@@ -1,0 +1,80 @@
+# Every path through the coffee shop. See docs/testing.md.
+schemaVersion: 1.0.0
+workflow: ../workflows/coffee-shop.yaml
+dependencies: ../plans
+cases:
+  - name: validatePayment fails
+    input: { order: A }
+    answers:
+      validatePayment: { error: { code: declined, value: { reason: test } } }
+    expect: { status: terminated, step: paymentFailed, code: declined }
+  - name: recordOrder fails
+    input: { order: A }
+    answers:
+      validatePayment: { ok: {} }
+      recordOrder: { error: { code: unavailable, value: { reason: test } } }
+    expect: { status: terminated, step: serviceFailed, code: unavailable }
+  - name: printReceipt fails
+    input: { order: A }
+    answers:
+      validatePayment: { ok: {} }
+      recordOrder: { ok: { receipt: R1 } }
+      printReceipt: { error: { code: unavailable, value: { reason: test } } }
+    expect: { status: terminated, step: serviceFailed, code: unavailable }
+  - name: registerTicket fails
+    input: { order: A }
+    answers:
+      validatePayment: { ok: {} }
+      recordOrder: { ok: { receipt: R1 } }
+      printReceipt: { ok: {} }
+      registerTicket: { error: { code: unavailable, value: { reason: test } } }
+    expect: { status: terminated, step: serviceFailed, code: unavailable }
+  - name: prepareBeverage fails
+    input: { order: A }
+    answers:
+      validatePayment: { ok: {} }
+      recordOrder: { ok: { receipt: R1 } }
+      printReceipt: { ok: {} }
+      registerTicket: { ok: {} }
+      prepareBeverage: { error: { code: unavailable, value: { reason: test } } }
+    expect: { status: terminated, step: serviceFailed, code: unavailable }
+  - name: brew fails
+    input: { order: A }
+    answers:
+      validatePayment: { ok: {} }
+      recordOrder: { ok: { receipt: R1 } }
+      printReceipt: { ok: {} }
+      registerTicket: { ok: {} }
+      prepareBeverage: { ok: {} }
+      brew: { error: { code: unavailable, value: { reason: test } } }
+    expect: { status: terminated, step: serviceFailed, code: unavailable }
+  - name: deliver fails
+    input: { order: A }
+    answers:
+      validatePayment: { ok: {} }
+      recordOrder: { ok: { receipt: R1 } }
+      printReceipt: { ok: {} }
+      registerTicket: { ok: {} }
+      prepareBeverage: { ok: {} }
+      brew: { ok: {} }
+      deliver: { error: { code: unavailable, value: { reason: test } } }
+    expect: { status: terminated, step: serviceFailed, code: unavailable }
+  - name: order complete
+    input: { order: A }
+    answers:
+      validatePayment: { ok: {} }
+      recordOrder: { ok: { receipt: R1 } }
+      printReceipt: { ok: {} }
+      registerTicket: { ok: {} }
+      prepareBeverage: { ok: {} }
+      brew: { ok: {} }
+      deliver: { ok: {} }
+    expect: { status: returned, step: complete, value: { receipt: R1 } }
+samples:
+  validatePayment: { ok: {}, errors: { declined: { reason: test } } }
+  recordOrder: { ok: { receipt: R1 }, errors: { unavailable: { reason: test } } }
+  printReceipt: { ok: {}, errors: { unavailable: { reason: test } } }
+  registerTicket: { ok: {}, errors: { unavailable: { reason: test } } }
+  prepareBeverage: { ok: {}, errors: { unavailable: { reason: test } } }
+  brew: { ok: {}, errors: { unavailable: { reason: test } } }
+  deliver: { ok: {}, errors: { unavailable: { reason: test } } }

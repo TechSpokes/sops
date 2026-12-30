@@ -11,7 +11,8 @@ Keep existing 1.0.0 sources, locked plans, distributions and executions pinned.
 Opt in by changing the document version to 1.1.0, recompiling, checking
 requirements and pinning the new plan and deployment revisions. A version
 change alone changes the revision. Resume existing executions with their
-original plans. Reject unsupported versions before dispatch.
+original plans. An operator can move a single open run after an explicit
+[check](migration.md). Reject unsupported versions before dispatch.
 
 Load the new [workflow](../schemas/workflow/1.1.0.schema.json) and
 [plan](../schemas/plan/1.1.0.schema.json) schemas alongside their 1.0.0

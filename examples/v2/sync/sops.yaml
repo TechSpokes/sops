@@ -1,0 +1,189 @@
+# A job that copies changed customers from one system into another, page by
+# page, and goes on when one customer is refused. Written in SOPs 2.0.0.
+# See docs/v2/examples.md.
+sops: 2.0.0
+id: org.example.sync
+name: Customer sync
+definition: Copies the customers that changed in the sales system into the billing system.
+
+provides:
+  - procedure: org.example.sync-customers
+    definition: The sync copies the customers changed since the last time.
+    details: When it runs is not said here. Whoever runs the system starts it, every night for example.
+
+units:
+  - id: org.example.sync.job
+    name: Sync job
+    definition: The job that copies changed customers.
+    procedures:
+      - id: org.example.sync-customers
+        name: Sync customers
+        definition: Copies every customer changed since the last sync, page by page.
+        context:
+          schema: { $ref: schemas.yaml#/components/schemas/SyncCustomersContext }
+        steps:
+          start:
+            definition: The job gets the time of the last sync and notes the time of this one.
+            writes: { since: /data/since, started: /data/started }
+            redirects: [ fetch ]
+            expects: { $ref: schemas.yaml#/components/schemas/Times }
+            operation:
+              definition: Returns the time of the last sync as `since`, and the time now as `started`.
+              details: Before the first sync there is no last time. Then `since` does not come back, and every customer counts as changed.
+              retrieves: { last-sync: { $ref: schemas.yaml#/components/schemas/Time } }
+          fetch:
+            definition: The job asks the sales system for the next page of changed customers and waits.
+            reads: { since: /data/since, page: /data/next }
+            writes: { customers: /data/customers, next: /data/next }
+            redirects: [ copy ]
+            calls: org.example.list-changed-customers
+          copy:
+            definition: The job writes each customer of the page into the billing system, five at a time.
+            reads: { customer: /data/customers }
+            writes: { result: /data/results }
+            redirects: [ count ]
+            each: /data/customers
+            concurrency: 5
+            calls: org.example.save-customer
+          count:
+            definition: The job adds the results of the page to the totals of the run.
+            reads: { results: /data/results, totals: /data/totals }
+            writes: { totals: /data/totals }
+            redirects: [ more ]
+            passes: { $ref: schemas.yaml#/components/schemas/PageCounted }
+            expects: { $ref: schemas.yaml#/components/schemas/TotalsGiven }
+            operation:
+              definition: Returns the totals it receives with the results of the page added. Without totals, it starts from zero.
+          more:
+            definition: Decides whether another page must be fetched.
+            reads: { next: /data/next }
+            redirects: [ fetch, mark ]
+            passes: { $ref: schemas.yaml#/components/schemas/NextGiven }
+            operation:
+              definition: Returns `fetch` when there is a next page, and `mark` when there is none.
+          mark:
+            definition: The job keeps the time of this sync as the time of the last one.
+            reads: { started: /data/started }
+            redirects: [ report ]
+            passes: { $ref: schemas.yaml#/components/schemas/StartedGiven }
+            operation:
+              definition: Stores the time it receives as the time of the last sync.
+              details: The time is the start of the run. A customer changed while the run was going is copied again the next time.
+              stores: { last-sync: { $ref: schemas.yaml#/components/schemas/Time } }
+          report:
+            definition: The job asks for the report to be sent and does not wait.
+            reads: { totals: /data/totals }
+            redirects: [ end ]
+            triggers: org.example.send-report
+          end: {}
+          error: {}
+    provides:
+      - procedure: org.example.sync-customers
+        definition: The job copies the customers changed since the last sync.
+    depends:
+      - procedure: org.example.list-changed-customers
+        definition: The job asks for a page of changed customers and waits for it.
+      - procedure: org.example.save-customer
+        definition: The job asks for one customer to be saved and waits for the result.
+    triggers:
+      - procedure: org.example.send-report
+        definition: The job asks for the report to be sent and does not wait.
+
+  - id: org.example.sync.sales
+    name: Sales system
+    definition: The outside system where customers are created and changed.
+    procedures:
+      - id: org.example.list-changed-customers
+        name: List changed customers
+        definition: Gives one page of the customers changed since a given time.
+        context:
+          schema: { $ref: schemas.yaml#/components/schemas/ListChangedCustomersContext }
+        steps:
+          start:
+            definition: The sales system gives a page of changed customers.
+            reads: { since: /parameters/since, page: /parameters/page }
+            writes: { customers: /data/customers, next: /data/next }
+            redirects: [ end ]
+            passes: { $ref: schemas.yaml#/components/schemas/ListChangedCustomersParameters }
+            expects: { $ref: schemas.yaml#/components/schemas/ListChangedCustomersData }
+            operation:
+              definition: Returns the customers of one page changed since the time it receives, and the mark of the next page.
+              details: On the last page the mark of the next page is null. It always comes back, so the mark of the page before never stays.
+              repeatable: true
+          end: {}
+          error: {}
+    provides:
+      - procedure: org.example.list-changed-customers
+        definition: The sales system answers with one page of changed customers.
+
+  - id: org.example.sync.billing
+    name: Billing system
+    definition: The outside system that sends invoices.
+    procedures:
+      - id: org.example.save-customer
+        name: Save customer
+        definition: Creates or updates one customer, and says so. A customer the billing system refuses is a result, not an error.
+        context:
+          schema: { $ref: schemas.yaml#/components/schemas/SaveCustomerContext }
+        steps:
+          start:
+            definition: The billing system creates or updates the customer.
+            reads: { customer: /parameters/customer }
+            writes: { result: /data/result }
+            redirects: [ end ]
+            error: refused
+            passes: { $ref: schemas.yaml#/components/schemas/SaveCustomerParameters }
+            expects: { $ref: schemas.yaml#/components/schemas/SaveCustomerData }
+            operation:
+              definition: Creates the customer, or updates it when it exists, and returns `created` or `updated`.
+              details: Saving the same customer twice leaves it as it is.
+              repeatable: true
+          refused:
+            definition: The billing system could not save the customer. The result says so, and the others go on.
+            writes: { result: /data/result }
+            redirects: [ end ]
+            expects: { $ref: schemas.yaml#/components/schemas/SaveCustomerData }
+            operation:
+              definition: Returns `refused`.
+          end: {}
+          error: {}
+    provides:
+      - procedure: org.example.save-customer
+        definition: The billing system saves one customer and answers with what it did.
+
+  - id: org.example.sync.mailer
+    name: Mailer
+    definition: The service that sends reports.
+    procedures:
+      - id: org.example.send-report
+        name: Send report
+        definition: Sends the result of a sync to the people who watch it.
+        context:
+          schema: { $ref: schemas.yaml#/components/schemas/SendReportContext }
+        steps:
+          start:
+            definition: The mailer sends the report.
+            reads: { totals: /parameters/totals }
+            redirects: [ end ]
+            passes: { $ref: schemas.yaml#/components/schemas/TotalsGiven }
+            operation:
+              definition: Sends a message with how many customers were created, updated and refused.
+          end: {}
+          error: {}
+    provides:
+      - procedure: org.example.send-report
+        definition: The mailer sends the report of a sync.
+
+wiring:
+  - procedure: org.example.sync-customers
+    unit: org.example.sync.job
+    definition: The sync is done by the sync job.
+  - procedure: org.example.list-changed-customers
+    unit: org.example.sync.sales
+    definition: Changed customers come from the sales system.
+  - procedure: org.example.save-customer
+    unit: org.example.sync.billing
+    definition: Customers are saved in the billing system.
+  - procedure: org.example.send-report
+    unit: org.example.sync.mailer
+    definition: Reports are sent by the mailer.

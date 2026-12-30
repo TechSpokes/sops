@@ -1,0 +1,147 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "https://example.org/workflows/coffee-shop/1",
+  "provides": {
+    "contract": "https://contracts.example.org/coffee/1",
+    "operation": "acceptOrder",
+    "input": {
+      "$ref": "https://schemas.example.org/order/1"
+    },
+    "output": {
+      "$ref": "https://schemas.example.org/receipt/1"
+    },
+    "errors": {
+      "declined": {
+        "$ref": "https://schemas.example.org/declined/1"
+      },
+      "unavailable": {
+        "$ref": "https://schemas.example.org/unavailable/1"
+      }
+    },
+    "interaction": "requestReply",
+    "permissions": [
+      "validatePayment",
+      "recordOrder",
+      "printReceipt",
+      "printTicket",
+      "prepareBeverage",
+      "deliverBeverage"
+    ],
+    "cancellation": "cooperative",
+    "effects": "write",
+    "idempotency": "keyed"
+  },
+  "requires": {
+    "payment": {
+      "contract": "https://contracts.example.org/payment/1",
+      "operation": "validate"
+    },
+    "register": {
+      "contract": "https://contracts.example.org/register/1",
+      "operation": "record"
+    },
+    "receipt": {
+      "contract": "https://contracts.example.org/printer/1",
+      "operation": "printReceipt"
+    },
+    "ticket": {
+      "contract": "https://contracts.example.org/printer/1",
+      "operation": "printTicket"
+    },
+    "barista": {
+      "contract": "https://contracts.example.org/barista/1",
+      "operation": "prepare"
+    },
+    "server": {
+      "contract": "https://contracts.example.org/server/1",
+      "operation": "deliver"
+    }
+  },
+  "start": "validatePayment",
+  "steps": {
+    "validatePayment": {
+      "actor": "cashier",
+      "call": "payment",
+      "input": {
+        "from": "/input"
+      },
+      "success": "recordOrder",
+      "error": "paymentFailed"
+    },
+    "paymentFailed": {
+      "fail": "declined",
+      "payload": {
+        "value": {
+          "reason": "declined"
+        }
+      }
+    },
+    "recordOrder": {
+      "actor": "cashier",
+      "call": "register",
+      "input": {
+        "from": "/input"
+      },
+      "success": "printReceipt",
+      "error": "serviceFailed"
+    },
+    "printReceipt": {
+      "actor": "register",
+      "call": "receipt",
+      "input": {
+        "from": "/input"
+      },
+      "success": "registerTicket",
+      "error": "serviceFailed"
+    },
+    "registerTicket": {
+      "actor": "register",
+      "call": "ticket",
+      "input": {
+        "from": "/input"
+      },
+      "success": "prepareBeverage",
+      "error": "serviceFailed"
+    },
+    "prepareBeverage": {
+      "actor": "cashier",
+      "call": "barista",
+      "input": {
+        "from": "/input"
+      },
+      "success": "brew",
+      "error": "serviceFailed"
+    },
+    "brew": {
+      "actor": "barista",
+      "call": "ticket",
+      "input": {
+        "from": "/input"
+      },
+      "success": "deliver",
+      "error": "serviceFailed"
+    },
+    "deliver": {
+      "actor": "barista",
+      "call": "server",
+      "input": {
+        "from": "/input"
+      },
+      "success": "complete",
+      "error": "serviceFailed"
+    },
+    "serviceFailed": {
+      "fail": "unavailable",
+      "payload": {
+        "value": {
+          "reason": "unavailable"
+        }
+      }
+    },
+    "complete": {
+      "return": {
+        "from": "/steps/recordOrder/output"
+      }
+    }
+  }
+}

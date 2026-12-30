@@ -1,0 +1,62 @@
+# The root depends on a procedure. Nothing is wrong: whoever runs the system gives it.
+sops: 2.0.0
+id: org.example.office
+name: Office
+definition: An office that answers letters.
+provides:
+  - procedure: org.example.answer-letter
+    definition: The office answers a letter.
+units:
+  - id: org.example.office.clerk
+    name: Clerk
+    definition: The person who answers letters.
+    procedures:
+      - id: org.example.answer-letter
+        name: Answer letter
+        definition: Writes the answer to a letter and has it filed.
+        context:
+          schema:
+            $ref: schemas.yaml#/components/schemas/AnswerLetterContext
+        steps:
+          start:
+            definition: The clerk writes the answer.
+            reads:
+              letter: /parameters/letter
+            writes:
+              answer: /data/answer
+            redirects:
+              - file
+            passes:
+              $ref: schemas.yaml#/components/schemas/LetterGiven
+            expects:
+              $ref: schemas.yaml#/components/schemas/AnswerGiven
+            operation:
+              definition: Returns an answer to the letter it receives.
+          file:
+            definition: The clerk has the answer filed and waits for its reference.
+            reads:
+              answer: /data/answer
+            writes:
+              reference: /data/reference
+            redirects:
+              - end
+            passes:
+              $ref: schemas.yaml#/components/schemas/AnswerGiven
+            expects:
+              $ref: schemas.yaml#/components/schemas/FileLetterData
+            calls: org.example.file-letter
+          end: {}
+          error: {}
+    provides:
+      - procedure: org.example.answer-letter
+        definition: The clerk answers a letter.
+    depends:
+      - procedure: org.example.file-letter
+        definition: The clerk asks for an answer to be filed and waits.
+wiring:
+  - procedure: org.example.answer-letter
+    unit: org.example.office.clerk
+    definition: Letters are answered by the clerk.
+depends:
+  - procedure: org.example.file-letter
+    definition: The office asks for an answer to be filed and waits.

@@ -1,0 +1,54 @@
+# Take an order. Large ones need a review, which is a workflow of its own.
+# See docs/children.md.
+schemaVersion: 1.2.0
+id: https://example.org/workflows/orders/1
+provides:
+  contract: https://contracts.example.org/orders/service/1
+  operation: place
+  input: { $ref: https://schemas.example.org/orders/order/1 }
+  output: { $ref: https://schemas.example.org/orders/confirmation/1 }
+  errors:
+    declined: { $ref: https://schemas.example.org/orders/reason/1 }
+    unavailable: { $ref: https://schemas.example.org/orders/origin/1 }
+  interaction: requestReply
+  permissions: []
+  cancellation: cooperative
+  effects: write
+  idempotency: keyed
+  businessKey: /order
+requires:
+  limit: { contract: https://example.org/sops/contracts/checks/1, operation: integerGreaterThan }
+  review: { contract: https://contracts.example.org/orders/review/1, operation: review }
+  payments: { contract: https://contracts.example.org/orders/payments/1, operation: charge }
+start: compare
+steps:
+  # The engine evaluates this check itself. It declares no error.
+  compare:
+    call: limit
+    input: { object: { value: { from: /input/amount }, than: { value: 100 } } }
+    success: large
+  large:
+    decide: { from: /steps/compare/output/result }
+    then: review
+    else: charge
+  # Bound to review.yaml. The parent waits as long as the child does.
+  review:
+    call: review
+    input: { from: /input }
+    success: charge
+    error: declined
+    fault: unavailable
+  charge:
+    call: payments
+    input: { from: /input }
+    success: placed
+    error: declined
+    fault: unavailable
+  placed:
+    return: { object: { receipt: { from: /steps/charge/output/receipt } } }
+  declined:
+    fail: declined
+    payload: { from: /entry/value }
+  unavailable:
+    fail: unavailable
+    payload: { object: { step: { from: /entry/step }, code: { from: /entry/code } } }

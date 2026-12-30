@@ -1,0 +1,25 @@
+# See docs/testing.md.
+schemaVersion: 1.0.0
+workflow: ../workflows/coffee-payment.yaml
+dependencies: ../plans
+cases:
+  - name: payment declined
+    input: { order: A }
+    answers:
+      validatePayment: { error: { code: declined, value: { reason: expired } } }
+    expect: { status: terminated, step: paymentFailed, code: declined }
+  - name: register down
+    input: { order: A }
+    answers:
+      validatePayment: { ok: {} }
+      recordOrder: { error: { code: unavailable, value: { reason: offline } } }
+    expect: { status: terminated, step: registerFailed, code: unavailable }
+  - name: order recorded
+    input: { order: A }
+    answers:
+      validatePayment: { ok: {} }
+      recordOrder: { ok: { receipt: R1 } }
+    expect: { status: returned, step: complete, value: { receipt: R1 } }
+samples:
+  validatePayment: { ok: {}, errors: { declined: { reason: expired } } }
+  recordOrder: { ok: { receipt: R1 }, errors: { unavailable: { reason: offline } } }

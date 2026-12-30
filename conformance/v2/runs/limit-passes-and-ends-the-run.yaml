@@ -1,0 +1,80 @@
+# One of three procedures does not answer in time and no step handles it. The run ends with the error, and the work that was done is not undone.
+document: ../../../examples/v2/onboarding/sops.yaml
+start:
+  procedure: org.example.onboard-employee
+  authority: hiring manager
+  parameters:
+    employee:
+      name: Ada Park
+      first-day: "2030-02-11"
+answers:
+  org.example.prepare-laptop.start:
+    - receives:
+        employee:
+          name: Ada Park
+          first-day: "2030-02-11"
+      silent: true
+  org.example.create-account.start:
+    - receives:
+        employee:
+          name: Ada Park
+          first-day: "2030-02-11"
+      returns:
+        account: ada.park
+      stores:
+        accounts:
+          ada.park: Ada Park
+  org.example.enroll-in-payroll.start:
+    - receives:
+        employee:
+          name: Ada Park
+          first-day: "2030-02-11"
+      returns:
+        payroll:
+          first-pay: "2030-02-28"
+      stores:
+        payroll:
+          - name: Ada Park
+            first-pay: "2030-02-28"
+result:
+  error:
+    type: time
+    instance: org.example.onboard-employee.start
+keeps:
+  org.example.company.it:
+    accounts:
+      ada.park: Ada Park
+  org.example.company.finance:
+    payroll:
+      - name: Ada Park
+        first-pay: "2030-02-28"
+log:
+  name: org.example.onboard-employee
+  unit: org.example.company.people
+  status: error
+  inside:
+    - name: org.example.onboard-employee.start
+      unit: org.example.company.people
+      status: error
+      inside:
+        - name: org.example.create-account
+          unit: org.example.company.it
+          status: ok
+          inside:
+            - name: org.example.create-account.start
+              unit: org.example.company.it
+              status: ok
+        - name: org.example.prepare-laptop
+          unit: org.example.company.it
+          status: unset
+          inside:
+            - name: org.example.prepare-laptop.start
+              unit: org.example.company.it
+              status: unset
+        - name: org.example.enroll-in-payroll
+          unit: org.example.company.finance
+          status: ok
+          inside:
+            - name: org.example.enroll-in-payroll.start
+              unit: org.example.company.finance
+              status: ok

@@ -1,0 +1,3421 @@
+{
+  "plans": {
+    "parent": {
+      "plan": {
+        "catalogIntegrity": "sha256-d35eb92594fab25cba6c224fd36af73078bd0139e9d9ea178196e76235c5349a",
+        "lock": {
+          "entry": "org.example.orders",
+          "lockVersion": "1.0.0",
+          "resources": [
+            {
+              "alias": "org.example.orders",
+              "dialect": "https://json-schema.org/draft/2020-12/schema",
+              "id": "https://schemas.example.org/orders/payloads/1",
+              "imports": [
+                "org.example.sops.checks"
+              ],
+              "integrity": "sha256-d441ade6c292ce88ef41ef43455012073fc405f5fe30d950b74bfe4f1d8257aa",
+              "retrieval": "https://schemas.example.org/orders/payloads/1",
+              "version": "1.0.0"
+            },
+            {
+              "alias": "org.example.sops.checks",
+              "dialect": "https://json-schema.org/draft/2020-12/schema",
+              "id": "https://example.org/sops/checks/1.0.0",
+              "imports": [],
+              "integrity": "sha256-53d7fe5e907c2a1c0662c57722f4d291f3a31713f979b63e6434de717c767c57",
+              "retrieval": "https://example.org/sops/checks/1.0.0",
+              "version": "1.0.0"
+            }
+          ]
+        },
+        "nodes": [
+          {
+            "error": "declined",
+            "fault": "unavailable",
+            "id": "charge",
+            "input": {
+              "from": "/input"
+            },
+            "operation": {
+              "businessKey": "/order",
+              "cancellation": "cooperative",
+              "contract": "https://contracts.example.org/orders/payments/1",
+              "effects": "write",
+              "errors": {
+                "declined": {
+                  "$ref": "https://schemas.example.org/orders/reason/1"
+                }
+              },
+              "idempotency": "keyed",
+              "input": {
+                "$ref": "https://schemas.example.org/orders/order/1"
+              },
+              "interaction": "requestReply",
+              "operation": "charge",
+              "output": {
+                "$ref": "https://schemas.example.org/orders/receipt/1"
+              },
+              "permissions": [],
+              "reconcile": "chargeStatus"
+            },
+            "reconcile": {
+              "cancellation": "cooperative",
+              "contract": "https://contracts.example.org/orders/payments/1",
+              "effects": "read",
+              "errors": {},
+              "idempotency": "natural",
+              "input": {
+                "$ref": "https://schemas.example.org/orders/attempt/1"
+              },
+              "interaction": "requestReply",
+              "operation": "chargeStatus",
+              "output": {
+                "$ref": "https://schemas.example.org/orders/status/1"
+              },
+              "permissions": []
+            },
+            "slot": "payments",
+            "success": "placed"
+          },
+          {
+            "id": "compare",
+            "input": {
+              "object": {
+                "than": {
+                  "value": 100
+                },
+                "value": {
+                  "from": "/input/amount"
+                }
+              }
+            },
+            "operation": {
+              "cancellation": "none",
+              "contract": "https://example.org/sops/contracts/checks/1",
+              "effects": "pure",
+              "errors": {},
+              "idempotency": "natural",
+              "input": {
+                "$ref": "https://example.org/sops/checks/1.0.0/integers"
+              },
+              "interaction": "requestReply",
+              "operation": "integerGreaterThan",
+              "output": {
+                "$ref": "https://example.org/sops/checks/1.0.0/answer"
+              },
+              "permissions": []
+            },
+            "slot": "limit",
+            "success": "large"
+          },
+          {
+            "fail": "declined",
+            "id": "declined",
+            "payload": {
+              "from": "/entry/value"
+            }
+          },
+          {
+            "cases": {
+              "false": "charge",
+              "true": "review"
+            },
+            "id": "large",
+            "select": {
+              "from": "/steps/compare/output/result"
+            },
+            "type": "boolean"
+          },
+          {
+            "id": "placed",
+            "return": {
+              "object": {
+                "receipt": {
+                  "from": "/steps/charge/output/receipt"
+                }
+              }
+            }
+          },
+          {
+            "error": "declined",
+            "fault": "unavailable",
+            "id": "review",
+            "input": {
+              "from": "/input"
+            },
+            "operation": {
+              "businessKey": "/order",
+              "cancellation": "cooperative",
+              "contract": "https://contracts.example.org/orders/review/1",
+              "effects": "write",
+              "errors": {
+                "expired": {
+                  "$ref": "https://schemas.example.org/orders/reason/1"
+                },
+                "rejected": {
+                  "$ref": "https://schemas.example.org/orders/reason/1"
+                }
+              },
+              "idempotency": "keyed",
+              "input": {
+                "$ref": "https://schemas.example.org/orders/order/1"
+              },
+              "interaction": "requestReply",
+              "operation": "review",
+              "output": {
+                "$ref": "https://schemas.example.org/orders/review/1"
+              },
+              "permissions": [
+                "reviewOrder"
+              ]
+            },
+            "slot": "review",
+            "success": "charge"
+          },
+          {
+            "fail": "unavailable",
+            "id": "unavailable",
+            "payload": {
+              "object": {
+                "code": {
+                  "from": "/entry/code"
+                },
+                "step": {
+                  "from": "/entry/step"
+                }
+              }
+            }
+          }
+        ],
+        "provides": {
+          "businessKey": "/order",
+          "cancellation": "cooperative",
+          "contract": "https://contracts.example.org/orders/service/1",
+          "effects": "write",
+          "errors": {
+            "declined": {
+              "$ref": "https://schemas.example.org/orders/reason/1"
+            },
+            "unavailable": {
+              "$ref": "https://schemas.example.org/orders/origin/1"
+            }
+          },
+          "idempotency": "keyed",
+          "input": {
+            "$ref": "https://schemas.example.org/orders/order/1"
+          },
+          "interaction": "requestReply",
+          "operation": "place",
+          "output": {
+            "$ref": "https://schemas.example.org/orders/confirmation/1"
+          },
+          "permissions": []
+        },
+        "schemaVersion": "1.2.0",
+        "start": "compare",
+        "workflow": "https://example.org/workflows/orders/1"
+      },
+      "revision": "sha256-c69896787304cb739a03fe4772132c229ffc91eb3ca918de64e20e8c36c7c3f3",
+      "sourceMap": {
+        "charge": {
+          "pointer": "/steps/charge"
+        },
+        "compare": {
+          "pointer": "/steps/compare"
+        },
+        "declined": {
+          "pointer": "/steps/declined"
+        },
+        "large": {
+          "pointer": "/steps/large"
+        },
+        "placed": {
+          "pointer": "/steps/placed"
+        },
+        "review": {
+          "pointer": "/steps/review"
+        },
+        "unavailable": {
+          "pointer": "/steps/unavailable"
+        }
+      }
+    },
+    "child": {
+      "plan": {
+        "catalogIntegrity": "sha256-d35eb92594fab25cba6c224fd36af73078bd0139e9d9ea178196e76235c5349a",
+        "lock": {
+          "entry": "org.example.orders",
+          "lockVersion": "1.0.0",
+          "resources": [
+            {
+              "alias": "org.example.orders",
+              "dialect": "https://json-schema.org/draft/2020-12/schema",
+              "id": "https://schemas.example.org/orders/payloads/1",
+              "imports": [
+                "org.example.sops.checks"
+              ],
+              "integrity": "sha256-d441ade6c292ce88ef41ef43455012073fc405f5fe30d950b74bfe4f1d8257aa",
+              "retrieval": "https://schemas.example.org/orders/payloads/1",
+              "version": "1.0.0"
+            },
+            {
+              "alias": "org.example.sops.checks",
+              "dialect": "https://json-schema.org/draft/2020-12/schema",
+              "id": "https://example.org/sops/checks/1.0.0",
+              "imports": [],
+              "integrity": "sha256-53d7fe5e907c2a1c0662c57722f4d291f3a31713f979b63e6434de717c767c57",
+              "retrieval": "https://example.org/sops/checks/1.0.0",
+              "version": "1.0.0"
+            }
+          ]
+        },
+        "nodes": [
+          {
+            "id": "approved",
+            "return": {
+              "object": {
+                "reviewer": {
+                  "from": "/steps/ask/output/actor"
+                }
+              }
+            }
+          },
+          {
+            "approval": {
+              "permission": "approveOrder",
+              "subject": {
+                "from": "/input"
+              },
+              "timeoutMs": 172800000
+            },
+            "approved": "approved",
+            "id": "ask",
+            "rejected": "rejected",
+            "timeout": "expired"
+          },
+          {
+            "fail": "expired",
+            "id": "expired",
+            "payload": {
+              "value": {
+                "reason": "nobody decided in two days"
+              }
+            }
+          },
+          {
+            "id": "notify",
+            "input": {
+              "from": "/input"
+            },
+            "operation": {
+              "businessKey": "/order",
+              "cancellation": "cooperative",
+              "contract": "https://contracts.example.org/orders/desk/1",
+              "effects": "write",
+              "errors": {},
+              "idempotency": "keyed",
+              "input": {
+                "$ref": "https://schemas.example.org/orders/order/1"
+              },
+              "interaction": "requestReply",
+              "operation": "notify",
+              "output": {
+                "$ref": "https://schemas.example.org/orders/notice/1"
+              },
+              "permissions": []
+            },
+            "slot": "desk",
+            "success": "ask"
+          },
+          {
+            "fail": "rejected",
+            "id": "rejected",
+            "payload": {
+              "value": {
+                "reason": "rejected by the reviewer"
+              }
+            }
+          }
+        ],
+        "provides": {
+          "businessKey": "/order",
+          "cancellation": "cooperative",
+          "contract": "https://contracts.example.org/orders/review/1",
+          "effects": "write",
+          "errors": {
+            "expired": {
+              "$ref": "https://schemas.example.org/orders/reason/1"
+            },
+            "rejected": {
+              "$ref": "https://schemas.example.org/orders/reason/1"
+            }
+          },
+          "idempotency": "keyed",
+          "input": {
+            "$ref": "https://schemas.example.org/orders/order/1"
+          },
+          "interaction": "requestReply",
+          "operation": "review",
+          "output": {
+            "$ref": "https://schemas.example.org/orders/review/1"
+          },
+          "permissions": [
+            "reviewOrder"
+          ]
+        },
+        "schemaVersion": "1.2.0",
+        "start": "notify",
+        "workflow": "https://example.org/workflows/order-review/1"
+      },
+      "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+      "sourceMap": {
+        "approved": {
+          "pointer": "/steps/approved"
+        },
+        "ask": {
+          "pointer": "/steps/ask"
+        },
+        "expired": {
+          "pointer": "/steps/expired"
+        },
+        "notify": {
+          "pointer": "/steps/notify"
+        },
+        "rejected": {
+          "pointer": "/steps/rejected"
+        }
+      }
+    }
+  },
+  "compositions": [
+    {
+      "name": "valid",
+      "composition": {
+        "schemaVersion": "1.1.0",
+        "entry": "orders",
+        "components": {
+          "orders": {
+            "kind": "workflow",
+            "provides": [
+              {
+                "businessKey": "/order",
+                "cancellation": "cooperative",
+                "contract": "https://contracts.example.org/orders/service/1",
+                "effects": "write",
+                "errors": {
+                  "declined": {
+                    "$ref": "https://schemas.example.org/orders/reason/1"
+                  },
+                  "unavailable": {
+                    "$ref": "https://schemas.example.org/orders/origin/1"
+                  }
+                },
+                "idempotency": "keyed",
+                "input": {
+                  "$ref": "https://schemas.example.org/orders/order/1"
+                },
+                "interaction": "requestReply",
+                "operation": "place",
+                "output": {
+                  "$ref": "https://schemas.example.org/orders/confirmation/1"
+                },
+                "permissions": []
+              }
+            ],
+            "requires": {
+              "payments": {
+                "contract": "https://contracts.example.org/orders/payments/1",
+                "operation": "charge"
+              },
+              "review": {
+                "contract": "https://contracts.example.org/orders/review/1",
+                "operation": "review"
+              }
+            }
+          },
+          "review": {
+            "kind": "workflow",
+            "provides": [
+              {
+                "businessKey": "/order",
+                "cancellation": "cooperative",
+                "contract": "https://contracts.example.org/orders/review/1",
+                "effects": "write",
+                "errors": {
+                  "expired": {
+                    "$ref": "https://schemas.example.org/orders/reason/1"
+                  },
+                  "rejected": {
+                    "$ref": "https://schemas.example.org/orders/reason/1"
+                  }
+                },
+                "idempotency": "keyed",
+                "input": {
+                  "$ref": "https://schemas.example.org/orders/order/1"
+                },
+                "interaction": "requestReply",
+                "operation": "review",
+                "output": {
+                  "$ref": "https://schemas.example.org/orders/review/1"
+                },
+                "permissions": [
+                  "reviewOrder"
+                ]
+              }
+            ],
+            "requires": {
+              "desk": {
+                "contract": "https://contracts.example.org/orders/desk/1",
+                "operation": "notify"
+              }
+            }
+          },
+          "payments": {
+            "kind": "remote",
+            "provides": [
+              {
+                "contract": "https://contracts.example.org/orders/payments/1",
+                "operation": "charge",
+                "input": {
+                  "$ref": "https://schemas.example.org/orders/order/1"
+                },
+                "output": {
+                  "$ref": "https://schemas.example.org/orders/receipt/1"
+                },
+                "errors": {
+                  "declined": {
+                    "$ref": "https://schemas.example.org/orders/reason/1"
+                  }
+                },
+                "interaction": "requestReply",
+                "permissions": [],
+                "cancellation": "cooperative",
+                "effects": "write",
+                "idempotency": "keyed",
+                "businessKey": "/order",
+                "reconcile": "chargeStatus"
+              },
+              {
+                "contract": "https://contracts.example.org/orders/payments/1",
+                "operation": "chargeStatus",
+                "input": {
+                  "$ref": "https://schemas.example.org/orders/attempt/1"
+                },
+                "output": {
+                  "$ref": "https://schemas.example.org/orders/status/1"
+                },
+                "errors": {},
+                "interaction": "requestReply",
+                "permissions": [],
+                "cancellation": "cooperative",
+                "effects": "read",
+                "idempotency": "natural"
+              }
+            ],
+            "requires": {}
+          },
+          "desk": {
+            "kind": "remote",
+            "provides": [
+              {
+                "contract": "https://contracts.example.org/orders/desk/1",
+                "operation": "notify",
+                "input": {
+                  "$ref": "https://schemas.example.org/orders/order/1"
+                },
+                "output": {
+                  "$ref": "https://schemas.example.org/orders/notice/1"
+                },
+                "errors": {},
+                "interaction": "requestReply",
+                "permissions": [],
+                "cancellation": "cooperative",
+                "effects": "write",
+                "idempotency": "keyed",
+                "businessKey": "/order"
+              }
+            ],
+            "requires": {}
+          }
+        },
+        "bindings": {
+          "orders": {
+            "review": "review",
+            "payments": "payments"
+          },
+          "review": {
+            "desk": "desk"
+          }
+        }
+      }
+    },
+    {
+      "name": "status operation not offered",
+      "composition": {
+        "schemaVersion": "1.1.0",
+        "entry": "orders",
+        "components": {
+          "orders": {
+            "kind": "workflow",
+            "provides": [
+              {
+                "businessKey": "/order",
+                "cancellation": "cooperative",
+                "contract": "https://contracts.example.org/orders/service/1",
+                "effects": "write",
+                "errors": {
+                  "declined": {
+                    "$ref": "https://schemas.example.org/orders/reason/1"
+                  },
+                  "unavailable": {
+                    "$ref": "https://schemas.example.org/orders/origin/1"
+                  }
+                },
+                "idempotency": "keyed",
+                "input": {
+                  "$ref": "https://schemas.example.org/orders/order/1"
+                },
+                "interaction": "requestReply",
+                "operation": "place",
+                "output": {
+                  "$ref": "https://schemas.example.org/orders/confirmation/1"
+                },
+                "permissions": []
+              }
+            ],
+            "requires": {
+              "payments": {
+                "contract": "https://contracts.example.org/orders/payments/1",
+                "operation": "charge"
+              },
+              "review": {
+                "contract": "https://contracts.example.org/orders/review/1",
+                "operation": "review"
+              }
+            }
+          },
+          "review": {
+            "kind": "workflow",
+            "provides": [
+              {
+                "businessKey": "/order",
+                "cancellation": "cooperative",
+                "contract": "https://contracts.example.org/orders/review/1",
+                "effects": "write",
+                "errors": {
+                  "expired": {
+                    "$ref": "https://schemas.example.org/orders/reason/1"
+                  },
+                  "rejected": {
+                    "$ref": "https://schemas.example.org/orders/reason/1"
+                  }
+                },
+                "idempotency": "keyed",
+                "input": {
+                  "$ref": "https://schemas.example.org/orders/order/1"
+                },
+                "interaction": "requestReply",
+                "operation": "review",
+                "output": {
+                  "$ref": "https://schemas.example.org/orders/review/1"
+                },
+                "permissions": [
+                  "reviewOrder"
+                ]
+              }
+            ],
+            "requires": {
+              "desk": {
+                "contract": "https://contracts.example.org/orders/desk/1",
+                "operation": "notify"
+              }
+            }
+          },
+          "payments": {
+            "kind": "remote",
+            "provides": [
+              {
+                "contract": "https://contracts.example.org/orders/payments/1",
+                "operation": "charge",
+                "input": {
+                  "$ref": "https://schemas.example.org/orders/order/1"
+                },
+                "output": {
+                  "$ref": "https://schemas.example.org/orders/receipt/1"
+                },
+                "errors": {
+                  "declined": {
+                    "$ref": "https://schemas.example.org/orders/reason/1"
+                  }
+                },
+                "interaction": "requestReply",
+                "permissions": [],
+                "cancellation": "cooperative",
+                "effects": "write",
+                "idempotency": "keyed",
+                "businessKey": "/order",
+                "reconcile": "chargeStatus"
+              }
+            ],
+            "requires": {}
+          },
+          "desk": {
+            "kind": "remote",
+            "provides": [
+              {
+                "contract": "https://contracts.example.org/orders/desk/1",
+                "operation": "notify",
+                "input": {
+                  "$ref": "https://schemas.example.org/orders/order/1"
+                },
+                "output": {
+                  "$ref": "https://schemas.example.org/orders/notice/1"
+                },
+                "errors": {},
+                "interaction": "requestReply",
+                "permissions": [],
+                "cancellation": "cooperative",
+                "effects": "write",
+                "idempotency": "keyed",
+                "businessKey": "/order"
+              }
+            ],
+            "requires": {}
+          }
+        },
+        "bindings": {
+          "orders": {
+            "review": "review",
+            "payments": "payments"
+          },
+          "review": {
+            "desk": "desk"
+          }
+        }
+      },
+      "error": "MISSING_RECONCILE orders.payments"
+    },
+    {
+      "name": "workflow described as remote",
+      "composition": {
+        "schemaVersion": "1.1.0",
+        "entry": "orders",
+        "components": {
+          "orders": {
+            "kind": "workflow",
+            "provides": [
+              {
+                "businessKey": "/order",
+                "cancellation": "cooperative",
+                "contract": "https://contracts.example.org/orders/service/1",
+                "effects": "write",
+                "errors": {
+                  "declined": {
+                    "$ref": "https://schemas.example.org/orders/reason/1"
+                  },
+                  "unavailable": {
+                    "$ref": "https://schemas.example.org/orders/origin/1"
+                  }
+                },
+                "idempotency": "keyed",
+                "input": {
+                  "$ref": "https://schemas.example.org/orders/order/1"
+                },
+                "interaction": "requestReply",
+                "operation": "place",
+                "output": {
+                  "$ref": "https://schemas.example.org/orders/confirmation/1"
+                },
+                "permissions": []
+              }
+            ],
+            "requires": {
+              "payments": {
+                "contract": "https://contracts.example.org/orders/payments/1",
+                "operation": "charge"
+              },
+              "review": {
+                "contract": "https://contracts.example.org/orders/review/1",
+                "operation": "review"
+              }
+            }
+          },
+          "review": {
+            "kind": "remote",
+            "provides": [
+              {
+                "businessKey": "/order",
+                "cancellation": "cooperative",
+                "contract": "https://contracts.example.org/orders/review/1",
+                "effects": "write",
+                "errors": {
+                  "expired": {
+                    "$ref": "https://schemas.example.org/orders/reason/1"
+                  },
+                  "rejected": {
+                    "$ref": "https://schemas.example.org/orders/reason/1"
+                  }
+                },
+                "idempotency": "keyed",
+                "input": {
+                  "$ref": "https://schemas.example.org/orders/order/1"
+                },
+                "interaction": "requestReply",
+                "operation": "review",
+                "output": {
+                  "$ref": "https://schemas.example.org/orders/review/1"
+                },
+                "permissions": [
+                  "reviewOrder"
+                ]
+              }
+            ],
+            "requires": {
+              "desk": {
+                "contract": "https://contracts.example.org/orders/desk/1",
+                "operation": "notify"
+              }
+            }
+          },
+          "payments": {
+            "kind": "remote",
+            "provides": [
+              {
+                "contract": "https://contracts.example.org/orders/payments/1",
+                "operation": "charge",
+                "input": {
+                  "$ref": "https://schemas.example.org/orders/order/1"
+                },
+                "output": {
+                  "$ref": "https://schemas.example.org/orders/receipt/1"
+                },
+                "errors": {
+                  "declined": {
+                    "$ref": "https://schemas.example.org/orders/reason/1"
+                  }
+                },
+                "interaction": "requestReply",
+                "permissions": [],
+                "cancellation": "cooperative",
+                "effects": "write",
+                "idempotency": "keyed",
+                "businessKey": "/order",
+                "reconcile": "chargeStatus"
+              },
+              {
+                "contract": "https://contracts.example.org/orders/payments/1",
+                "operation": "chargeStatus",
+                "input": {
+                  "$ref": "https://schemas.example.org/orders/attempt/1"
+                },
+                "output": {
+                  "$ref": "https://schemas.example.org/orders/status/1"
+                },
+                "errors": {},
+                "interaction": "requestReply",
+                "permissions": [],
+                "cancellation": "cooperative",
+                "effects": "read",
+                "idempotency": "natural"
+              }
+            ],
+            "requires": {}
+          },
+          "desk": {
+            "kind": "remote",
+            "provides": [
+              {
+                "contract": "https://contracts.example.org/orders/desk/1",
+                "operation": "notify",
+                "input": {
+                  "$ref": "https://schemas.example.org/orders/order/1"
+                },
+                "output": {
+                  "$ref": "https://schemas.example.org/orders/notice/1"
+                },
+                "errors": {},
+                "interaction": "requestReply",
+                "permissions": [],
+                "cancellation": "cooperative",
+                "effects": "write",
+                "idempotency": "keyed",
+                "businessKey": "/order"
+              }
+            ],
+            "requires": {}
+          }
+        },
+        "bindings": {
+          "orders": {
+            "review": "review",
+            "payments": "payments"
+          },
+          "review": {
+            "desk": "desk"
+          }
+        }
+      },
+      "error": "COMPOSITION_MISMATCH components"
+    },
+    {
+      "name": "another entry",
+      "composition": {
+        "schemaVersion": "1.1.0",
+        "entry": "review",
+        "components": {
+          "review": {
+            "kind": "workflow",
+            "provides": [
+              {
+                "businessKey": "/order",
+                "cancellation": "cooperative",
+                "contract": "https://contracts.example.org/orders/review/1",
+                "effects": "write",
+                "errors": {
+                  "expired": {
+                    "$ref": "https://schemas.example.org/orders/reason/1"
+                  },
+                  "rejected": {
+                    "$ref": "https://schemas.example.org/orders/reason/1"
+                  }
+                },
+                "idempotency": "keyed",
+                "input": {
+                  "$ref": "https://schemas.example.org/orders/order/1"
+                },
+                "interaction": "requestReply",
+                "operation": "review",
+                "output": {
+                  "$ref": "https://schemas.example.org/orders/review/1"
+                },
+                "permissions": [
+                  "reviewOrder"
+                ]
+              }
+            ],
+            "requires": {
+              "desk": {
+                "contract": "https://contracts.example.org/orders/desk/1",
+                "operation": "notify"
+              }
+            }
+          },
+          "desk": {
+            "kind": "remote",
+            "provides": [
+              {
+                "contract": "https://contracts.example.org/orders/desk/1",
+                "operation": "notify",
+                "input": {
+                  "$ref": "https://schemas.example.org/orders/order/1"
+                },
+                "output": {
+                  "$ref": "https://schemas.example.org/orders/notice/1"
+                },
+                "errors": {},
+                "interaction": "requestReply",
+                "permissions": [],
+                "cancellation": "cooperative",
+                "effects": "write",
+                "idempotency": "keyed",
+                "businessKey": "/order"
+              }
+            ],
+            "requires": {}
+          }
+        },
+        "bindings": {
+          "review": {
+            "desk": "desk"
+          }
+        }
+      },
+      "error": "COMPOSITION_MISMATCH entry"
+    }
+  ],
+  "runs": {
+    "returned": {
+      "parent": {
+        "history": {
+          "schemaVersion": "1.1.0",
+          "execution": "order-A1",
+          "revision": "sha256-c69896787304cb739a03fe4772132c229ffc91eb3ca918de64e20e8c36c7c3f3",
+          "input": "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf",
+          "deployment": "sha256-77f64d097888467982dd8f91534b969894a51d2e8eb7d2960ab15f22159d94e0",
+          "events": [
+            {
+              "kind": "claimed",
+              "delivery": {
+                "schemaVersion": "1.1.0",
+                "execution": "order-A1",
+                "revision": "sha256-c69896787304cb739a03fe4772132c229ffc91eb3ca918de64e20e8c36c7c3f3",
+                "step": "review",
+                "itemPath": [],
+                "effect": "sha256-f0fd34d9f60632216a316b5676d9589bd38d931422c72b7af636f3d234e599db",
+                "attempt": 1,
+                "delivery": "d0",
+                "child": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c"
+              },
+              "sequence": 1
+            },
+            {
+              "delivery": {
+                "schemaVersion": "1.1.0",
+                "execution": "order-A1",
+                "revision": "sha256-c69896787304cb739a03fe4772132c229ffc91eb3ca918de64e20e8c36c7c3f3",
+                "step": "review",
+                "itemPath": [],
+                "effect": "sha256-f0fd34d9f60632216a316b5676d9589bd38d931422c72b7af636f3d234e599db",
+                "attempt": 1,
+                "delivery": "d0",
+                "child": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c"
+              },
+              "payload": "sha256-1dba43010956aed105a9352001a6783a789d357075332514654997a4ed7e2a08",
+              "kind": "succeeded",
+              "sequence": 2
+            },
+            {
+              "kind": "claimed",
+              "delivery": {
+                "schemaVersion": "1.0.0",
+                "execution": "order-A1",
+                "revision": "sha256-c69896787304cb739a03fe4772132c229ffc91eb3ca918de64e20e8c36c7c3f3",
+                "step": "charge",
+                "itemPath": [],
+                "effect": "sha256-eb6fca5b36c94363ea42ce304dd0573903dbba78ecf4dedafc9bfb195f76f48f",
+                "attempt": 1,
+                "delivery": "d2"
+              },
+              "sequence": 3
+            },
+            {
+              "delivery": {
+                "schemaVersion": "1.0.0",
+                "execution": "order-A1",
+                "revision": "sha256-c69896787304cb739a03fe4772132c229ffc91eb3ca918de64e20e8c36c7c3f3",
+                "step": "charge",
+                "itemPath": [],
+                "effect": "sha256-eb6fca5b36c94363ea42ce304dd0573903dbba78ecf4dedafc9bfb195f76f48f",
+                "attempt": 1,
+                "delivery": "d2"
+              },
+              "payload": "sha256-30d7d736ed2544f1767ce8c2b4b0c72c602d63d278948d00fe04dba509d45ce6",
+              "kind": "succeeded",
+              "sequence": 4
+            },
+            {
+              "kind": "returned",
+              "payload": "sha256-30d7d736ed2544f1767ce8c2b4b0c72c602d63d278948d00fe04dba509d45ce6",
+              "sequence": 5
+            }
+          ]
+        },
+        "expected": {
+          "status": "returned",
+          "value": {
+            "receipt": "R1"
+          },
+          "ready": []
+        },
+        "payloads": {
+          "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf": "{\"order\":\"A1\",\"amount\":300}",
+          "sha256-1dba43010956aed105a9352001a6783a789d357075332514654997a4ed7e2a08": "{\"reviewer\":\"alice\"}",
+          "sha256-30d7d736ed2544f1767ce8c2b4b0c72c602d63d278948d00fe04dba509d45ce6": "{\"receipt\":\"R1\"}"
+        },
+        "trace": "compare -> success /input/amount=sha256-983bd614bb5afece5ab3b6023f71147cd7b6bc2314f9d27af7422541c6558389\nlarge -> then /steps/compare/output/result=sha256-b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b\nreview -> success /input=sha256-f7346d8de2bac8d18c2be5586bd6d569fbcf363478d37823b1082f7d51a29e61\ncharge -> success /input=sha256-f7346d8de2bac8d18c2be5586bd6d569fbcf363478d37823b1082f7d51a29e61\nplaced -> returned /steps/charge/output/receipt=sha256-5521d24b8cf3e07b14fc0809677f011541551f586aa45b3c2b902d3c3f1ead0f\n"
+      },
+      "children": [
+        {
+          "history": {
+            "schemaVersion": "1.1.0",
+            "execution": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c",
+            "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+            "input": "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf",
+            "deployment": "sha256-77f64d097888467982dd8f91534b969894a51d2e8eb7d2960ab15f22159d94e0",
+            "parent": {
+              "execution": "order-A1",
+              "revision": "sha256-c69896787304cb739a03fe4772132c229ffc91eb3ca918de64e20e8c36c7c3f3",
+              "step": "review",
+              "itemPath": [],
+              "effect": "sha256-f0fd34d9f60632216a316b5676d9589bd38d931422c72b7af636f3d234e599db"
+            },
+            "events": [
+              {
+                "kind": "claimed",
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c",
+                  "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+                  "step": "notify",
+                  "itemPath": [],
+                  "effect": "sha256-7d9e865ce62df66a3ff420d4073e3bec72f5600300068ce692ecc0ec2a796275",
+                  "attempt": 1,
+                  "delivery": "d0"
+                },
+                "sequence": 1
+              },
+              {
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c",
+                  "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+                  "step": "notify",
+                  "itemPath": [],
+                  "effect": "sha256-7d9e865ce62df66a3ff420d4073e3bec72f5600300068ce692ecc0ec2a796275",
+                  "attempt": 1,
+                  "delivery": "d0"
+                },
+                "payload": "sha256-f74d6b99a3852ece4af9951c77e3611794a8372507efaff8257103616782e363",
+                "kind": "succeeded",
+                "sequence": 2
+              },
+              {
+                "kind": "claimed",
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c",
+                  "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+                  "step": "ask",
+                  "itemPath": [],
+                  "effect": "sha256-49d669dd57d30594ce755b9be8c0c48095d885258b8d3968c3b684f4c4137f20",
+                  "attempt": 1,
+                  "delivery": "d2"
+                },
+                "sequence": 3
+              },
+              {
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c",
+                  "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+                  "step": "ask",
+                  "itemPath": [],
+                  "effect": "sha256-49d669dd57d30594ce755b9be8c0c48095d885258b8d3968c3b684f4c4137f20",
+                  "attempt": 1,
+                  "delivery": "d2"
+                },
+                "payload": "sha256-3f387a5ae0ab59a997900d730941272f5dd945bfaa86df37d5966d8b889b86aa",
+                "kind": "succeeded",
+                "sequence": 4
+              },
+              {
+                "kind": "returned",
+                "payload": "sha256-1dba43010956aed105a9352001a6783a789d357075332514654997a4ed7e2a08",
+                "sequence": 5
+              }
+            ]
+          },
+          "expected": {
+            "status": "returned",
+            "value": {
+              "reviewer": "alice"
+            },
+            "ready": []
+          },
+          "payloads": {
+            "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf": "{\"order\":\"A1\",\"amount\":300}",
+            "sha256-f74d6b99a3852ece4af9951c77e3611794a8372507efaff8257103616782e363": "{\"ticket\":\"T1\"}",
+            "sha256-3f387a5ae0ab59a997900d730941272f5dd945bfaa86df37d5966d8b889b86aa": "{\"request\":\"sha256-49d669dd57d30594ce755b9be8c0c48095d885258b8d3968c3b684f4c4137f20\",\"elapsedMs\":5,\"id\":\"ask\",\"kind\":\"approved\",\"actor\":\"alice\",\"permission\":\"approveOrder\",\"subject\":\"sha256-f7346d8de2bac8d18c2be5586bd6d569fbcf363478d37823b1082f7d51a29e61\"}",
+            "sha256-1dba43010956aed105a9352001a6783a789d357075332514654997a4ed7e2a08": "{\"reviewer\":\"alice\"}"
+          },
+          "trace": "notify -> success /input=sha256-f7346d8de2bac8d18c2be5586bd6d569fbcf363478d37823b1082f7d51a29e61\nask -> approved /input=sha256-f7346d8de2bac8d18c2be5586bd6d569fbcf363478d37823b1082f7d51a29e61\napproved -> returned /steps/ask/output/actor=sha256-0a50500b2a3435fe7472877eb22d48d47a228e946b0b991ab7402a8d00f6b32d\n"
+        }
+      ]
+    },
+    "declared": {
+      "parent": {
+        "history": {
+          "schemaVersion": "1.1.0",
+          "execution": "order-A1",
+          "revision": "sha256-c69896787304cb739a03fe4772132c229ffc91eb3ca918de64e20e8c36c7c3f3",
+          "input": "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf",
+          "deployment": "sha256-77f64d097888467982dd8f91534b969894a51d2e8eb7d2960ab15f22159d94e0",
+          "events": [
+            {
+              "kind": "claimed",
+              "delivery": {
+                "schemaVersion": "1.1.0",
+                "execution": "order-A1",
+                "revision": "sha256-c69896787304cb739a03fe4772132c229ffc91eb3ca918de64e20e8c36c7c3f3",
+                "step": "review",
+                "itemPath": [],
+                "effect": "sha256-f0fd34d9f60632216a316b5676d9589bd38d931422c72b7af636f3d234e599db",
+                "attempt": 1,
+                "delivery": "d0",
+                "child": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c"
+              },
+              "sequence": 1
+            },
+            {
+              "delivery": {
+                "schemaVersion": "1.1.0",
+                "execution": "order-A1",
+                "revision": "sha256-c69896787304cb739a03fe4772132c229ffc91eb3ca918de64e20e8c36c7c3f3",
+                "step": "review",
+                "itemPath": [],
+                "effect": "sha256-f0fd34d9f60632216a316b5676d9589bd38d931422c72b7af636f3d234e599db",
+                "attempt": 1,
+                "delivery": "d0",
+                "child": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c"
+              },
+              "payload": "sha256-96893a703ee62a2be28c62ff917c232b2bdc2f094e2387e1b1f4ba5537af036a",
+              "kind": "failed",
+              "classification": "declared",
+              "code": "rejected",
+              "sequence": 2
+            },
+            {
+              "kind": "terminated",
+              "payload": "sha256-b5e5df01f865cc19711c9a164f9dc1d12a98ad0110ff43f95e838925b7361128",
+              "sequence": 3
+            }
+          ]
+        },
+        "expected": {
+          "status": "terminated",
+          "value": {
+            "code": "declined",
+            "value": {
+              "reason": "rejected by the reviewer"
+            }
+          },
+          "ready": []
+        },
+        "payloads": {
+          "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf": "{\"order\":\"A1\",\"amount\":300}",
+          "sha256-96893a703ee62a2be28c62ff917c232b2bdc2f094e2387e1b1f4ba5537af036a": "{\"reason\":\"rejected by the reviewer\"}",
+          "sha256-b5e5df01f865cc19711c9a164f9dc1d12a98ad0110ff43f95e838925b7361128": "{\"code\":\"declined\",\"value\":{\"reason\":\"rejected by the reviewer\"}}"
+        },
+        "trace": "compare -> success /input/amount=sha256-983bd614bb5afece5ab3b6023f71147cd7b6bc2314f9d27af7422541c6558389\nlarge -> then /steps/compare/output/result=sha256-b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b\nreview -> error /input=sha256-f7346d8de2bac8d18c2be5586bd6d569fbcf363478d37823b1082f7d51a29e61\ndeclined -> terminated /entry/value=sha256-96893a703ee62a2be28c62ff917c232b2bdc2f094e2387e1b1f4ba5537af036a\n"
+      },
+      "children": [
+        {
+          "history": {
+            "schemaVersion": "1.1.0",
+            "execution": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c",
+            "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+            "input": "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf",
+            "deployment": "sha256-77f64d097888467982dd8f91534b969894a51d2e8eb7d2960ab15f22159d94e0",
+            "parent": {
+              "execution": "order-A1",
+              "revision": "sha256-c69896787304cb739a03fe4772132c229ffc91eb3ca918de64e20e8c36c7c3f3",
+              "step": "review",
+              "itemPath": [],
+              "effect": "sha256-f0fd34d9f60632216a316b5676d9589bd38d931422c72b7af636f3d234e599db"
+            },
+            "events": [
+              {
+                "kind": "claimed",
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c",
+                  "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+                  "step": "notify",
+                  "itemPath": [],
+                  "effect": "sha256-7d9e865ce62df66a3ff420d4073e3bec72f5600300068ce692ecc0ec2a796275",
+                  "attempt": 1,
+                  "delivery": "d0"
+                },
+                "sequence": 1
+              },
+              {
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c",
+                  "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+                  "step": "notify",
+                  "itemPath": [],
+                  "effect": "sha256-7d9e865ce62df66a3ff420d4073e3bec72f5600300068ce692ecc0ec2a796275",
+                  "attempt": 1,
+                  "delivery": "d0"
+                },
+                "payload": "sha256-f74d6b99a3852ece4af9951c77e3611794a8372507efaff8257103616782e363",
+                "kind": "succeeded",
+                "sequence": 2
+              },
+              {
+                "kind": "claimed",
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c",
+                  "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+                  "step": "ask",
+                  "itemPath": [],
+                  "effect": "sha256-49d669dd57d30594ce755b9be8c0c48095d885258b8d3968c3b684f4c4137f20",
+                  "attempt": 1,
+                  "delivery": "d2"
+                },
+                "sequence": 3
+              },
+              {
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c",
+                  "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+                  "step": "ask",
+                  "itemPath": [],
+                  "effect": "sha256-49d669dd57d30594ce755b9be8c0c48095d885258b8d3968c3b684f4c4137f20",
+                  "attempt": 1,
+                  "delivery": "d2"
+                },
+                "payload": "sha256-2320bd33ca4c4582e3a161992a429a55acf7cc0c18f4e09762f14db01b90367e",
+                "kind": "succeeded",
+                "sequence": 4
+              },
+              {
+                "kind": "terminated",
+                "payload": "sha256-994386686abe3354eba9657139c5232b8dba40c986c08285e96c23a20eb5cbe9",
+                "sequence": 5
+              }
+            ]
+          },
+          "expected": {
+            "status": "terminated",
+            "value": {
+              "code": "rejected",
+              "value": {
+                "reason": "rejected by the reviewer"
+              }
+            },
+            "ready": []
+          },
+          "payloads": {
+            "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf": "{\"order\":\"A1\",\"amount\":300}",
+            "sha256-f74d6b99a3852ece4af9951c77e3611794a8372507efaff8257103616782e363": "{\"ticket\":\"T1\"}",
+            "sha256-2320bd33ca4c4582e3a161992a429a55acf7cc0c18f4e09762f14db01b90367e": "{\"request\":\"sha256-49d669dd57d30594ce755b9be8c0c48095d885258b8d3968c3b684f4c4137f20\",\"elapsedMs\":5,\"id\":\"ask\",\"kind\":\"rejected\",\"actor\":\"alice\",\"permission\":\"approveOrder\",\"subject\":\"sha256-f7346d8de2bac8d18c2be5586bd6d569fbcf363478d37823b1082f7d51a29e61\"}",
+            "sha256-994386686abe3354eba9657139c5232b8dba40c986c08285e96c23a20eb5cbe9": "{\"code\":\"rejected\",\"value\":{\"reason\":\"rejected by the reviewer\"}}"
+          },
+          "trace": "notify -> success /input=sha256-f7346d8de2bac8d18c2be5586bd6d569fbcf363478d37823b1082f7d51a29e61\nask -> rejected /input=sha256-f7346d8de2bac8d18c2be5586bd6d569fbcf363478d37823b1082f7d51a29e61\nrejected -> terminated\n"
+        }
+      ]
+    },
+    "fault": {
+      "parent": {
+        "history": {
+          "schemaVersion": "1.1.0",
+          "execution": "order-A1",
+          "revision": "sha256-c69896787304cb739a03fe4772132c229ffc91eb3ca918de64e20e8c36c7c3f3",
+          "input": "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf",
+          "deployment": "sha256-77f64d097888467982dd8f91534b969894a51d2e8eb7d2960ab15f22159d94e0",
+          "events": [
+            {
+              "kind": "claimed",
+              "delivery": {
+                "schemaVersion": "1.1.0",
+                "execution": "order-A1",
+                "revision": "sha256-c69896787304cb739a03fe4772132c229ffc91eb3ca918de64e20e8c36c7c3f3",
+                "step": "review",
+                "itemPath": [],
+                "effect": "sha256-f0fd34d9f60632216a316b5676d9589bd38d931422c72b7af636f3d234e599db",
+                "attempt": 1,
+                "delivery": "d0",
+                "child": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c"
+              },
+              "sequence": 1
+            },
+            {
+              "delivery": {
+                "schemaVersion": "1.1.0",
+                "execution": "order-A1",
+                "revision": "sha256-c69896787304cb739a03fe4772132c229ffc91eb3ca918de64e20e8c36c7c3f3",
+                "step": "review",
+                "itemPath": [],
+                "effect": "sha256-f0fd34d9f60632216a316b5676d9589bd38d931422c72b7af636f3d234e599db",
+                "attempt": 1,
+                "delivery": "d0",
+                "child": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c"
+              },
+              "payload": "sha256-0a9d988b5ae67bcbdbaeb52d5229513e623fac65999ca31985c241ea7d93d88a",
+              "kind": "failed",
+              "classification": "transient",
+              "code": "DESK_DOWN",
+              "sequence": 2
+            },
+            {
+              "kind": "terminated",
+              "payload": "sha256-b9cf786150e7488b38c8289ec60bf1235c46a2efac3edbecfb7f2e9f6035151a",
+              "sequence": 3
+            }
+          ]
+        },
+        "expected": {
+          "status": "terminated",
+          "value": {
+            "code": "unavailable",
+            "value": {
+              "code": "DESK_DOWN",
+              "step": "review"
+            }
+          },
+          "ready": []
+        },
+        "payloads": {
+          "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf": "{\"order\":\"A1\",\"amount\":300}",
+          "sha256-0a9d988b5ae67bcbdbaeb52d5229513e623fac65999ca31985c241ea7d93d88a": "{\"fault\":\"transient\",\"code\":\"DESK_DOWN\"}",
+          "sha256-b9cf786150e7488b38c8289ec60bf1235c46a2efac3edbecfb7f2e9f6035151a": "{\"code\":\"unavailable\",\"value\":{\"code\":\"DESK_DOWN\",\"step\":\"review\"}}"
+        },
+        "trace": "compare -> success /input/amount=sha256-983bd614bb5afece5ab3b6023f71147cd7b6bc2314f9d27af7422541c6558389\nlarge -> then /steps/compare/output/result=sha256-b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b\nreview -> fault /input=sha256-f7346d8de2bac8d18c2be5586bd6d569fbcf363478d37823b1082f7d51a29e61\nunavailable -> terminated /entry/code=sha256-0c9ea05c86b68721fe6f3975eb01d7ac8197b78c757b71f017c3efb8e4be55d9 /entry/step=sha256-fe82cb229e29dfc87a309c8d1679ff9f58be239c8e6f3ff52bc431efb3709b6b\n"
+      },
+      "children": [
+        {
+          "history": {
+            "schemaVersion": "1.1.0",
+            "execution": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c",
+            "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+            "input": "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf",
+            "deployment": "sha256-77f64d097888467982dd8f91534b969894a51d2e8eb7d2960ab15f22159d94e0",
+            "parent": {
+              "execution": "order-A1",
+              "revision": "sha256-c69896787304cb739a03fe4772132c229ffc91eb3ca918de64e20e8c36c7c3f3",
+              "step": "review",
+              "itemPath": [],
+              "effect": "sha256-f0fd34d9f60632216a316b5676d9589bd38d931422c72b7af636f3d234e599db"
+            },
+            "events": [
+              {
+                "kind": "claimed",
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c",
+                  "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+                  "step": "notify",
+                  "itemPath": [],
+                  "effect": "sha256-7d9e865ce62df66a3ff420d4073e3bec72f5600300068ce692ecc0ec2a796275",
+                  "attempt": 1,
+                  "delivery": "d0"
+                },
+                "sequence": 1
+              },
+              {
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c",
+                  "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+                  "step": "notify",
+                  "itemPath": [],
+                  "effect": "sha256-7d9e865ce62df66a3ff420d4073e3bec72f5600300068ce692ecc0ec2a796275",
+                  "attempt": 1,
+                  "delivery": "d0"
+                },
+                "payload": "sha256-44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+                "kind": "failed",
+                "classification": "transient",
+                "code": "DESK_DOWN",
+                "sequence": 2
+              },
+              {
+                "kind": "terminated",
+                "payload": "sha256-0a9d988b5ae67bcbdbaeb52d5229513e623fac65999ca31985c241ea7d93d88a",
+                "sequence": 3
+              }
+            ]
+          },
+          "expected": {
+            "status": "terminated",
+            "value": {
+              "fault": "transient",
+              "code": "DESK_DOWN"
+            },
+            "ready": []
+          },
+          "payloads": {
+            "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf": "{\"order\":\"A1\",\"amount\":300}",
+            "sha256-44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a": "{}",
+            "sha256-0a9d988b5ae67bcbdbaeb52d5229513e623fac65999ca31985c241ea7d93d88a": "{\"fault\":\"transient\",\"code\":\"DESK_DOWN\"}"
+          },
+          "trace": "notify -> terminated /input=sha256-f7346d8de2bac8d18c2be5586bd6d569fbcf363478d37823b1082f7d51a29e61\n"
+        }
+      ]
+    },
+    "cancelled": {
+      "parent": {
+        "history": {
+          "schemaVersion": "1.1.0",
+          "execution": "order-A1",
+          "revision": "sha256-c69896787304cb739a03fe4772132c229ffc91eb3ca918de64e20e8c36c7c3f3",
+          "input": "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf",
+          "deployment": "sha256-77f64d097888467982dd8f91534b969894a51d2e8eb7d2960ab15f22159d94e0",
+          "events": [
+            {
+              "kind": "claimed",
+              "delivery": {
+                "schemaVersion": "1.1.0",
+                "execution": "order-A1",
+                "revision": "sha256-c69896787304cb739a03fe4772132c229ffc91eb3ca918de64e20e8c36c7c3f3",
+                "step": "review",
+                "itemPath": [],
+                "effect": "sha256-f0fd34d9f60632216a316b5676d9589bd38d931422c72b7af636f3d234e599db",
+                "attempt": 1,
+                "delivery": "d0",
+                "child": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c"
+              },
+              "sequence": 1
+            },
+            {
+              "kind": "cancelRequested",
+              "sequence": 2
+            },
+            {
+              "delivery": {
+                "schemaVersion": "1.1.0",
+                "execution": "order-A1",
+                "revision": "sha256-c69896787304cb739a03fe4772132c229ffc91eb3ca918de64e20e8c36c7c3f3",
+                "step": "review",
+                "itemPath": [],
+                "effect": "sha256-f0fd34d9f60632216a316b5676d9589bd38d931422c72b7af636f3d234e599db",
+                "attempt": 1,
+                "delivery": "d0",
+                "child": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c"
+              },
+              "payload": "sha256-44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+              "kind": "failed",
+              "classification": "permanent",
+              "code": "cancelled",
+              "sequence": 3
+            },
+            {
+              "kind": "cancelled",
+              "sequence": 4
+            }
+          ]
+        },
+        "expected": {
+          "status": "cancelled",
+          "ready": []
+        },
+        "payloads": {
+          "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf": "{\"order\":\"A1\",\"amount\":300}",
+          "sha256-44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a": "{}"
+        },
+        "trace": "compare -> success /input/amount=sha256-983bd614bb5afece5ab3b6023f71147cd7b6bc2314f9d27af7422541c6558389\nlarge -> then /steps/compare/output/result=sha256-b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b\n"
+      },
+      "children": [
+        {
+          "history": {
+            "schemaVersion": "1.1.0",
+            "execution": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c",
+            "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+            "input": "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf",
+            "deployment": "sha256-77f64d097888467982dd8f91534b969894a51d2e8eb7d2960ab15f22159d94e0",
+            "parent": {
+              "execution": "order-A1",
+              "revision": "sha256-c69896787304cb739a03fe4772132c229ffc91eb3ca918de64e20e8c36c7c3f3",
+              "step": "review",
+              "itemPath": [],
+              "effect": "sha256-f0fd34d9f60632216a316b5676d9589bd38d931422c72b7af636f3d234e599db"
+            },
+            "events": [
+              {
+                "kind": "claimed",
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c",
+                  "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+                  "step": "notify",
+                  "itemPath": [],
+                  "effect": "sha256-7d9e865ce62df66a3ff420d4073e3bec72f5600300068ce692ecc0ec2a796275",
+                  "attempt": 1,
+                  "delivery": "d0"
+                },
+                "sequence": 1
+              },
+              {
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c",
+                  "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+                  "step": "notify",
+                  "itemPath": [],
+                  "effect": "sha256-7d9e865ce62df66a3ff420d4073e3bec72f5600300068ce692ecc0ec2a796275",
+                  "attempt": 1,
+                  "delivery": "d0"
+                },
+                "payload": "sha256-f74d6b99a3852ece4af9951c77e3611794a8372507efaff8257103616782e363",
+                "kind": "succeeded",
+                "sequence": 2
+              },
+              {
+                "kind": "claimed",
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c",
+                  "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+                  "step": "ask",
+                  "itemPath": [],
+                  "effect": "sha256-49d669dd57d30594ce755b9be8c0c48095d885258b8d3968c3b684f4c4137f20",
+                  "attempt": 1,
+                  "delivery": "d2"
+                },
+                "sequence": 3
+              },
+              {
+                "kind": "cancelRequested",
+                "sequence": 4
+              },
+              {
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c",
+                  "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+                  "step": "ask",
+                  "itemPath": [],
+                  "effect": "sha256-49d669dd57d30594ce755b9be8c0c48095d885258b8d3968c3b684f4c4137f20",
+                  "attempt": 1,
+                  "delivery": "d2"
+                },
+                "payload": "sha256-18b7b2ee3957c9799b31ba159683374da67ecb878f15519e7f137172eacd7a19",
+                "kind": "succeeded",
+                "sequence": 5
+              },
+              {
+                "kind": "cancelled",
+                "sequence": 6
+              }
+            ]
+          },
+          "expected": {
+            "status": "cancelled",
+            "ready": []
+          },
+          "payloads": {
+            "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf": "{\"order\":\"A1\",\"amount\":300}",
+            "sha256-f74d6b99a3852ece4af9951c77e3611794a8372507efaff8257103616782e363": "{\"ticket\":\"T1\"}",
+            "sha256-18b7b2ee3957c9799b31ba159683374da67ecb878f15519e7f137172eacd7a19": "{\"kind\":\"approved\",\"actor\":\"alice\",\"permission\":\"approveOrder\",\"id\":\"late\",\"request\":\"sha256-49d669dd57d30594ce755b9be8c0c48095d885258b8d3968c3b684f4c4137f20\",\"elapsedMs\":5,\"subject\":\"sha256-f7346d8de2bac8d18c2be5586bd6d569fbcf363478d37823b1082f7d51a29e61\"}"
+          },
+          "trace": "notify -> success /input=sha256-f7346d8de2bac8d18c2be5586bd6d569fbcf363478d37823b1082f7d51a29e61\n"
+        }
+      ]
+    },
+    "uncertain-found": {
+      "parent": {
+        "history": {
+          "schemaVersion": "1.1.0",
+          "execution": "order-A1",
+          "revision": "sha256-c69896787304cb739a03fe4772132c229ffc91eb3ca918de64e20e8c36c7c3f3",
+          "input": "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf",
+          "deployment": "sha256-77f64d097888467982dd8f91534b969894a51d2e8eb7d2960ab15f22159d94e0",
+          "events": [
+            {
+              "kind": "claimed",
+              "delivery": {
+                "schemaVersion": "1.1.0",
+                "execution": "order-A1",
+                "revision": "sha256-c69896787304cb739a03fe4772132c229ffc91eb3ca918de64e20e8c36c7c3f3",
+                "step": "review",
+                "itemPath": [],
+                "effect": "sha256-f0fd34d9f60632216a316b5676d9589bd38d931422c72b7af636f3d234e599db",
+                "attempt": 1,
+                "delivery": "d0",
+                "child": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c"
+              },
+              "sequence": 1
+            },
+            {
+              "kind": "uncertain",
+              "delivery": {
+                "schemaVersion": "1.1.0",
+                "execution": "order-A1",
+                "revision": "sha256-c69896787304cb739a03fe4772132c229ffc91eb3ca918de64e20e8c36c7c3f3",
+                "step": "review",
+                "itemPath": [],
+                "effect": "sha256-f0fd34d9f60632216a316b5676d9589bd38d931422c72b7af636f3d234e599db",
+                "attempt": 1,
+                "delivery": "d0",
+                "child": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c"
+              },
+              "sequence": 2
+            },
+            {
+              "delivery": {
+                "schemaVersion": "1.1.0",
+                "execution": "order-A1",
+                "revision": "sha256-c69896787304cb739a03fe4772132c229ffc91eb3ca918de64e20e8c36c7c3f3",
+                "step": "review",
+                "itemPath": [],
+                "effect": "sha256-f0fd34d9f60632216a316b5676d9589bd38d931422c72b7af636f3d234e599db",
+                "attempt": 1,
+                "delivery": "d0",
+                "child": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c"
+              },
+              "payload": "sha256-96893a703ee62a2be28c62ff917c232b2bdc2f094e2387e1b1f4ba5537af036a",
+              "kind": "failed",
+              "classification": "declared",
+              "code": "rejected",
+              "sequence": 3
+            },
+            {
+              "kind": "terminated",
+              "payload": "sha256-b5e5df01f865cc19711c9a164f9dc1d12a98ad0110ff43f95e838925b7361128",
+              "sequence": 4
+            }
+          ]
+        },
+        "expected": {
+          "status": "terminated",
+          "value": {
+            "code": "declined",
+            "value": {
+              "reason": "rejected by the reviewer"
+            }
+          },
+          "ready": []
+        },
+        "payloads": {
+          "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf": "{\"order\":\"A1\",\"amount\":300}",
+          "sha256-96893a703ee62a2be28c62ff917c232b2bdc2f094e2387e1b1f4ba5537af036a": "{\"reason\":\"rejected by the reviewer\"}",
+          "sha256-b5e5df01f865cc19711c9a164f9dc1d12a98ad0110ff43f95e838925b7361128": "{\"code\":\"declined\",\"value\":{\"reason\":\"rejected by the reviewer\"}}"
+        },
+        "trace": "compare -> success /input/amount=sha256-983bd614bb5afece5ab3b6023f71147cd7b6bc2314f9d27af7422541c6558389\nlarge -> then /steps/compare/output/result=sha256-b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b\nreview -> error /input=sha256-f7346d8de2bac8d18c2be5586bd6d569fbcf363478d37823b1082f7d51a29e61\ndeclined -> terminated /entry/value=sha256-96893a703ee62a2be28c62ff917c232b2bdc2f094e2387e1b1f4ba5537af036a\n"
+      },
+      "children": [
+        {
+          "history": {
+            "schemaVersion": "1.1.0",
+            "execution": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c",
+            "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+            "input": "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf",
+            "deployment": "sha256-77f64d097888467982dd8f91534b969894a51d2e8eb7d2960ab15f22159d94e0",
+            "parent": {
+              "execution": "order-A1",
+              "revision": "sha256-c69896787304cb739a03fe4772132c229ffc91eb3ca918de64e20e8c36c7c3f3",
+              "step": "review",
+              "itemPath": [],
+              "effect": "sha256-f0fd34d9f60632216a316b5676d9589bd38d931422c72b7af636f3d234e599db"
+            },
+            "events": [
+              {
+                "kind": "claimed",
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c",
+                  "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+                  "step": "notify",
+                  "itemPath": [],
+                  "effect": "sha256-7d9e865ce62df66a3ff420d4073e3bec72f5600300068ce692ecc0ec2a796275",
+                  "attempt": 1,
+                  "delivery": "d0"
+                },
+                "sequence": 1
+              },
+              {
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c",
+                  "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+                  "step": "notify",
+                  "itemPath": [],
+                  "effect": "sha256-7d9e865ce62df66a3ff420d4073e3bec72f5600300068ce692ecc0ec2a796275",
+                  "attempt": 1,
+                  "delivery": "d0"
+                },
+                "payload": "sha256-f74d6b99a3852ece4af9951c77e3611794a8372507efaff8257103616782e363",
+                "kind": "succeeded",
+                "sequence": 2
+              },
+              {
+                "kind": "claimed",
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c",
+                  "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+                  "step": "ask",
+                  "itemPath": [],
+                  "effect": "sha256-49d669dd57d30594ce755b9be8c0c48095d885258b8d3968c3b684f4c4137f20",
+                  "attempt": 1,
+                  "delivery": "d2"
+                },
+                "sequence": 3
+              },
+              {
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c",
+                  "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+                  "step": "ask",
+                  "itemPath": [],
+                  "effect": "sha256-49d669dd57d30594ce755b9be8c0c48095d885258b8d3968c3b684f4c4137f20",
+                  "attempt": 1,
+                  "delivery": "d2"
+                },
+                "payload": "sha256-2320bd33ca4c4582e3a161992a429a55acf7cc0c18f4e09762f14db01b90367e",
+                "kind": "succeeded",
+                "sequence": 4
+              },
+              {
+                "kind": "terminated",
+                "payload": "sha256-994386686abe3354eba9657139c5232b8dba40c986c08285e96c23a20eb5cbe9",
+                "sequence": 5
+              }
+            ]
+          },
+          "expected": {
+            "status": "terminated",
+            "value": {
+              "code": "rejected",
+              "value": {
+                "reason": "rejected by the reviewer"
+              }
+            },
+            "ready": []
+          },
+          "payloads": {
+            "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf": "{\"order\":\"A1\",\"amount\":300}",
+            "sha256-f74d6b99a3852ece4af9951c77e3611794a8372507efaff8257103616782e363": "{\"ticket\":\"T1\"}",
+            "sha256-2320bd33ca4c4582e3a161992a429a55acf7cc0c18f4e09762f14db01b90367e": "{\"request\":\"sha256-49d669dd57d30594ce755b9be8c0c48095d885258b8d3968c3b684f4c4137f20\",\"elapsedMs\":5,\"id\":\"ask\",\"kind\":\"rejected\",\"actor\":\"alice\",\"permission\":\"approveOrder\",\"subject\":\"sha256-f7346d8de2bac8d18c2be5586bd6d569fbcf363478d37823b1082f7d51a29e61\"}",
+            "sha256-994386686abe3354eba9657139c5232b8dba40c986c08285e96c23a20eb5cbe9": "{\"code\":\"rejected\",\"value\":{\"reason\":\"rejected by the reviewer\"}}"
+          },
+          "trace": "notify -> success /input=sha256-f7346d8de2bac8d18c2be5586bd6d569fbcf363478d37823b1082f7d51a29e61\nask -> rejected /input=sha256-f7346d8de2bac8d18c2be5586bd6d569fbcf363478d37823b1082f7d51a29e61\nrejected -> terminated\n"
+        }
+      ]
+    },
+    "uncertain-not-found": {
+      "parent": {
+        "history": {
+          "schemaVersion": "1.1.0",
+          "execution": "order-A1",
+          "revision": "sha256-c69896787304cb739a03fe4772132c229ffc91eb3ca918de64e20e8c36c7c3f3",
+          "input": "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf",
+          "deployment": "sha256-77f64d097888467982dd8f91534b969894a51d2e8eb7d2960ab15f22159d94e0",
+          "events": [
+            {
+              "kind": "claimed",
+              "delivery": {
+                "schemaVersion": "1.1.0",
+                "execution": "order-A1",
+                "revision": "sha256-c69896787304cb739a03fe4772132c229ffc91eb3ca918de64e20e8c36c7c3f3",
+                "step": "review",
+                "itemPath": [],
+                "effect": "sha256-f0fd34d9f60632216a316b5676d9589bd38d931422c72b7af636f3d234e599db",
+                "attempt": 1,
+                "delivery": "d0",
+                "child": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c"
+              },
+              "sequence": 1
+            },
+            {
+              "kind": "uncertain",
+              "delivery": {
+                "schemaVersion": "1.1.0",
+                "execution": "order-A1",
+                "revision": "sha256-c69896787304cb739a03fe4772132c229ffc91eb3ca918de64e20e8c36c7c3f3",
+                "step": "review",
+                "itemPath": [],
+                "effect": "sha256-f0fd34d9f60632216a316b5676d9589bd38d931422c72b7af636f3d234e599db",
+                "attempt": 1,
+                "delivery": "d0",
+                "child": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c"
+              },
+              "sequence": 2
+            },
+            {
+              "kind": "fencedNotStarted",
+              "delivery": {
+                "schemaVersion": "1.1.0",
+                "execution": "order-A1",
+                "revision": "sha256-c69896787304cb739a03fe4772132c229ffc91eb3ca918de64e20e8c36c7c3f3",
+                "step": "review",
+                "itemPath": [],
+                "effect": "sha256-f0fd34d9f60632216a316b5676d9589bd38d931422c72b7af636f3d234e599db",
+                "attempt": 1,
+                "delivery": "d0",
+                "child": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c"
+              },
+              "evidence": "sha256-67d3d76b4fa4cd06292e46863eef9a3292b27e8a7a5c80c484c650952dbf55b1",
+              "sequence": 3
+            },
+            {
+              "kind": "claimed",
+              "delivery": {
+                "schemaVersion": "1.1.0",
+                "execution": "order-A1",
+                "revision": "sha256-c69896787304cb739a03fe4772132c229ffc91eb3ca918de64e20e8c36c7c3f3",
+                "step": "review",
+                "itemPath": [],
+                "effect": "sha256-f0fd34d9f60632216a316b5676d9589bd38d931422c72b7af636f3d234e599db",
+                "attempt": 2,
+                "delivery": "d3",
+                "child": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c"
+              },
+              "sequence": 4
+            },
+            {
+              "delivery": {
+                "schemaVersion": "1.1.0",
+                "execution": "order-A1",
+                "revision": "sha256-c69896787304cb739a03fe4772132c229ffc91eb3ca918de64e20e8c36c7c3f3",
+                "step": "review",
+                "itemPath": [],
+                "effect": "sha256-f0fd34d9f60632216a316b5676d9589bd38d931422c72b7af636f3d234e599db",
+                "attempt": 2,
+                "delivery": "d3",
+                "child": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c"
+              },
+              "payload": "sha256-96893a703ee62a2be28c62ff917c232b2bdc2f094e2387e1b1f4ba5537af036a",
+              "kind": "failed",
+              "classification": "declared",
+              "code": "rejected",
+              "sequence": 5
+            },
+            {
+              "kind": "terminated",
+              "payload": "sha256-b5e5df01f865cc19711c9a164f9dc1d12a98ad0110ff43f95e838925b7361128",
+              "sequence": 6
+            }
+          ]
+        },
+        "expected": {
+          "status": "terminated",
+          "value": {
+            "code": "declined",
+            "value": {
+              "reason": "rejected by the reviewer"
+            }
+          },
+          "ready": []
+        },
+        "payloads": {
+          "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf": "{\"order\":\"A1\",\"amount\":300}",
+          "sha256-67d3d76b4fa4cd06292e46863eef9a3292b27e8a7a5c80c484c650952dbf55b1": "{\"execution\":\"sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c\",\"attempt\":1,\"found\":false}",
+          "sha256-96893a703ee62a2be28c62ff917c232b2bdc2f094e2387e1b1f4ba5537af036a": "{\"reason\":\"rejected by the reviewer\"}",
+          "sha256-b5e5df01f865cc19711c9a164f9dc1d12a98ad0110ff43f95e838925b7361128": "{\"code\":\"declined\",\"value\":{\"reason\":\"rejected by the reviewer\"}}"
+        },
+        "trace": "compare -> success /input/amount=sha256-983bd614bb5afece5ab3b6023f71147cd7b6bc2314f9d27af7422541c6558389\nlarge -> then /steps/compare/output/result=sha256-b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b\nreview -> error /input=sha256-f7346d8de2bac8d18c2be5586bd6d569fbcf363478d37823b1082f7d51a29e61\ndeclined -> terminated /entry/value=sha256-96893a703ee62a2be28c62ff917c232b2bdc2f094e2387e1b1f4ba5537af036a\n"
+      },
+      "children": [
+        {
+          "history": {
+            "schemaVersion": "1.1.0",
+            "execution": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c",
+            "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+            "input": "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf",
+            "deployment": "sha256-77f64d097888467982dd8f91534b969894a51d2e8eb7d2960ab15f22159d94e0",
+            "parent": {
+              "execution": "order-A1",
+              "revision": "sha256-c69896787304cb739a03fe4772132c229ffc91eb3ca918de64e20e8c36c7c3f3",
+              "step": "review",
+              "itemPath": [],
+              "effect": "sha256-f0fd34d9f60632216a316b5676d9589bd38d931422c72b7af636f3d234e599db"
+            },
+            "events": [
+              {
+                "kind": "claimed",
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c",
+                  "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+                  "step": "notify",
+                  "itemPath": [],
+                  "effect": "sha256-7d9e865ce62df66a3ff420d4073e3bec72f5600300068ce692ecc0ec2a796275",
+                  "attempt": 1,
+                  "delivery": "d0"
+                },
+                "sequence": 1
+              },
+              {
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c",
+                  "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+                  "step": "notify",
+                  "itemPath": [],
+                  "effect": "sha256-7d9e865ce62df66a3ff420d4073e3bec72f5600300068ce692ecc0ec2a796275",
+                  "attempt": 1,
+                  "delivery": "d0"
+                },
+                "payload": "sha256-f74d6b99a3852ece4af9951c77e3611794a8372507efaff8257103616782e363",
+                "kind": "succeeded",
+                "sequence": 2
+              },
+              {
+                "kind": "claimed",
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c",
+                  "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+                  "step": "ask",
+                  "itemPath": [],
+                  "effect": "sha256-49d669dd57d30594ce755b9be8c0c48095d885258b8d3968c3b684f4c4137f20",
+                  "attempt": 1,
+                  "delivery": "d2"
+                },
+                "sequence": 3
+              },
+              {
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c",
+                  "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+                  "step": "ask",
+                  "itemPath": [],
+                  "effect": "sha256-49d669dd57d30594ce755b9be8c0c48095d885258b8d3968c3b684f4c4137f20",
+                  "attempt": 1,
+                  "delivery": "d2"
+                },
+                "payload": "sha256-2320bd33ca4c4582e3a161992a429a55acf7cc0c18f4e09762f14db01b90367e",
+                "kind": "succeeded",
+                "sequence": 4
+              },
+              {
+                "kind": "terminated",
+                "payload": "sha256-994386686abe3354eba9657139c5232b8dba40c986c08285e96c23a20eb5cbe9",
+                "sequence": 5
+              }
+            ]
+          },
+          "expected": {
+            "status": "terminated",
+            "value": {
+              "code": "rejected",
+              "value": {
+                "reason": "rejected by the reviewer"
+              }
+            },
+            "ready": []
+          },
+          "payloads": {
+            "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf": "{\"order\":\"A1\",\"amount\":300}",
+            "sha256-f74d6b99a3852ece4af9951c77e3611794a8372507efaff8257103616782e363": "{\"ticket\":\"T1\"}",
+            "sha256-2320bd33ca4c4582e3a161992a429a55acf7cc0c18f4e09762f14db01b90367e": "{\"request\":\"sha256-49d669dd57d30594ce755b9be8c0c48095d885258b8d3968c3b684f4c4137f20\",\"elapsedMs\":5,\"id\":\"ask\",\"kind\":\"rejected\",\"actor\":\"alice\",\"permission\":\"approveOrder\",\"subject\":\"sha256-f7346d8de2bac8d18c2be5586bd6d569fbcf363478d37823b1082f7d51a29e61\"}",
+            "sha256-994386686abe3354eba9657139c5232b8dba40c986c08285e96c23a20eb5cbe9": "{\"code\":\"rejected\",\"value\":{\"reason\":\"rejected by the reviewer\"}}"
+          },
+          "trace": "notify -> success /input=sha256-f7346d8de2bac8d18c2be5586bd6d569fbcf363478d37823b1082f7d51a29e61\nask -> rejected /input=sha256-f7346d8de2bac8d18c2be5586bd6d569fbcf363478d37823b1082f7d51a29e61\nrejected -> terminated\n"
+        }
+      ]
+    }
+  },
+  "open": {
+    "waiting": {
+      "parent": {
+        "history": {
+          "schemaVersion": "1.1.0",
+          "execution": "order-A1",
+          "revision": "sha256-c69896787304cb739a03fe4772132c229ffc91eb3ca918de64e20e8c36c7c3f3",
+          "input": "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf",
+          "deployment": "sha256-77f64d097888467982dd8f91534b969894a51d2e8eb7d2960ab15f22159d94e0",
+          "events": [
+            {
+              "kind": "claimed",
+              "delivery": {
+                "schemaVersion": "1.1.0",
+                "execution": "order-A1",
+                "revision": "sha256-c69896787304cb739a03fe4772132c229ffc91eb3ca918de64e20e8c36c7c3f3",
+                "step": "review",
+                "itemPath": [],
+                "effect": "sha256-f0fd34d9f60632216a316b5676d9589bd38d931422c72b7af636f3d234e599db",
+                "attempt": 1,
+                "delivery": "d0",
+                "child": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c"
+              },
+              "sequence": 1
+            }
+          ]
+        },
+        "payloads": {
+          "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf": "{\"order\":\"A1\",\"amount\":300}"
+        },
+        "expected": {
+          "status": "pending",
+          "ready": [],
+          "outstanding": [
+            {
+              "step": "review",
+              "itemPath": [],
+              "effect": "sha256-f0fd34d9f60632216a316b5676d9589bd38d931422c72b7af636f3d234e599db"
+            }
+          ]
+        }
+      },
+      "children": [
+        {
+          "history": {
+            "schemaVersion": "1.1.0",
+            "execution": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c",
+            "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+            "input": "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf",
+            "deployment": "sha256-77f64d097888467982dd8f91534b969894a51d2e8eb7d2960ab15f22159d94e0",
+            "parent": {
+              "execution": "order-A1",
+              "revision": "sha256-c69896787304cb739a03fe4772132c229ffc91eb3ca918de64e20e8c36c7c3f3",
+              "step": "review",
+              "itemPath": [],
+              "effect": "sha256-f0fd34d9f60632216a316b5676d9589bd38d931422c72b7af636f3d234e599db"
+            },
+            "events": [
+              {
+                "kind": "claimed",
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c",
+                  "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+                  "step": "notify",
+                  "itemPath": [],
+                  "effect": "sha256-7d9e865ce62df66a3ff420d4073e3bec72f5600300068ce692ecc0ec2a796275",
+                  "attempt": 1,
+                  "delivery": "d0"
+                },
+                "sequence": 1
+              },
+              {
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c",
+                  "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+                  "step": "notify",
+                  "itemPath": [],
+                  "effect": "sha256-7d9e865ce62df66a3ff420d4073e3bec72f5600300068ce692ecc0ec2a796275",
+                  "attempt": 1,
+                  "delivery": "d0"
+                },
+                "payload": "sha256-f74d6b99a3852ece4af9951c77e3611794a8372507efaff8257103616782e363",
+                "kind": "succeeded",
+                "sequence": 2
+              },
+              {
+                "kind": "claimed",
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c",
+                  "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+                  "step": "ask",
+                  "itemPath": [],
+                  "effect": "sha256-49d669dd57d30594ce755b9be8c0c48095d885258b8d3968c3b684f4c4137f20",
+                  "attempt": 1,
+                  "delivery": "d2"
+                },
+                "sequence": 3
+              }
+            ]
+          },
+          "payloads": {
+            "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf": "{\"order\":\"A1\",\"amount\":300}",
+            "sha256-f74d6b99a3852ece4af9951c77e3611794a8372507efaff8257103616782e363": "{\"ticket\":\"T1\"}"
+          },
+          "expected": {
+            "status": "pending",
+            "ready": [],
+            "outstanding": [
+              {
+                "step": "ask",
+                "itemPath": [],
+                "effect": "sha256-49d669dd57d30594ce755b9be8c0c48095d885258b8d3968c3b684f4c4137f20"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "foreign": {
+    "delivery": {
+      "schemaVersion": "1.1.0",
+      "execution": "order-A1",
+      "revision": "sha256-c69896787304cb739a03fe4772132c229ffc91eb3ca918de64e20e8c36c7c3f3",
+      "step": "review",
+      "itemPath": [],
+      "effect": "sha256-f0fd34d9f60632216a316b5676d9589bd38d931422c72b7af636f3d234e599db",
+      "attempt": 1,
+      "delivery": "d0",
+      "child": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c"
+    },
+    "headers": [
+      {
+        "name": "this call",
+        "parent": {
+          "execution": "order-A1",
+          "revision": "sha256-c69896787304cb739a03fe4772132c229ffc91eb3ca918de64e20e8c36c7c3f3",
+          "step": "review",
+          "itemPath": [],
+          "effect": "sha256-f0fd34d9f60632216a316b5676d9589bd38d931422c72b7af636f3d234e599db"
+        },
+        "started": true
+      },
+      {
+        "name": "no header",
+        "started": false
+      },
+      {
+        "name": "another execution",
+        "parent": {
+          "execution": "order-A2",
+          "revision": "sha256-c69896787304cb739a03fe4772132c229ffc91eb3ca918de64e20e8c36c7c3f3",
+          "step": "review",
+          "itemPath": [],
+          "effect": "sha256-f0fd34d9f60632216a316b5676d9589bd38d931422c72b7af636f3d234e599db"
+        },
+        "started": false
+      },
+      {
+        "name": "another revision",
+        "parent": {
+          "execution": "order-A1",
+          "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+          "step": "review",
+          "itemPath": [],
+          "effect": "sha256-f0fd34d9f60632216a316b5676d9589bd38d931422c72b7af636f3d234e599db"
+        },
+        "started": false
+      },
+      {
+        "name": "another step",
+        "parent": {
+          "execution": "order-A1",
+          "revision": "sha256-c69896787304cb739a03fe4772132c229ffc91eb3ca918de64e20e8c36c7c3f3",
+          "step": "charge",
+          "itemPath": [],
+          "effect": "sha256-f0fd34d9f60632216a316b5676d9589bd38d931422c72b7af636f3d234e599db"
+        },
+        "started": false
+      },
+      {
+        "name": "another item",
+        "parent": {
+          "execution": "order-A1",
+          "revision": "sha256-c69896787304cb739a03fe4772132c229ffc91eb3ca918de64e20e8c36c7c3f3",
+          "step": "review",
+          "itemPath": [
+            0
+          ],
+          "effect": "sha256-f0fd34d9f60632216a316b5676d9589bd38d931422c72b7af636f3d234e599db"
+        },
+        "started": false
+      },
+      {
+        "name": "another effect",
+        "parent": {
+          "execution": "order-A1",
+          "revision": "sha256-c69896787304cb739a03fe4772132c229ffc91eb3ca918de64e20e8c36c7c3f3",
+          "step": "review",
+          "itemPath": [],
+          "effect": "sha256-d448c0e0f65da7948e3edb7805b5272b54f75f427c33333157324b626f5ca51f"
+        },
+        "started": false
+      }
+    ],
+    "runs": {
+      "run-without-parent": {
+        "parent": {
+          "history": {
+            "schemaVersion": "1.1.0",
+            "execution": "order-A1",
+            "revision": "sha256-c69896787304cb739a03fe4772132c229ffc91eb3ca918de64e20e8c36c7c3f3",
+            "input": "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf",
+            "deployment": "sha256-77f64d097888467982dd8f91534b969894a51d2e8eb7d2960ab15f22159d94e0",
+            "events": [
+              {
+                "kind": "claimed",
+                "delivery": {
+                  "schemaVersion": "1.1.0",
+                  "execution": "order-A1",
+                  "revision": "sha256-c69896787304cb739a03fe4772132c229ffc91eb3ca918de64e20e8c36c7c3f3",
+                  "step": "review",
+                  "itemPath": [],
+                  "effect": "sha256-f0fd34d9f60632216a316b5676d9589bd38d931422c72b7af636f3d234e599db",
+                  "attempt": 1,
+                  "delivery": "d0",
+                  "child": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c"
+                },
+                "sequence": 1
+              },
+              {
+                "delivery": {
+                  "schemaVersion": "1.1.0",
+                  "execution": "order-A1",
+                  "revision": "sha256-c69896787304cb739a03fe4772132c229ffc91eb3ca918de64e20e8c36c7c3f3",
+                  "step": "review",
+                  "itemPath": [],
+                  "effect": "sha256-f0fd34d9f60632216a316b5676d9589bd38d931422c72b7af636f3d234e599db",
+                  "attempt": 1,
+                  "delivery": "d0",
+                  "child": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c"
+                },
+                "payload": "sha256-f2180ef3537564786fe7c720fc3dbb1e411913dc5179e17502946a25a2d0d7de",
+                "kind": "failed",
+                "classification": "permanent",
+                "code": "WRONG_CHILD",
+                "sequence": 2
+              },
+              {
+                "kind": "terminated",
+                "payload": "sha256-60b15701d78a764190ec4995cf8be8dc7f16cc1745b2abf2f78d3f237150bf4d",
+                "sequence": 3
+              }
+            ]
+          },
+          "expected": {
+            "status": "terminated",
+            "value": {
+              "code": "unavailable",
+              "value": {
+                "code": "WRONG_CHILD",
+                "step": "review"
+              }
+            },
+            "ready": []
+          },
+          "payloads": {
+            "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf": "{\"order\":\"A1\",\"amount\":300}",
+            "sha256-f2180ef3537564786fe7c720fc3dbb1e411913dc5179e17502946a25a2d0d7de": "{\"execution\":\"sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c\",\"parent\":null}",
+            "sha256-60b15701d78a764190ec4995cf8be8dc7f16cc1745b2abf2f78d3f237150bf4d": "{\"code\":\"unavailable\",\"value\":{\"code\":\"WRONG_CHILD\",\"step\":\"review\"}}"
+          },
+          "trace": "compare -> success /input/amount=sha256-983bd614bb5afece5ab3b6023f71147cd7b6bc2314f9d27af7422541c6558389\nlarge -> then /steps/compare/output/result=sha256-b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b\nreview -> fault /input=sha256-f7346d8de2bac8d18c2be5586bd6d569fbcf363478d37823b1082f7d51a29e61\nunavailable -> terminated /entry/code=sha256-f728b9a72bf61e16c4a8879f3e6641a0d8cee09bdb804405793e7156ce2edbb7 /entry/step=sha256-fe82cb229e29dfc87a309c8d1679ff9f58be239c8e6f3ff52bc431efb3709b6b\n"
+        },
+        "other": {
+          "history": {
+            "schemaVersion": "1.0.0",
+            "execution": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c",
+            "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+            "input": "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf",
+            "deployment": "sha256-77f64d097888467982dd8f91534b969894a51d2e8eb7d2960ab15f22159d94e0",
+            "events": [
+              {
+                "kind": "claimed",
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c",
+                  "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+                  "step": "notify",
+                  "itemPath": [],
+                  "effect": "sha256-7d9e865ce62df66a3ff420d4073e3bec72f5600300068ce692ecc0ec2a796275",
+                  "attempt": 1,
+                  "delivery": "d0"
+                },
+                "sequence": 1
+              },
+              {
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c",
+                  "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+                  "step": "notify",
+                  "itemPath": [],
+                  "effect": "sha256-7d9e865ce62df66a3ff420d4073e3bec72f5600300068ce692ecc0ec2a796275",
+                  "attempt": 1,
+                  "delivery": "d0"
+                },
+                "payload": "sha256-f74d6b99a3852ece4af9951c77e3611794a8372507efaff8257103616782e363",
+                "kind": "succeeded",
+                "sequence": 2
+              }
+            ]
+          },
+          "payloads": {
+            "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf": "{\"order\":\"A1\",\"amount\":300}",
+            "sha256-f74d6b99a3852ece4af9951c77e3611794a8372507efaff8257103616782e363": "{\"ticket\":\"T1\"}"
+          },
+          "expected": {
+            "status": "pending",
+            "ready": [
+              {
+                "step": "ask",
+                "itemPath": [],
+                "effect": "sha256-49d669dd57d30594ce755b9be8c0c48095d885258b8d3968c3b684f4c4137f20"
+              }
+            ],
+            "outstanding": []
+          }
+        }
+      },
+      "uncertain-start": {
+        "parent": {
+          "history": {
+            "schemaVersion": "1.1.0",
+            "execution": "order-A1",
+            "revision": "sha256-c69896787304cb739a03fe4772132c229ffc91eb3ca918de64e20e8c36c7c3f3",
+            "input": "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf",
+            "deployment": "sha256-77f64d097888467982dd8f91534b969894a51d2e8eb7d2960ab15f22159d94e0",
+            "events": [
+              {
+                "kind": "claimed",
+                "delivery": {
+                  "schemaVersion": "1.1.0",
+                  "execution": "order-A1",
+                  "revision": "sha256-c69896787304cb739a03fe4772132c229ffc91eb3ca918de64e20e8c36c7c3f3",
+                  "step": "review",
+                  "itemPath": [],
+                  "effect": "sha256-f0fd34d9f60632216a316b5676d9589bd38d931422c72b7af636f3d234e599db",
+                  "attempt": 1,
+                  "delivery": "d0",
+                  "child": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c"
+                },
+                "sequence": 1
+              },
+              {
+                "kind": "uncertain",
+                "delivery": {
+                  "schemaVersion": "1.1.0",
+                  "execution": "order-A1",
+                  "revision": "sha256-c69896787304cb739a03fe4772132c229ffc91eb3ca918de64e20e8c36c7c3f3",
+                  "step": "review",
+                  "itemPath": [],
+                  "effect": "sha256-f0fd34d9f60632216a316b5676d9589bd38d931422c72b7af636f3d234e599db",
+                  "attempt": 1,
+                  "delivery": "d0",
+                  "child": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c"
+                },
+                "sequence": 2
+              },
+              {
+                "delivery": {
+                  "schemaVersion": "1.1.0",
+                  "execution": "order-A1",
+                  "revision": "sha256-c69896787304cb739a03fe4772132c229ffc91eb3ca918de64e20e8c36c7c3f3",
+                  "step": "review",
+                  "itemPath": [],
+                  "effect": "sha256-f0fd34d9f60632216a316b5676d9589bd38d931422c72b7af636f3d234e599db",
+                  "attempt": 1,
+                  "delivery": "d0",
+                  "child": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c"
+                },
+                "payload": "sha256-f2180ef3537564786fe7c720fc3dbb1e411913dc5179e17502946a25a2d0d7de",
+                "kind": "failed",
+                "classification": "permanent",
+                "code": "WRONG_CHILD",
+                "sequence": 3
+              },
+              {
+                "kind": "terminated",
+                "payload": "sha256-60b15701d78a764190ec4995cf8be8dc7f16cc1745b2abf2f78d3f237150bf4d",
+                "sequence": 4
+              }
+            ]
+          },
+          "expected": {
+            "status": "terminated",
+            "value": {
+              "code": "unavailable",
+              "value": {
+                "code": "WRONG_CHILD",
+                "step": "review"
+              }
+            },
+            "ready": []
+          },
+          "payloads": {
+            "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf": "{\"order\":\"A1\",\"amount\":300}",
+            "sha256-f2180ef3537564786fe7c720fc3dbb1e411913dc5179e17502946a25a2d0d7de": "{\"execution\":\"sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c\",\"parent\":null}",
+            "sha256-60b15701d78a764190ec4995cf8be8dc7f16cc1745b2abf2f78d3f237150bf4d": "{\"code\":\"unavailable\",\"value\":{\"code\":\"WRONG_CHILD\",\"step\":\"review\"}}"
+          },
+          "trace": "compare -> success /input/amount=sha256-983bd614bb5afece5ab3b6023f71147cd7b6bc2314f9d27af7422541c6558389\nlarge -> then /steps/compare/output/result=sha256-b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b\nreview -> fault /input=sha256-f7346d8de2bac8d18c2be5586bd6d569fbcf363478d37823b1082f7d51a29e61\nunavailable -> terminated /entry/code=sha256-f728b9a72bf61e16c4a8879f3e6641a0d8cee09bdb804405793e7156ce2edbb7 /entry/step=sha256-fe82cb229e29dfc87a309c8d1679ff9f58be239c8e6f3ff52bc431efb3709b6b\n"
+        },
+        "other": {
+          "history": {
+            "schemaVersion": "1.0.0",
+            "execution": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c",
+            "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+            "input": "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf",
+            "deployment": "sha256-77f64d097888467982dd8f91534b969894a51d2e8eb7d2960ab15f22159d94e0",
+            "events": []
+          },
+          "payloads": {
+            "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf": "{\"order\":\"A1\",\"amount\":300}"
+          },
+          "expected": {
+            "status": "pending",
+            "ready": [
+              {
+                "step": "notify",
+                "itemPath": [],
+                "effect": "sha256-7d9e865ce62df66a3ff420d4073e3bec72f5600300068ce692ecc0ec2a796275"
+              }
+            ],
+            "outstanding": []
+          }
+        }
+      },
+      "cancelled-parent": {
+        "parent": {
+          "history": {
+            "schemaVersion": "1.1.0",
+            "execution": "order-A1",
+            "revision": "sha256-c69896787304cb739a03fe4772132c229ffc91eb3ca918de64e20e8c36c7c3f3",
+            "input": "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf",
+            "deployment": "sha256-77f64d097888467982dd8f91534b969894a51d2e8eb7d2960ab15f22159d94e0",
+            "events": [
+              {
+                "kind": "claimed",
+                "delivery": {
+                  "schemaVersion": "1.1.0",
+                  "execution": "order-A1",
+                  "revision": "sha256-c69896787304cb739a03fe4772132c229ffc91eb3ca918de64e20e8c36c7c3f3",
+                  "step": "review",
+                  "itemPath": [],
+                  "effect": "sha256-f0fd34d9f60632216a316b5676d9589bd38d931422c72b7af636f3d234e599db",
+                  "attempt": 1,
+                  "delivery": "d0",
+                  "child": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c"
+                },
+                "sequence": 1
+              },
+              {
+                "kind": "cancelRequested",
+                "sequence": 2
+              },
+              {
+                "delivery": {
+                  "schemaVersion": "1.1.0",
+                  "execution": "order-A1",
+                  "revision": "sha256-c69896787304cb739a03fe4772132c229ffc91eb3ca918de64e20e8c36c7c3f3",
+                  "step": "review",
+                  "itemPath": [],
+                  "effect": "sha256-f0fd34d9f60632216a316b5676d9589bd38d931422c72b7af636f3d234e599db",
+                  "attempt": 1,
+                  "delivery": "d0",
+                  "child": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c"
+                },
+                "payload": "sha256-f2180ef3537564786fe7c720fc3dbb1e411913dc5179e17502946a25a2d0d7de",
+                "kind": "failed",
+                "classification": "permanent",
+                "code": "WRONG_CHILD",
+                "sequence": 3
+              },
+              {
+                "kind": "cancelled",
+                "sequence": 4
+              }
+            ]
+          },
+          "expected": {
+            "status": "cancelled",
+            "ready": []
+          },
+          "payloads": {
+            "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf": "{\"order\":\"A1\",\"amount\":300}",
+            "sha256-f2180ef3537564786fe7c720fc3dbb1e411913dc5179e17502946a25a2d0d7de": "{\"execution\":\"sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c\",\"parent\":null}"
+          },
+          "trace": "compare -> success /input/amount=sha256-983bd614bb5afece5ab3b6023f71147cd7b6bc2314f9d27af7422541c6558389\nlarge -> then /steps/compare/output/result=sha256-b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b\n"
+        },
+        "other": {
+          "history": {
+            "schemaVersion": "1.0.0",
+            "execution": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c",
+            "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+            "input": "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf",
+            "deployment": "sha256-77f64d097888467982dd8f91534b969894a51d2e8eb7d2960ab15f22159d94e0",
+            "events": [
+              {
+                "kind": "claimed",
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c",
+                  "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+                  "step": "notify",
+                  "itemPath": [],
+                  "effect": "sha256-7d9e865ce62df66a3ff420d4073e3bec72f5600300068ce692ecc0ec2a796275",
+                  "attempt": 1,
+                  "delivery": "d0"
+                },
+                "sequence": 1
+              },
+              {
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "sha256-00fee7b85172dd3f2a776eb1ac231b6105e8bae6fbd646ff0bcbaa25dab9c48c",
+                  "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+                  "step": "notify",
+                  "itemPath": [],
+                  "effect": "sha256-7d9e865ce62df66a3ff420d4073e3bec72f5600300068ce692ecc0ec2a796275",
+                  "attempt": 1,
+                  "delivery": "d0"
+                },
+                "payload": "sha256-f74d6b99a3852ece4af9951c77e3611794a8372507efaff8257103616782e363",
+                "kind": "succeeded",
+                "sequence": 2
+              }
+            ]
+          },
+          "payloads": {
+            "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf": "{\"order\":\"A1\",\"amount\":300}",
+            "sha256-f74d6b99a3852ece4af9951c77e3611794a8372507efaff8257103616782e363": "{\"ticket\":\"T1\"}"
+          },
+          "expected": {
+            "status": "pending",
+            "ready": [
+              {
+                "step": "ask",
+                "itemPath": [],
+                "effect": "sha256-49d669dd57d30594ce755b9be8c0c48095d885258b8d3968c3b684f4c4137f20"
+              }
+            ],
+            "outstanding": []
+          }
+        }
+      }
+    }
+  },
+  "cancelledWaits": {
+    "plan": {
+      "plan": {
+        "catalogIntegrity": "sha256-d35eb92594fab25cba6c224fd36af73078bd0139e9d9ea178196e76235c5349a",
+        "lock": {
+          "entry": "org.example.orders",
+          "lockVersion": "1.0.0",
+          "resources": [
+            {
+              "alias": "org.example.orders",
+              "dialect": "https://json-schema.org/draft/2020-12/schema",
+              "id": "https://schemas.example.org/orders/payloads/1",
+              "imports": [
+                "org.example.sops.checks"
+              ],
+              "integrity": "sha256-d441ade6c292ce88ef41ef43455012073fc405f5fe30d950b74bfe4f1d8257aa",
+              "retrieval": "https://schemas.example.org/orders/payloads/1",
+              "version": "1.0.0"
+            },
+            {
+              "alias": "org.example.sops.checks",
+              "dialect": "https://json-schema.org/draft/2020-12/schema",
+              "id": "https://example.org/sops/checks/1.0.0",
+              "imports": [],
+              "integrity": "sha256-53d7fe5e907c2a1c0662c57722f4d291f3a31713f979b63e6434de717c767c57",
+              "retrieval": "https://example.org/sops/checks/1.0.0",
+              "version": "1.0.0"
+            }
+          ]
+        },
+        "nodes": [
+          {
+            "id": "end",
+            "return": {
+              "from": "/steps/hold/output"
+            }
+          },
+          {
+            "id": "hold",
+            "received": "end",
+            "timeout": "late",
+            "wait": {
+              "correlation": {
+                "from": "/input/order"
+              },
+              "reply": {
+                "$ref": "https://schemas.example.org/orders/confirmation/1"
+              },
+              "source": "https://example.org/events",
+              "timeoutMs": 172800000,
+              "type": "order.released"
+            }
+          },
+          {
+            "id": "late",
+            "return": {
+              "value": {
+                "receipt": "none"
+              }
+            }
+          }
+        ],
+        "provides": {
+          "businessKey": "/order",
+          "cancellation": "cooperative",
+          "contract": "https://contracts.example.org/orders/service/1",
+          "effects": "write",
+          "errors": {
+            "declined": {
+              "$ref": "https://schemas.example.org/orders/reason/1"
+            },
+            "unavailable": {
+              "$ref": "https://schemas.example.org/orders/origin/1"
+            }
+          },
+          "idempotency": "keyed",
+          "input": {
+            "$ref": "https://schemas.example.org/orders/order/1"
+          },
+          "interaction": "requestReply",
+          "operation": "place",
+          "output": {
+            "$ref": "https://schemas.example.org/orders/confirmation/1"
+          },
+          "permissions": []
+        },
+        "schemaVersion": "1.2.0",
+        "start": "hold",
+        "workflow": "https://example.org/workflows/orders/1"
+      },
+      "revision": "sha256-b80d24f96a84f94e373112ab2849a92665b2c6e78725a4bab00196870e061c14",
+      "sourceMap": {
+        "end": {
+          "pointer": "/steps/end"
+        },
+        "hold": {
+          "pointer": "/steps/hold"
+        },
+        "late": {
+          "pointer": "/steps/late"
+        }
+      }
+    },
+    "wait": {
+      "runs": {
+        "closed by the cancellation": {
+          "history": {
+            "schemaVersion": "1.1.0",
+            "execution": "example",
+            "revision": "sha256-b80d24f96a84f94e373112ab2849a92665b2c6e78725a4bab00196870e061c14",
+            "input": "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf",
+            "deployment": "sha256-77f64d097888467982dd8f91534b969894a51d2e8eb7d2960ab15f22159d94e0",
+            "events": [
+              {
+                "kind": "claimed",
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "example",
+                  "revision": "sha256-b80d24f96a84f94e373112ab2849a92665b2c6e78725a4bab00196870e061c14",
+                  "step": "hold",
+                  "itemPath": [],
+                  "effect": "sha256-71c47cd6fbae18d3b379a60f8c4556c177e7320a3edc23162b0c12a9e919b3a8",
+                  "attempt": 1,
+                  "delivery": "d0"
+                },
+                "sequence": 1
+              },
+              {
+                "kind": "cancelRequested",
+                "sequence": 2
+              },
+              {
+                "kind": "fencedNotStarted",
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "example",
+                  "revision": "sha256-b80d24f96a84f94e373112ab2849a92665b2c6e78725a4bab00196870e061c14",
+                  "step": "hold",
+                  "itemPath": [],
+                  "effect": "sha256-71c47cd6fbae18d3b379a60f8c4556c177e7320a3edc23162b0c12a9e919b3a8",
+                  "attempt": 1,
+                  "delivery": "d0"
+                },
+                "evidence": "sha256-f58c7cf8724befbb9c17b6186cfbde2d0d5dd5eff683b594d8014c4edfbf89aa",
+                "sequence": 3
+              },
+              {
+                "kind": "cancelled",
+                "sequence": 4
+              }
+            ]
+          },
+          "expected": {
+            "status": "cancelled",
+            "ready": []
+          },
+          "payloads": {
+            "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf": "{\"order\":\"A1\",\"amount\":300}",
+            "sha256-f58c7cf8724befbb9c17b6186cfbde2d0d5dd5eff683b594d8014c4edfbf89aa": "{\"request\":\"sha256-71c47cd6fbae18d3b379a60f8c4556c177e7320a3edc23162b0c12a9e919b3a8\",\"closed\":\"cancelRequested\"}"
+          },
+          "trace": ""
+        },
+        "answer after the request and before the fence": {
+          "history": {
+            "schemaVersion": "1.1.0",
+            "execution": "example",
+            "revision": "sha256-b80d24f96a84f94e373112ab2849a92665b2c6e78725a4bab00196870e061c14",
+            "input": "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf",
+            "deployment": "sha256-77f64d097888467982dd8f91534b969894a51d2e8eb7d2960ab15f22159d94e0",
+            "events": [
+              {
+                "kind": "claimed",
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "example",
+                  "revision": "sha256-b80d24f96a84f94e373112ab2849a92665b2c6e78725a4bab00196870e061c14",
+                  "step": "hold",
+                  "itemPath": [],
+                  "effect": "sha256-71c47cd6fbae18d3b379a60f8c4556c177e7320a3edc23162b0c12a9e919b3a8",
+                  "attempt": 1,
+                  "delivery": "d0"
+                },
+                "sequence": 1
+              },
+              {
+                "kind": "cancelRequested",
+                "sequence": 2
+              },
+              {
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "example",
+                  "revision": "sha256-b80d24f96a84f94e373112ab2849a92665b2c6e78725a4bab00196870e061c14",
+                  "step": "hold",
+                  "itemPath": [],
+                  "effect": "sha256-71c47cd6fbae18d3b379a60f8c4556c177e7320a3edc23162b0c12a9e919b3a8",
+                  "attempt": 1,
+                  "delivery": "d0"
+                },
+                "payload": "sha256-89f736f7fd4802a16ef404f84de7b9eba1200ec66047349c78ac9bf35dafeaa8",
+                "kind": "succeeded",
+                "sequence": 3
+              },
+              {
+                "kind": "cancelled",
+                "sequence": 4
+              }
+            ]
+          },
+          "expected": {
+            "status": "cancelled",
+            "ready": []
+          },
+          "payloads": {
+            "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf": "{\"order\":\"A1\",\"amount\":300}",
+            "sha256-89f736f7fd4802a16ef404f84de7b9eba1200ec66047349c78ac9bf35dafeaa8": "{\"kind\":\"reply\",\"source\":\"https://example.org/events\",\"type\":\"order.released\",\"correlation\":\"A1\",\"value\":{\"receipt\":\"R1\"},\"id\":\"event-1\",\"request\":\"sha256-71c47cd6fbae18d3b379a60f8c4556c177e7320a3edc23162b0c12a9e919b3a8\",\"elapsedMs\":5}"
+          },
+          "trace": ""
+        },
+        "answer before the request": {
+          "history": {
+            "schemaVersion": "1.1.0",
+            "execution": "example",
+            "revision": "sha256-b80d24f96a84f94e373112ab2849a92665b2c6e78725a4bab00196870e061c14",
+            "input": "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf",
+            "deployment": "sha256-77f64d097888467982dd8f91534b969894a51d2e8eb7d2960ab15f22159d94e0",
+            "events": [
+              {
+                "kind": "claimed",
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "example",
+                  "revision": "sha256-b80d24f96a84f94e373112ab2849a92665b2c6e78725a4bab00196870e061c14",
+                  "step": "hold",
+                  "itemPath": [],
+                  "effect": "sha256-71c47cd6fbae18d3b379a60f8c4556c177e7320a3edc23162b0c12a9e919b3a8",
+                  "attempt": 1,
+                  "delivery": "d0"
+                },
+                "sequence": 1
+              },
+              {
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "example",
+                  "revision": "sha256-b80d24f96a84f94e373112ab2849a92665b2c6e78725a4bab00196870e061c14",
+                  "step": "hold",
+                  "itemPath": [],
+                  "effect": "sha256-71c47cd6fbae18d3b379a60f8c4556c177e7320a3edc23162b0c12a9e919b3a8",
+                  "attempt": 1,
+                  "delivery": "d0"
+                },
+                "payload": "sha256-89f736f7fd4802a16ef404f84de7b9eba1200ec66047349c78ac9bf35dafeaa8",
+                "kind": "succeeded",
+                "sequence": 2
+              },
+              {
+                "kind": "cancelRequested",
+                "sequence": 3
+              },
+              {
+                "kind": "cancelled",
+                "sequence": 4
+              }
+            ]
+          },
+          "expected": {
+            "status": "cancelled",
+            "ready": []
+          },
+          "payloads": {
+            "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf": "{\"order\":\"A1\",\"amount\":300}",
+            "sha256-89f736f7fd4802a16ef404f84de7b9eba1200ec66047349c78ac9bf35dafeaa8": "{\"kind\":\"reply\",\"source\":\"https://example.org/events\",\"type\":\"order.released\",\"correlation\":\"A1\",\"value\":{\"receipt\":\"R1\"},\"id\":\"event-1\",\"request\":\"sha256-71c47cd6fbae18d3b379a60f8c4556c177e7320a3edc23162b0c12a9e919b3a8\",\"elapsedMs\":5}"
+          },
+          "trace": ""
+        }
+      },
+      "refused": [
+        {
+          "name": "closed while the request is open",
+          "history": {
+            "schemaVersion": "1.1.0",
+            "execution": "example",
+            "revision": "sha256-b80d24f96a84f94e373112ab2849a92665b2c6e78725a4bab00196870e061c14",
+            "input": "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf",
+            "deployment": "sha256-77f64d097888467982dd8f91534b969894a51d2e8eb7d2960ab15f22159d94e0",
+            "events": [
+              {
+                "kind": "claimed",
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "example",
+                  "revision": "sha256-b80d24f96a84f94e373112ab2849a92665b2c6e78725a4bab00196870e061c14",
+                  "step": "hold",
+                  "itemPath": [],
+                  "effect": "sha256-71c47cd6fbae18d3b379a60f8c4556c177e7320a3edc23162b0c12a9e919b3a8",
+                  "attempt": 1,
+                  "delivery": "d0"
+                },
+                "sequence": 1
+              },
+              {
+                "kind": "cancelRequested",
+                "sequence": 2
+              }
+            ]
+          },
+          "payloads": {
+            "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf": "{\"order\":\"A1\",\"amount\":300}"
+          },
+          "status": "cancelling",
+          "event": {
+            "kind": "cancelled"
+          },
+          "error": "UNRESOLVED"
+        },
+        {
+          "name": "answer after the fence",
+          "history": {
+            "schemaVersion": "1.1.0",
+            "execution": "example",
+            "revision": "sha256-b80d24f96a84f94e373112ab2849a92665b2c6e78725a4bab00196870e061c14",
+            "input": "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf",
+            "deployment": "sha256-77f64d097888467982dd8f91534b969894a51d2e8eb7d2960ab15f22159d94e0",
+            "events": [
+              {
+                "kind": "claimed",
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "example",
+                  "revision": "sha256-b80d24f96a84f94e373112ab2849a92665b2c6e78725a4bab00196870e061c14",
+                  "step": "hold",
+                  "itemPath": [],
+                  "effect": "sha256-71c47cd6fbae18d3b379a60f8c4556c177e7320a3edc23162b0c12a9e919b3a8",
+                  "attempt": 1,
+                  "delivery": "d0"
+                },
+                "sequence": 1
+              },
+              {
+                "kind": "cancelRequested",
+                "sequence": 2
+              },
+              {
+                "kind": "fencedNotStarted",
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "example",
+                  "revision": "sha256-b80d24f96a84f94e373112ab2849a92665b2c6e78725a4bab00196870e061c14",
+                  "step": "hold",
+                  "itemPath": [],
+                  "effect": "sha256-71c47cd6fbae18d3b379a60f8c4556c177e7320a3edc23162b0c12a9e919b3a8",
+                  "attempt": 1,
+                  "delivery": "d0"
+                },
+                "evidence": "sha256-f58c7cf8724befbb9c17b6186cfbde2d0d5dd5eff683b594d8014c4edfbf89aa",
+                "sequence": 3
+              }
+            ]
+          },
+          "payloads": {
+            "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf": "{\"order\":\"A1\",\"amount\":300}",
+            "sha256-f58c7cf8724befbb9c17b6186cfbde2d0d5dd5eff683b594d8014c4edfbf89aa": "{\"request\":\"sha256-71c47cd6fbae18d3b379a60f8c4556c177e7320a3edc23162b0c12a9e919b3a8\",\"closed\":\"cancelRequested\"}",
+            "sha256-89f736f7fd4802a16ef404f84de7b9eba1200ec66047349c78ac9bf35dafeaa8": "{\"kind\":\"reply\",\"source\":\"https://example.org/events\",\"type\":\"order.released\",\"correlation\":\"A1\",\"value\":{\"receipt\":\"R1\"},\"id\":\"event-1\",\"request\":\"sha256-71c47cd6fbae18d3b379a60f8c4556c177e7320a3edc23162b0c12a9e919b3a8\",\"elapsedMs\":5}"
+          },
+          "status": "cancelling",
+          "event": {
+            "kind": "succeeded",
+            "delivery": {
+              "schemaVersion": "1.0.0",
+              "execution": "example",
+              "revision": "sha256-b80d24f96a84f94e373112ab2849a92665b2c6e78725a4bab00196870e061c14",
+              "step": "hold",
+              "itemPath": [],
+              "effect": "sha256-71c47cd6fbae18d3b379a60f8c4556c177e7320a3edc23162b0c12a9e919b3a8",
+              "attempt": 1,
+              "delivery": "d0"
+            },
+            "value": {
+              "kind": "reply",
+              "source": "https://example.org/events",
+              "type": "order.released",
+              "correlation": "A1",
+              "value": {
+                "receipt": "R1"
+              },
+              "id": "event-1",
+              "request": "sha256-71c47cd6fbae18d3b379a60f8c4556c177e7320a3edc23162b0c12a9e919b3a8",
+              "elapsedMs": 5
+            }
+          },
+          "error": "INVALID_TRANSITION"
+        }
+      ]
+    },
+    "approval": {
+      "runs": {
+        "closed by the cancellation": {
+          "history": {
+            "schemaVersion": "1.1.0",
+            "execution": "example",
+            "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+            "input": "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf",
+            "deployment": "sha256-77f64d097888467982dd8f91534b969894a51d2e8eb7d2960ab15f22159d94e0",
+            "events": [
+              {
+                "kind": "claimed",
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "example",
+                  "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+                  "step": "notify",
+                  "itemPath": [],
+                  "effect": "sha256-f9644e0275a178f691f7271071da54027fa2a6f3b023d8c525534663b0f62816",
+                  "attempt": 1,
+                  "delivery": "d0"
+                },
+                "sequence": 1
+              },
+              {
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "example",
+                  "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+                  "step": "notify",
+                  "itemPath": [],
+                  "effect": "sha256-f9644e0275a178f691f7271071da54027fa2a6f3b023d8c525534663b0f62816",
+                  "attempt": 1,
+                  "delivery": "d0"
+                },
+                "payload": "sha256-f74d6b99a3852ece4af9951c77e3611794a8372507efaff8257103616782e363",
+                "kind": "succeeded",
+                "sequence": 2
+              },
+              {
+                "kind": "transition",
+                "step": "notify",
+                "itemPath": [],
+                "edge": "success",
+                "reads": "sha256-9494c6bc458562994a587fdcf8b4bdb2c58bf2343594b25877f0177a3fba09c3",
+                "sequence": 3
+              },
+              {
+                "kind": "claimed",
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "example",
+                  "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+                  "step": "ask",
+                  "itemPath": [],
+                  "effect": "sha256-dd601ce94855fca86410172ba72dd57b95bceef5314b942e58c410e4a6f5f893",
+                  "attempt": 1,
+                  "delivery": "d2"
+                },
+                "sequence": 4
+              },
+              {
+                "kind": "cancelRequested",
+                "sequence": 5
+              },
+              {
+                "kind": "fencedNotStarted",
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "example",
+                  "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+                  "step": "ask",
+                  "itemPath": [],
+                  "effect": "sha256-dd601ce94855fca86410172ba72dd57b95bceef5314b942e58c410e4a6f5f893",
+                  "attempt": 1,
+                  "delivery": "d2"
+                },
+                "evidence": "sha256-62dabfcd907b652f4c9016692b837abab0bb0163dedaa0c3767fc8696ea3d49c",
+                "sequence": 6
+              },
+              {
+                "kind": "cancelled",
+                "sequence": 7
+              }
+            ]
+          },
+          "expected": {
+            "status": "cancelled",
+            "ready": []
+          },
+          "payloads": {
+            "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf": "{\"order\":\"A1\",\"amount\":300}",
+            "sha256-f74d6b99a3852ece4af9951c77e3611794a8372507efaff8257103616782e363": "{\"ticket\":\"T1\"}",
+            "sha256-62dabfcd907b652f4c9016692b837abab0bb0163dedaa0c3767fc8696ea3d49c": "{\"request\":\"sha256-dd601ce94855fca86410172ba72dd57b95bceef5314b942e58c410e4a6f5f893\",\"closed\":\"cancelRequested\"}"
+          },
+          "trace": "notify -> success /input=sha256-f7346d8de2bac8d18c2be5586bd6d569fbcf363478d37823b1082f7d51a29e61\n"
+        },
+        "answer after the request and before the fence": {
+          "history": {
+            "schemaVersion": "1.1.0",
+            "execution": "example",
+            "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+            "input": "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf",
+            "deployment": "sha256-77f64d097888467982dd8f91534b969894a51d2e8eb7d2960ab15f22159d94e0",
+            "events": [
+              {
+                "kind": "claimed",
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "example",
+                  "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+                  "step": "notify",
+                  "itemPath": [],
+                  "effect": "sha256-f9644e0275a178f691f7271071da54027fa2a6f3b023d8c525534663b0f62816",
+                  "attempt": 1,
+                  "delivery": "d0"
+                },
+                "sequence": 1
+              },
+              {
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "example",
+                  "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+                  "step": "notify",
+                  "itemPath": [],
+                  "effect": "sha256-f9644e0275a178f691f7271071da54027fa2a6f3b023d8c525534663b0f62816",
+                  "attempt": 1,
+                  "delivery": "d0"
+                },
+                "payload": "sha256-f74d6b99a3852ece4af9951c77e3611794a8372507efaff8257103616782e363",
+                "kind": "succeeded",
+                "sequence": 2
+              },
+              {
+                "kind": "transition",
+                "step": "notify",
+                "itemPath": [],
+                "edge": "success",
+                "reads": "sha256-9494c6bc458562994a587fdcf8b4bdb2c58bf2343594b25877f0177a3fba09c3",
+                "sequence": 3
+              },
+              {
+                "kind": "claimed",
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "example",
+                  "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+                  "step": "ask",
+                  "itemPath": [],
+                  "effect": "sha256-dd601ce94855fca86410172ba72dd57b95bceef5314b942e58c410e4a6f5f893",
+                  "attempt": 1,
+                  "delivery": "d2"
+                },
+                "sequence": 4
+              },
+              {
+                "kind": "cancelRequested",
+                "sequence": 5
+              },
+              {
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "example",
+                  "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+                  "step": "ask",
+                  "itemPath": [],
+                  "effect": "sha256-dd601ce94855fca86410172ba72dd57b95bceef5314b942e58c410e4a6f5f893",
+                  "attempt": 1,
+                  "delivery": "d2"
+                },
+                "payload": "sha256-014a7f5f87461be1c96d3ee9baad32c25d99e41371450303d622d020bc266844",
+                "kind": "succeeded",
+                "sequence": 6
+              },
+              {
+                "kind": "cancelled",
+                "sequence": 7
+              }
+            ]
+          },
+          "expected": {
+            "status": "cancelled",
+            "ready": []
+          },
+          "payloads": {
+            "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf": "{\"order\":\"A1\",\"amount\":300}",
+            "sha256-f74d6b99a3852ece4af9951c77e3611794a8372507efaff8257103616782e363": "{\"ticket\":\"T1\"}",
+            "sha256-014a7f5f87461be1c96d3ee9baad32c25d99e41371450303d622d020bc266844": "{\"kind\":\"approved\",\"actor\":\"alice\",\"permission\":\"approveOrder\",\"id\":\"decision-1\",\"request\":\"sha256-dd601ce94855fca86410172ba72dd57b95bceef5314b942e58c410e4a6f5f893\",\"elapsedMs\":5,\"subject\":\"sha256-f7346d8de2bac8d18c2be5586bd6d569fbcf363478d37823b1082f7d51a29e61\"}"
+          },
+          "trace": "notify -> success /input=sha256-f7346d8de2bac8d18c2be5586bd6d569fbcf363478d37823b1082f7d51a29e61\n"
+        },
+        "answer before the request": {
+          "history": {
+            "schemaVersion": "1.1.0",
+            "execution": "example",
+            "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+            "input": "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf",
+            "deployment": "sha256-77f64d097888467982dd8f91534b969894a51d2e8eb7d2960ab15f22159d94e0",
+            "events": [
+              {
+                "kind": "claimed",
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "example",
+                  "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+                  "step": "notify",
+                  "itemPath": [],
+                  "effect": "sha256-f9644e0275a178f691f7271071da54027fa2a6f3b023d8c525534663b0f62816",
+                  "attempt": 1,
+                  "delivery": "d0"
+                },
+                "sequence": 1
+              },
+              {
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "example",
+                  "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+                  "step": "notify",
+                  "itemPath": [],
+                  "effect": "sha256-f9644e0275a178f691f7271071da54027fa2a6f3b023d8c525534663b0f62816",
+                  "attempt": 1,
+                  "delivery": "d0"
+                },
+                "payload": "sha256-f74d6b99a3852ece4af9951c77e3611794a8372507efaff8257103616782e363",
+                "kind": "succeeded",
+                "sequence": 2
+              },
+              {
+                "kind": "transition",
+                "step": "notify",
+                "itemPath": [],
+                "edge": "success",
+                "reads": "sha256-9494c6bc458562994a587fdcf8b4bdb2c58bf2343594b25877f0177a3fba09c3",
+                "sequence": 3
+              },
+              {
+                "kind": "claimed",
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "example",
+                  "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+                  "step": "ask",
+                  "itemPath": [],
+                  "effect": "sha256-dd601ce94855fca86410172ba72dd57b95bceef5314b942e58c410e4a6f5f893",
+                  "attempt": 1,
+                  "delivery": "d2"
+                },
+                "sequence": 4
+              },
+              {
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "example",
+                  "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+                  "step": "ask",
+                  "itemPath": [],
+                  "effect": "sha256-dd601ce94855fca86410172ba72dd57b95bceef5314b942e58c410e4a6f5f893",
+                  "attempt": 1,
+                  "delivery": "d2"
+                },
+                "payload": "sha256-014a7f5f87461be1c96d3ee9baad32c25d99e41371450303d622d020bc266844",
+                "kind": "succeeded",
+                "sequence": 5
+              },
+              {
+                "kind": "cancelRequested",
+                "sequence": 6
+              },
+              {
+                "kind": "cancelled",
+                "sequence": 7
+              }
+            ]
+          },
+          "expected": {
+            "status": "cancelled",
+            "ready": []
+          },
+          "payloads": {
+            "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf": "{\"order\":\"A1\",\"amount\":300}",
+            "sha256-f74d6b99a3852ece4af9951c77e3611794a8372507efaff8257103616782e363": "{\"ticket\":\"T1\"}",
+            "sha256-014a7f5f87461be1c96d3ee9baad32c25d99e41371450303d622d020bc266844": "{\"kind\":\"approved\",\"actor\":\"alice\",\"permission\":\"approveOrder\",\"id\":\"decision-1\",\"request\":\"sha256-dd601ce94855fca86410172ba72dd57b95bceef5314b942e58c410e4a6f5f893\",\"elapsedMs\":5,\"subject\":\"sha256-f7346d8de2bac8d18c2be5586bd6d569fbcf363478d37823b1082f7d51a29e61\"}"
+          },
+          "trace": "notify -> success /input=sha256-f7346d8de2bac8d18c2be5586bd6d569fbcf363478d37823b1082f7d51a29e61\n"
+        }
+      },
+      "refused": [
+        {
+          "name": "closed while the request is open",
+          "history": {
+            "schemaVersion": "1.1.0",
+            "execution": "example",
+            "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+            "input": "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf",
+            "deployment": "sha256-77f64d097888467982dd8f91534b969894a51d2e8eb7d2960ab15f22159d94e0",
+            "events": [
+              {
+                "kind": "claimed",
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "example",
+                  "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+                  "step": "notify",
+                  "itemPath": [],
+                  "effect": "sha256-f9644e0275a178f691f7271071da54027fa2a6f3b023d8c525534663b0f62816",
+                  "attempt": 1,
+                  "delivery": "d0"
+                },
+                "sequence": 1
+              },
+              {
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "example",
+                  "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+                  "step": "notify",
+                  "itemPath": [],
+                  "effect": "sha256-f9644e0275a178f691f7271071da54027fa2a6f3b023d8c525534663b0f62816",
+                  "attempt": 1,
+                  "delivery": "d0"
+                },
+                "payload": "sha256-f74d6b99a3852ece4af9951c77e3611794a8372507efaff8257103616782e363",
+                "kind": "succeeded",
+                "sequence": 2
+              },
+              {
+                "kind": "transition",
+                "step": "notify",
+                "itemPath": [],
+                "edge": "success",
+                "reads": "sha256-9494c6bc458562994a587fdcf8b4bdb2c58bf2343594b25877f0177a3fba09c3",
+                "sequence": 3
+              },
+              {
+                "kind": "claimed",
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "example",
+                  "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+                  "step": "ask",
+                  "itemPath": [],
+                  "effect": "sha256-dd601ce94855fca86410172ba72dd57b95bceef5314b942e58c410e4a6f5f893",
+                  "attempt": 1,
+                  "delivery": "d2"
+                },
+                "sequence": 4
+              },
+              {
+                "kind": "cancelRequested",
+                "sequence": 5
+              }
+            ]
+          },
+          "payloads": {
+            "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf": "{\"order\":\"A1\",\"amount\":300}",
+            "sha256-f74d6b99a3852ece4af9951c77e3611794a8372507efaff8257103616782e363": "{\"ticket\":\"T1\"}"
+          },
+          "status": "cancelling",
+          "event": {
+            "kind": "cancelled"
+          },
+          "error": "UNRESOLVED"
+        },
+        {
+          "name": "answer after the fence",
+          "history": {
+            "schemaVersion": "1.1.0",
+            "execution": "example",
+            "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+            "input": "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf",
+            "deployment": "sha256-77f64d097888467982dd8f91534b969894a51d2e8eb7d2960ab15f22159d94e0",
+            "events": [
+              {
+                "kind": "claimed",
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "example",
+                  "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+                  "step": "notify",
+                  "itemPath": [],
+                  "effect": "sha256-f9644e0275a178f691f7271071da54027fa2a6f3b023d8c525534663b0f62816",
+                  "attempt": 1,
+                  "delivery": "d0"
+                },
+                "sequence": 1
+              },
+              {
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "example",
+                  "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+                  "step": "notify",
+                  "itemPath": [],
+                  "effect": "sha256-f9644e0275a178f691f7271071da54027fa2a6f3b023d8c525534663b0f62816",
+                  "attempt": 1,
+                  "delivery": "d0"
+                },
+                "payload": "sha256-f74d6b99a3852ece4af9951c77e3611794a8372507efaff8257103616782e363",
+                "kind": "succeeded",
+                "sequence": 2
+              },
+              {
+                "kind": "transition",
+                "step": "notify",
+                "itemPath": [],
+                "edge": "success",
+                "reads": "sha256-9494c6bc458562994a587fdcf8b4bdb2c58bf2343594b25877f0177a3fba09c3",
+                "sequence": 3
+              },
+              {
+                "kind": "claimed",
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "example",
+                  "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+                  "step": "ask",
+                  "itemPath": [],
+                  "effect": "sha256-dd601ce94855fca86410172ba72dd57b95bceef5314b942e58c410e4a6f5f893",
+                  "attempt": 1,
+                  "delivery": "d2"
+                },
+                "sequence": 4
+              },
+              {
+                "kind": "cancelRequested",
+                "sequence": 5
+              },
+              {
+                "kind": "fencedNotStarted",
+                "delivery": {
+                  "schemaVersion": "1.0.0",
+                  "execution": "example",
+                  "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+                  "step": "ask",
+                  "itemPath": [],
+                  "effect": "sha256-dd601ce94855fca86410172ba72dd57b95bceef5314b942e58c410e4a6f5f893",
+                  "attempt": 1,
+                  "delivery": "d2"
+                },
+                "evidence": "sha256-62dabfcd907b652f4c9016692b837abab0bb0163dedaa0c3767fc8696ea3d49c",
+                "sequence": 6
+              }
+            ]
+          },
+          "payloads": {
+            "sha256-cc4e89f51ceb32797cd9135eac27bd91748278145b06ec9c3cced5d70bb23ebf": "{\"order\":\"A1\",\"amount\":300}",
+            "sha256-f74d6b99a3852ece4af9951c77e3611794a8372507efaff8257103616782e363": "{\"ticket\":\"T1\"}",
+            "sha256-62dabfcd907b652f4c9016692b837abab0bb0163dedaa0c3767fc8696ea3d49c": "{\"request\":\"sha256-dd601ce94855fca86410172ba72dd57b95bceef5314b942e58c410e4a6f5f893\",\"closed\":\"cancelRequested\"}",
+            "sha256-014a7f5f87461be1c96d3ee9baad32c25d99e41371450303d622d020bc266844": "{\"kind\":\"approved\",\"actor\":\"alice\",\"permission\":\"approveOrder\",\"id\":\"decision-1\",\"request\":\"sha256-dd601ce94855fca86410172ba72dd57b95bceef5314b942e58c410e4a6f5f893\",\"elapsedMs\":5,\"subject\":\"sha256-f7346d8de2bac8d18c2be5586bd6d569fbcf363478d37823b1082f7d51a29e61\"}"
+          },
+          "status": "cancelling",
+          "event": {
+            "kind": "succeeded",
+            "delivery": {
+              "schemaVersion": "1.0.0",
+              "execution": "example",
+              "revision": "sha256-1bed0e0171f66d8a553d79981a24213cdc953318bfc55b4235cbf1d06840c838",
+              "step": "ask",
+              "itemPath": [],
+              "effect": "sha256-dd601ce94855fca86410172ba72dd57b95bceef5314b942e58c410e4a6f5f893",
+              "attempt": 1,
+              "delivery": "d2"
+            },
+            "value": {
+              "kind": "approved",
+              "actor": "alice",
+              "permission": "approveOrder",
+              "id": "decision-1",
+              "request": "sha256-dd601ce94855fca86410172ba72dd57b95bceef5314b942e58c410e4a6f5f893",
+              "elapsedMs": 5,
+              "subject": "sha256-f7346d8de2bac8d18c2be5586bd6d569fbcf363478d37823b1082f7d51a29e61"
+            }
+          },
+          "error": "INVALID_TRANSITION"
+        }
+      ]
+    }
+  }
+}

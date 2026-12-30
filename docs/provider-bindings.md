@@ -19,6 +19,18 @@ does not load executable code or contact providers.
 
 Run `node --test test/provider-bindings.test.mjs`.
 
+## Version 1.1.0
+
+[Version 1.1.0](../schemas/provider-bindings/1.1.0.schema.json) accepts the
+1.1.0 operation format and adds two things. Documents at 1.0.0 stay valid.
+
+- `retry` on a provider binding, see [safe writes](writes.md#retry).
+- `{ slot, operation, workflow }` binds a slot to a [child workflow](children.md)
+  in the same package by its plan revision.
+
+A provider bound to a write with a [reconcile operation](writes.md) must
+offer both operations. A slot for a [pure check](checks.md) has no binding.
+
 ## Admission protocol
 
 1. Use a freshly compiled, trusted plan. Slots are identified by their local

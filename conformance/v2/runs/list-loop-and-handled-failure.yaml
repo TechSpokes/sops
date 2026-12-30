@@ -1,0 +1,200 @@
+# Two pages, one call for each customer. A failure inside a called procedure is returned as an outcome, and the others go on.
+document: ../../../examples/v2/sync/sops.yaml
+start:
+  procedure: org.example.sync-customers
+  authority: nightly schedule
+  parameters: {}
+answers:
+  org.example.sync-customers.start:
+    - receives: {}
+      returns:
+        started: "2030-01-02T02:00:00Z"
+  org.example.list-changed-customers.start:
+    - receives: {}
+      returns:
+        customers:
+          - id: c1
+            name: One
+            email: one@example.org
+          - id: c2
+            name: Two
+        next: "2"
+    - receives:
+        page: "2"
+      returns:
+        customers:
+          - id: c3
+            name: Three
+            email: three@example.org
+        next: null
+  org.example.save-customer.start:
+    - receives:
+        customer:
+          id: c1
+          name: One
+          email: one@example.org
+      returns:
+        result: created
+    - receives:
+        customer:
+          id: c2
+          name: Two
+      fails: true
+    - receives:
+        customer:
+          id: c3
+          name: Three
+          email: three@example.org
+      returns:
+        result: created
+  org.example.save-customer.refused:
+    - receives: {}
+      returns:
+        result: refused
+  org.example.sync-customers.count:
+    - receives:
+        results:
+          - created
+          - refused
+      returns:
+        totals:
+          created: 1
+          updated: 0
+          refused: 1
+    - receives:
+        results:
+          - created
+        totals:
+          created: 1
+          updated: 0
+          refused: 1
+      returns:
+        totals:
+          created: 2
+          updated: 0
+          refused: 1
+  org.example.sync-customers.more:
+    - receives:
+        next: "2"
+      returns: fetch
+    - receives:
+        next: null
+      returns: mark
+  org.example.sync-customers.mark:
+    - receives:
+        started: "2030-01-02T02:00:00Z"
+      returns: {}
+      stores:
+        last-sync: "2030-01-02T02:00:00Z"
+  org.example.send-report.start:
+    - receives:
+        totals:
+          created: 2
+          updated: 0
+          refused: 1
+result:
+  data:
+    started: "2030-01-02T02:00:00Z"
+    customers:
+      - id: c3
+        name: Three
+        email: three@example.org
+    next: null
+    results:
+      - created
+    totals:
+      created: 2
+      updated: 0
+      refused: 1
+  errors: []
+keeps:
+  org.example.sync.job:
+    last-sync: "2030-01-02T02:00:00Z"
+log:
+  name: org.example.sync-customers
+  unit: org.example.sync.job
+  status: ok
+  inside:
+    - name: org.example.sync-customers.start
+      unit: org.example.sync.job
+      status: ok
+    - name: org.example.sync-customers.fetch
+      unit: org.example.sync.job
+      status: ok
+      inside:
+        - name: org.example.list-changed-customers
+          unit: org.example.sync.sales
+          status: ok
+          inside:
+            - name: org.example.list-changed-customers.start
+              unit: org.example.sync.sales
+              status: ok
+    - name: org.example.sync-customers.copy
+      unit: org.example.sync.job
+      status: ok
+      inside:
+        - name: org.example.save-customer
+          unit: org.example.sync.billing
+          status: ok
+          inside:
+            - name: org.example.save-customer.start
+              unit: org.example.sync.billing
+              status: ok
+        - name: org.example.save-customer
+          unit: org.example.sync.billing
+          status: ok
+          inside:
+            - name: org.example.save-customer.start
+              unit: org.example.sync.billing
+              status: error
+            - name: org.example.save-customer.refused
+              unit: org.example.sync.billing
+              status: ok
+    - name: org.example.sync-customers.count
+      unit: org.example.sync.job
+      status: ok
+    - name: org.example.sync-customers.more
+      unit: org.example.sync.job
+      status: ok
+    - name: org.example.sync-customers.fetch
+      unit: org.example.sync.job
+      status: ok
+      inside:
+        - name: org.example.list-changed-customers
+          unit: org.example.sync.sales
+          status: ok
+          inside:
+            - name: org.example.list-changed-customers.start
+              unit: org.example.sync.sales
+              status: ok
+    - name: org.example.sync-customers.copy
+      unit: org.example.sync.job
+      status: ok
+      inside:
+        - name: org.example.save-customer
+          unit: org.example.sync.billing
+          status: ok
+          inside:
+            - name: org.example.save-customer.start
+              unit: org.example.sync.billing
+              status: ok
+    - name: org.example.sync-customers.count
+      unit: org.example.sync.job
+      status: ok
+    - name: org.example.sync-customers.more
+      unit: org.example.sync.job
+      status: ok
+    - name: org.example.sync-customers.mark
+      unit: org.example.sync.job
+      status: ok
+    - name: org.example.sync-customers.report
+      unit: org.example.sync.job
+      status: ok
+      inside:
+        - name: org.example.send-report
+          unit: org.example.sync.mailer
+          status: ok
+          inside:
+            - name: org.example.send-report.start
+              unit: org.example.sync.mailer
+              status: ok

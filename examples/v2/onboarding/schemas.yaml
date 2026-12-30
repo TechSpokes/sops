@@ -1,0 +1,137 @@
+# The schemas of the onboarding example. See sops.yaml in this folder.
+openapi: 3.2.0
+info:
+  title: Onboarding schemas
+  version: 2.0.0
+paths: {}
+components:
+  schemas:
+
+    # What the business handles
+
+    Day:
+      description: A day, as year, month and day.
+      type: string
+      format: date
+    Employee:
+      type: object
+      required: [name, first-day]
+      properties:
+        name: { type: string }
+        first-day: { $ref: '#/components/schemas/Day' }
+    Account:
+      description: The name of an account.
+      type: string
+    Laptop:
+      description: The serial number of a laptop.
+      type: string
+    FirstPay:
+      type: object
+      required: [first-pay]
+      properties:
+        first-pay: { $ref: '#/components/schemas/Day' }
+
+    # What the units keep
+
+    Accounts:
+      description: The accounts of the company, each name with the employee it belongs to.
+      type: object
+      additionalProperties: { type: string }
+    Payroll:
+      description: The employees the company pays.
+      type: array
+      items:
+        type: object
+        required: [name, first-pay]
+        properties:
+          name: { type: string }
+          first-pay: { $ref: '#/components/schemas/Day' }
+
+    # The keys every context has. The company acts on behalf of the person who hires.
+
+    Context:
+      allOf:
+        - $ref: https://sops.me/specification/2.0.0/schemas/context.schema.json
+        - properties:
+            authority: { type: string }
+
+    # One context for each procedure
+
+    EmployeeGiven:
+      type: object
+      required: [employee]
+      properties:
+        employee: { $ref: '#/components/schemas/Employee' }
+
+    OnboardEmployeeData:
+      type: object
+      required: [account, laptop, payroll]
+      properties:
+        account: { $ref: '#/components/schemas/Account' }
+        laptop: { $ref: '#/components/schemas/Laptop' }
+        payroll: { $ref: '#/components/schemas/FirstPay' }
+    OnboardEmployeeContext:
+      allOf:
+        - $ref: '#/components/schemas/Context'
+        - properties:
+            parameters: { $ref: '#/components/schemas/EmployeeGiven' }
+            data: { $ref: '#/components/schemas/OnboardEmployeeData' }
+
+    CreateAccountData:
+      type: object
+      required: [account]
+      properties:
+        account: { $ref: '#/components/schemas/Account' }
+    CreateAccountContext:
+      allOf:
+        - $ref: '#/components/schemas/Context'
+        - properties:
+            parameters: { $ref: '#/components/schemas/EmployeeGiven' }
+            data: { $ref: '#/components/schemas/CreateAccountData' }
+
+    PrepareLaptopData:
+      type: object
+      required: [laptop]
+      properties:
+        laptop: { $ref: '#/components/schemas/Laptop' }
+    PrepareLaptopContext:
+      allOf:
+        - $ref: '#/components/schemas/Context'
+        - properties:
+            parameters: { $ref: '#/components/schemas/EmployeeGiven' }
+            data: { $ref: '#/components/schemas/PrepareLaptopData' }
+
+    EnrollInPayrollData:
+      type: object
+      required: [payroll]
+      properties:
+        payroll: { $ref: '#/components/schemas/FirstPay' }
+    EnrollInPayrollContext:
+      allOf:
+        - $ref: '#/components/schemas/Context'
+        - properties:
+            parameters: { $ref: '#/components/schemas/EmployeeGiven' }
+            data: { $ref: '#/components/schemas/EnrollInPayrollData' }
+
+    SendWelcomeParameters:
+      type: object
+      required: [employee, account]
+      properties:
+        employee: { $ref: '#/components/schemas/Employee' }
+        account: { $ref: '#/components/schemas/Account' }
+    SendWelcomeData:
+      type: object
+    SendWelcomeContext:
+      allOf:
+        - $ref: '#/components/schemas/Context'
+        - properties:
+            parameters: { $ref: '#/components/schemas/SendWelcomeParameters' }
+            data: { $ref: '#/components/schemas/SendWelcomeData' }
+
+    # What a step passes, where it is not the whole of parameters
+
+    DayGiven:
+      type: object
+      required: [day]
+      properties:
+        day: { $ref: '#/components/schemas/Day' }

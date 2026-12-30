@@ -3,18 +3,21 @@ import { readFileSync } from 'node:fs'
 import { isDeepStrictEqual } from 'node:util'
 import { resolvePackage } from './offline-resources.mjs'
 
-const schema = JSON.parse(readFileSync(new URL('../schemas/composition/1.0.0.schema.json', import.meta.url)))
-const ajv = new Ajv({ ownProperties: true }).addSchema(schema)
-const valid = ajv.getSchema(schema.$id)
-const port = ajv.getSchema(schema.$id + '#/$defs/port')
+const ajv = new Ajv({ ownProperties: true })
+const formats = new Map(['1.0.0', '1.1.0'].map(version => {
+  const schema = JSON.parse(readFileSync(new URL('../schemas/composition/' + version + '.schema.json', import.meta.url)))
+  ajv.addSchema(schema)
+  return [version, { valid: ajv.getSchema(schema.$id), port: ajv.getSchema(schema.$id + '#/$defs/port') }]
+}))
 const identity = ({ contract, operation }) => JSON.stringify([contract, operation])
 const normalized = p => ({ ...p, permissions: [...p.permissions].sort() })
 
 // Catalog authority comes from the caller, independently of adapter declarations.
 export function compose(catalog, application, resources) {
   if (!resources) throw Error('MISSING_LOCK')
+  const { valid, port } = formats.get(application?.schemaVersion) ?? formats.get('1.0.0')
   const { documents, identities } = resolvePackage(resources.lock, resources.sources)
-  const payloads = new Ajv({ strict: true, ownProperties: true }).addKeyword('$anchor')
+  const payloads = new Ajv({ strict: true, allowUnionTypes: true, ownProperties: true }).addKeyword('$anchor')
   for (const doc of documents.values()) payloads.addSchema(doc)
   const contracts = new Map()
   const validators = new Map()
@@ -58,9 +61,12 @@ export function compose(catalog, application, resources) {
       if (!Object.hasOwn(slots, slot)) throw Error('MISSING_SLOT ' + name + '.' + slot)
       const provider = slots[slot]
       visit(provider)
-      if (!components[provider].provides.some(op => identity(op) === identity(target))) {
-        throw Error('WRONG_PORT ' + name + '.' + slot)
-      }
+      const offers = wanted => components[provider].provides.some(op => identity(op) === identity(wanted))
+      if (!offers(target)) throw Error('WRONG_PORT ' + name + '.' + slot)
+      // The provider of a write also answers for its status. A workflow does
+      // not, because its run can be looked up.
+      const { contract, reconcile } = contracts.get(identity(target))
+      if (reconcile && components[provider].kind !== 'workflow' && !offers({ contract, operation: reconcile })) throw Error('MISSING_RECONCILE ' + name + '.' + slot)
     }
     active.delete(name)
     done.add(name)
