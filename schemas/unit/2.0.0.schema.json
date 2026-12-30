@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://sops.me/schemas/unit/2.0.0.schema.json",
+  "$id": "https://sops.me/specification/2.0.0/schemas/unit.schema.json",
   "title": "SOPs document 2.0.0",
   "description": "A document holds one root unit. This schema gives the shape of what can be written. The relations between the parts are checked by the findings in docs/v2/check.md.",
   "type": "object",

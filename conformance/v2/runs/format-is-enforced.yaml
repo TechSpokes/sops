@@ -1,0 +1,21 @@
+# The schema of the first day says `format: date`. The 31st of February is not a day, so the start is refused and nothing runs.
+document: ../../../examples/v2/onboarding/sops.yaml
+start:
+  procedure: org.example.onboard-employee
+  authority: hiring manager
+  parameters:
+    employee:
+      name: Ada Park
+      first-day: "2030-02-31"
+answers: {}
+result:
+  error:
+    type: input
+    instance: org.example.onboard-employee
+    pointers:
+      - "#/parameters/employee/first-day"
+keeps: {}
+log:
+  name: org.example.onboard-employee
+  unit: org.example.company.people
+  status: error

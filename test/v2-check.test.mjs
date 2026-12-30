@@ -155,9 +155,21 @@ test('a reference to a unit names a file, without a fragment', () => {
   assert.deepEqual(office(root => { root.units.push({ $ref: 'files/clerk.yaml#/units/0' }) }), ['MALFORMED /units/2/$ref'])
 })
 
-test('`format` in a schema refuses nothing', async () => {
+test('`format` in a schema is enforced', async () => {
   const { createSchemas } = await import('../tools/v2/schemas.mjs')
-  const schemas = createSchemas({ '/s.yaml': { Address: { type: 'string', format: 'uri' } } })
-  assert.deepEqual(schemas.problems({ $ref: '#/Address' }, '/s.yaml', 'not an address'), [])
-  assert.equal(schemas.problems({ $ref: '#/Address' }, '/s.yaml', 1).length, 1)
+  const values = {
+    date: [['2030-02-28', '2028-02-29'], ['2030-02-31', '2030-2-1', 'tomorrow']],
+    time: [['09:30:00Z', '09:30:00.5+02:00'], ['09:30', '25:00:00Z']],
+    'date-time': [['2030-01-01T09:30:00Z'], ['2030-01-01', '2030-02-31T09:30:00Z', '2030-01-01 09:30:00Z']],
+    duration: [['P14D', 'PT1M', 'P1W', 'P1Y2M3DT4H'], ['P', 'PT', 'P1DT', '14 days']],
+    email: [['ada@example.org'], ['ada', 'ada @example.org']],
+    uri: [['https://example.org/a?b=c#d', 'mailto:ada@example.org'], ['example.org', '/a/b', 'https://example.org/a b']],
+    uuid: [['7f3a9c12-0000-4000-8000-000000000000'], ['7f3a9c12']]
+  }
+  for (const [format, [good, bad]] of Object.entries(values)) {
+    const schemas = createSchemas({ '/s.yaml': { Value: { type: 'string', format } } })
+    const problems = value => schemas.problems({ $ref: '#/Value' }, '/s.yaml', value)
+    for (const value of good) assert.deepEqual(problems(value), [], `${format} ${value}`)
+    for (const value of bad) assert.equal(problems(value).length, 1, `${format} ${value}`)
+  }
 })

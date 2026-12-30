@@ -91,9 +91,23 @@ Schemas are [JSON Schema 2020-12](https://json-schema.org/draft/2020-12),
 the dialect of OpenAPI 3.1 and later. A file of schemas can be an OpenAPI
 document with no paths, so that the tools made for OpenAPI read it.
 
-`format` in a schema, such as `format: uri`, tells a reader what a value is. It
-refuses nothing. A rule that must hold is written with a keyword that
-refuses, such as `pattern`.
+A definition says what a value is. The schema enforces it, and `format` is part
+of the schema: a value that is not in the format is refused.
+
+```yaml
+Day:
+  description: The day the work starts.
+  type: string
+  format: date        # 2030-02-31 is refused: there is no such day
+```
+
+This holds for the formats that
+[JSON Schema defines](https://json-schema.org/draft/2020-12/json-schema-validation#section-7.3),
+such as `date`, `email` and `uri`. JSON Schema leaves it to each program
+whether `format` is enforced, and many programs ignore it unless they are told
+to. A program that runs a document turns it on. The reference tools enforce
+`date`, `time`, `date-time`, `duration`, `email`, `uri` and `uuid`, and print a
+warning for any other.
 
 The format reads three kinds of schema: the schema of a
 [context](context.md), the schemas of what a [step](step.md) passes and
@@ -125,10 +139,14 @@ published schema by that `$id`:
 ```yaml
 Context:
   allOf:
-    - $ref: https://sops.me/schemas/context/2.0.0.schema.json
+    - $ref: https://sops.me/specification/2.0.0/schemas/context.schema.json
     - properties:
         authority: { type: string }
 ```
+
+The address holds the version first and then what belongs to it:
+`https://sops.me/specification/<version>/schemas/<name>.schema.json`. Other
+parts of a version can later stand beside `schemas`.
 
 The `$id` is a name, not a place to download from. A program that reads
 documents has the published schemas with it, and fetches nothing.

@@ -14,10 +14,28 @@ const PUBLISHED = new Map(['unit', 'context', 'log'].map(name => {
   return [JSON.parse(readFileSync(path, 'utf8')).$id, path]
 }))
 
+// The formats these tools enforce: seven of those JSON Schema defines. For any
+// other the validator prints a warning, and the value is not checked.
+const day = text => {
+  const [, year, month, date] = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text)?.map(Number) ?? []
+  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0)
+  return month >= 1 && month <= 12 && date >= 1 && date <= [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1]
+}
+const time = text => /^([01]\d|2[0-3]):[0-5]\d:([0-5]\d|60)(\.\d+)?(z|[+-]([01]\d|2[0-3]):[0-5]\d)$/i.test(text)
+const FORMATS = {
+  date: day,
+  time,
+  'date-time': text => /^.{10}t/i.test(text) && day(text.slice(0, 10)) && time(text.slice(11)),
+  duration: /^P(?!$)(\d+W|(\d+Y)?(\d+M)?(\d+D)?(T(?=\d)(\d+H)?(\d+M)?(\d+S)?)?)$/,
+  email: /^[^\s@]+@[^\s@]+$/,
+  uri: text => /^[a-z][a-z\d+.-]*:[^\s<>"{}|\\^`]+$/i.test(text) && URL.canParse(text),
+  uuid: /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i
+}
+
 export function createSchemas(known = {}) {
   const files = new Map(Object.entries(known)) // path -> parsed document
   const registered = new Set()
-  const ajv = new Ajv2020({ allErrors: true, strict: false, validateSchema: false, validateFormats: false })
+  const ajv = new Ajv2020({ allErrors: true, strict: false, validateSchema: false, formats: FORMATS })
   const key = path => pathToFileURL(path).href
 
   const load = path => {

@@ -21,7 +21,7 @@ components:
 
     Context:
       allOf:
-        - $ref: https://sops.me/schemas/context/2.0.0.schema.json
+        - $ref: https://sops.me/specification/2.0.0/schemas/context.schema.json
         - properties:
             authority: { type: string }
 

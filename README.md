@@ -116,7 +116,7 @@ can hold.
   the examples, with what each must produce, are the authority. See
   [which text wins](docs/v2/README.md#which-text-wins).
 - **Write an engine.** Read [where a system runs](docs/v2/host.md), then
-  reproduce the [twelve runs](conformance/v2/README.md#runs).
+  reproduce the [thirteen runs](conformance/v2/README.md#runs).
 
 ## Earlier versions
 
