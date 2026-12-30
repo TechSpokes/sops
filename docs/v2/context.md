@@ -131,7 +131,17 @@ An error has the names of
 | `time` | No answer came within the limit |
 
 An item of `errors` has a `pointer`, a JSON Pointer to the field that is
-wrong, and a `detail`, what is wrong with it.
+wrong, and a `detail`, what is wrong with it. The pointer starts at what was
+checked:
+
+| What was checked | The pointer starts at |
+| --- | --- |
+| What a procedure is given, and the context at `end` | The context: `#/parameters/number` |
+| What a step passes, and what comes back | That object: `#/number` |
+| What a step with `each` passes | The list of calls. The position comes first, from 0: `#/2/number` |
+| What an operation gives to be kept | `stores`, then the name: `#/stores/orders/0` |
+
+A member that is missing is named at the object that lacks it.
 
 ```yaml
 type: output
@@ -152,6 +162,9 @@ A procedure called or triggered by a [step](step.md) runs on its own context.
 | `parameters` | What the step passes |
 | `meta.run` | The run of the step that asked |
 | `meta.execution` | A new id |
+
+An error that a called procedure returns is added to `meta.errors` of the
+caller as it is. Its `instance` still names the step where it happened.
 
 ## Four ids
 

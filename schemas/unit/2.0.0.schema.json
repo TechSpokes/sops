@@ -10,7 +10,8 @@
     "sops": { "const": "2.0.0" },
     "components": {
       "type": "object",
-      "properties": { "schemas": { "type": "object" } }
+      "properties": { "schemas": { "type": "object" } },
+      "additionalProperties": false
     }
   },
   "unevaluatedProperties": false,

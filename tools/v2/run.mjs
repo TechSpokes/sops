@@ -26,13 +26,15 @@ const set = (object, place, value) => {
 }
 
 // Runs one function per item, a given number at a time. The results keep the order of the items.
-async function pool(items, concurrency, run) {
+// Nothing more is asked for once one has failed, or once the step has gone on without the answers.
+async function pool(items, concurrency, gone, run) {
   const results = new Array(items.length)
   let next = 0
+  let failed = false
   const worker = async () => {
-    while (next < items.length) {
+    while (next < items.length && !failed && !gone.now) {
       const index = next++
-      results[index] = await run(items[index], index)
+      try { results[index] = await run(items[index], index) } catch (failure) { failed = true; throw failure }
     }
   }
   const size = concurrency === 0 ? items.length : Math.min(concurrency, items.length)
@@ -69,12 +71,14 @@ export function createEngine(system, host = {}) {
     entry.status = failure ? { code: 'error', description: failure.error.title } : { code: 'ok' }
   }
 
-  // Operations of one unit that store are executed one at a time.
-  const turn = async unit => {
+  // Operations of one unit that store are executed one at a time. A turn ends
+  // when the operation has answered, or when its step has gone on without it.
+  const turn = async (unit, gone) => {
     const before = busy.get(unit) ?? Promise.resolve()
     let release
     busy.set(unit, new Promise(resolve => { release = resolve }))
     await before
+    gone.then.push(release)
     return release
   }
 
@@ -122,6 +126,7 @@ export function createEngine(system, host = {}) {
   async function execute(step, address, context, unit, span) {
     const redirects = list(step.redirects)
     const routes = redirects.length > 1
+    const gone = { now: false, then: [] } // the step has taken its error exit: what comes back later is not used
     const passed = {}
     for (const [name, place] of Object.entries(step.reads ?? {})) {
       const value = get(context, place)
@@ -140,15 +145,15 @@ export function createEngine(system, host = {}) {
           .map(problem => ({ pointer: `#/${index}${problem.pointer.slice(1)}`, detail: problem.detail })))
         if (wrong.length) throw fail('input', address, 'What the step passes does not match passes', wrong)
       }
-      const results = await limited(pool(calls, step.concurrency ?? 1, one => once(one, false)), step, address)
+      const results = await limited(pool(calls, step.concurrency ?? 1, gone, one => once(one, false)), step, address, gone)
       back = {}
-      for (const member of Object.keys(step.writes ?? {})) back[member] = results.map(result => result?.[member])
+      for (const member of Object.keys(step.writes ?? {})) back[member] = results.map(result => result?.[member] ?? null)
     } else {
       if (step.passes) {
         const wrong = schemas.problems(step.passes, file, passed)
         if (wrong.length) throw fail('input', address, 'What the step passes does not match passes', wrong)
       }
-      back = await limited(once(passed, routes), step, address)
+      back = await limited(once(passed, routes), step, address, gone)
     }
 
     if (step.triggers) return redirects[0]
@@ -190,7 +195,7 @@ export function createEngine(system, host = {}) {
 
     async function call(data) {
       const procedures = typeof step.calls === 'string' ? [step.calls] : step.calls
-      const results = await pool(procedures, Array.isArray(step.calls) ? step.concurrency ?? 1 : 1, async procedure => {
+      const results = await pool(procedures, Array.isArray(step.calls) ? step.concurrency ?? 1 : 1, gone, async procedure => {
         const target = ask(system, unit, 'depends', procedure, true)
         if (target.unit) return (await enter(procedure, target.unit, context.authority, data, context.meta.run, span.span_id)).data
         if (target.outside && outside[procedure]) {
@@ -215,8 +220,9 @@ export function createEngine(system, host = {}) {
       const operation = step.operation
       const implementation = implementations[address]
       if (!implementation) throw fail('work', address, 'No implementation is hooked on this step')
-      const release = operation.stores ? await turn(unit) : null
+      const release = operation.stores ? await turn(unit, gone) : null
       try {
+        if (gone.now) throw fail('work', address, 'The step has gone on')
         const mine = (kept[unit] ??= {})
         const retrieved = {}
         for (const name of Object.keys(operation.retrieves ?? {})) {
@@ -229,7 +235,7 @@ export function createEngine(system, host = {}) {
             break
           } catch (cause) {
             // Only an operation that says it is repeatable is asked again.
-            if (operation.repeatable && attempt < attempts) continue
+            if (operation.repeatable && attempt < attempts && !gone.now) continue
             throw fail('work', address, 'The operation failed', [{ pointer: '#', detail: cause.message }])
           }
         }
@@ -237,6 +243,7 @@ export function createEngine(system, host = {}) {
         if (answer === null || typeof answer !== 'object' || !('returns' in answer)) {
           throw fail('output', address, 'An operation that stores answers with `returns` and `stores`')
         }
+        if (gone.now) return answer.returns // nothing is kept from an answer that comes too late
         const wrong = []
         for (const [name, schema] of Object.entries(operation.stores)) {
           const value = answer.stores?.[name]
@@ -255,11 +262,15 @@ export function createEngine(system, host = {}) {
   }
 
   // The step waits no longer than `within`. The work is not undone, and an answer that comes later is not used.
-  function limited(work, step, address) {
-    if (!step.within || !timer) return work
+  async function limited(work, step, address, gone) {
     work.catch(() => {})
-    const late = timer(step.within).then(() => { throw fail('time', address, 'No answer came within the limit', [{ pointer: '#', detail: `within ${step.within}` }]) })
-    return Promise.race([work, late])
+    const waits = [work]
+    if (step.within && timer) waits.push(timer(step.within).then(() => { throw fail('time', address, 'No answer came within the limit', [{ pointer: '#', detail: `within ${step.within}` }]) }))
+    try { return await Promise.race(waits) } catch (failure) {
+      gone.now = true
+      gone.then.forEach(release => release())
+      throw failure
+    }
   }
 
   // Asks the root for a procedure it provides. This is how a run starts.

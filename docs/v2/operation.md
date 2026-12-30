@@ -98,6 +98,10 @@ Retrieving, working and storing is one piece of work. For one unit, the
 operations that store are executed one at a time. Two runs that record an
 order at the same moment get two numbers.
 
+Each waits until the one before it has answered, or until the limit of its
+step has passed. An operation that stores and may never answer needs a
+[limit](step.md#a-limit-on-waiting) on its own step.
+
 Nothing is held between two steps. A check and a change that must hold
 together are written as one operation, which retrieves, decides and stores.
 

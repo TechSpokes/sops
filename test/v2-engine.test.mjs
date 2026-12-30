@@ -149,3 +149,78 @@ test('a trigger of the root is unheard, unless the host listens', async () => {
   await listening.settle()
   assert.deepEqual(heard, [{ answer: 'Dear Ada' }])
 })
+
+// One procedure of the office, with a unit that keeps a number. No context schema: any place can be used.
+const counting = (start, more = {}) => {
+  const system = office('valid')
+  delete system.procedures.get(answer).context
+  Object.assign(system.procedures.get(answer), { steps: { start, ...more, end: {}, error: {} } })
+  system.root.components = { schemas: { Number: { type: 'integer' } } }
+  return system
+}
+const keeps = { number: { $ref: '#/components/schemas/Number' } }
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms))
+const numbers = (...list) => ({ authority: 'sender', parameters: { numbers: list } })
+
+test('an object that is missing on the way to a place is created, and null is a value', async () => {
+  const system = counting({ reads: { number: '/parameters/number' }, writes: { number: '/data/first/second' }, redirects: ['end'] })
+  const { data } = await createEngine(system).start(answer, { authority: 'sender', parameters: { number: null } })
+  assert.deepEqual(data, { first: { second: null } })
+})
+
+test('each: a member that did not come back is null, an empty list asks nothing, and a place without a list is an error', async () => {
+  const system = counting({ reads: { number: '/parameters/numbers' }, each: '/parameters/numbers', writes: { half: '/data/halves' }, redirects: ['end'], operation: {} })
+  let asked = 0
+  const engine = createEngine(system, { implementations: { [`${answer}.start`]: ({ number }) => { asked++; return number % 2 ? {} : { half: number / 2 } } } })
+  assert.deepEqual((await engine.start(answer, numbers(2, 3, 4))).data, { halves: [1, null, 2] })
+  assert.equal(asked, 3)
+  assert.deepEqual((await engine.start(answer, numbers())).data, { halves: [] })
+  assert.equal(asked, 3)
+  assert.equal((await engine.start(answer, { authority: 'sender', parameters: {} })).error.type, 'input')
+})
+
+test('each: after one call has failed or the limit has passed, no further call is started', async () => {
+  const step = { reads: { number: '/parameters/numbers' }, each: '/parameters/numbers', concurrency: 2, redirects: ['end'], operation: {} }
+  const run = async (more, host, work) => {
+    const asked = []
+    const engine = createEngine(counting({ ...step, ...more }), { ...host, implementations: { [`${answer}.start`]: async ({ number }) => { asked.push(number); return work(number) } } })
+    const { error } = await engine.start(answer, numbers(1, 2, 3, 4, 5, 6))
+    await pause(30)
+    return { asked, type: error.type }
+  }
+  assert.deepEqual(await run({}, {}, async number => { await pause(number); if (number === 1) throw new Error('refused') }), { asked: [1, 2], type: 'work' })
+  assert.deepEqual(await run({ within: 'PT1S' }, { timer: () => pause(5) }, () => pause(15)), { asked: [1, 2], type: 'time' })
+})
+
+test('several procedures: after one has returned an error, no other is started', async () => {
+  const system = counting({ redirects: ['end'], calls: ['org.example.file-letter', 'org.example.file-letter'] })
+  delete system.procedures.get('org.example.file-letter').context
+  delete system.procedures.get('org.example.file-letter').steps.start.passes
+  let asked = 0
+  const engine = createEngine(system, { implementations: { 'org.example.file-letter.start': () => { asked++; throw new Error('the archive is closed') } } })
+  const { error } = await engine.start(answer, letter)
+  assert.equal(error.instance, 'org.example.file-letter.start')
+  assert.equal(asked, 1)
+})
+
+test('nothing is kept from an answer that comes after the limit, and the next operation that stores does not wait for it', async () => {
+  const system = counting(
+    { within: 'PT1S', redirects: ['end'], error: 'next', operation: { stores: keeps } },
+    { next: { redirects: ['end'], operation: { stores: keeps } } }
+  )
+  const run = async first => {
+    const engine = createEngine(system, { timer: () => pause(5), implementations: { [`${answer}.start`]: first, [`${answer}.next`]: () => ({ returns: {}, stores: {} }) } })
+    const { context } = await engine.start(answer, numbers())
+    await pause(30)
+    return { errors: context.meta.errors.map(error => error.type), kept: engine.kept['org.example.office.clerk'] }
+  }
+  assert.deepEqual(await run(async () => { await pause(15); return { returns: {}, stores: { number: 1 } } }), { errors: ['time'], kept: {} })
+  assert.deepEqual(await run(() => new Promise(() => {})), { errors: ['time'], kept: {} })
+})
+
+test('an error of a called procedure is added to the errors of the caller as it is', async () => {
+  const system = office('valid')
+  Object.assign(steps(system).file, { error: 'end' })
+  const { context } = await createEngine(system, { implementations: { ...code, 'org.example.file-letter.start': () => { throw new Error('the archive is closed') } } }).start(answer, letter)
+  assert.deepEqual(context.meta.errors.map(error => [error.type, error.instance]), [['work', 'org.example.file-letter.start']])
+})

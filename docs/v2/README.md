@@ -2,8 +2,9 @@
 
 Version 2.0.0, the current version of SOPs.
 
-It is not frozen yet. A real business has been described with it, and what it
-showed is in these pages. Until the version is released, it may still change.
+This version is final. What a document means does not change any more: these
+pages may be explained better, and a change of the format gets a new
+[version](document.md#version).
 
 A SOPs document describes a system in YAML or JSON, in one file or in
 [several](document.md#several-files):
@@ -159,8 +160,9 @@ a document that is written by the pages above.
    [runs](host.md#the-runs-an-engine-must-reproduce), with what each must
    produce, are the authority for a program that reads the format or runs a
    document.
-3. The published schemas and the tools are examples: one way to read, check
-   and run a document.
+3. The published schemas write the form down for programs. Where a schema and
+   a page differ, the page is right.
+4. The tools are examples: one way to read, check and run a document.
 
 ## Reference tools
 

@@ -49,6 +49,14 @@ test('a malformed document gets only the findings about its form', () => {
   assert.deepEqual(check(system).map(finding => finding.code), ['MALFORMED'])
 })
 
+test('`components` holds `schemas` and nothing else', () => {
+  const system = readSystem(path('conformance/v2/cases/valid.yaml'))
+  system.root.components = { schemas: {} }
+  assert.deepEqual(check(system), [])
+  system.root.components.responses = {}
+  assert.deepEqual(check(system).map(({ code, at }) => `${code} ${at}`), ['MALFORMED /components'])
+})
+
 for (const name of examples) {
   test(`example ${name} has no finding and says what is expected`, () => {
     const system = readSystem(path(`examples/v2/${name}/sops.yaml`))

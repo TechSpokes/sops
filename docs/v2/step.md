@@ -91,7 +91,9 @@ name is needed.
 
 What comes back is an object. Each member named in `writes` is written at its
 place. For a member that does not come back, nothing is written: what is at
-the place stays.
+the place stays. An object that is missing on the way to a place is created.
+
+`null` is a value. It is passed and written like any other.
 
 ```yaml
 review:
@@ -181,7 +183,11 @@ why:
 When the limit passes and no answer has come, the step takes the error exit.
 The error has the type `time`.
 
-The work is not undone. An answer that comes later is not used.
+The work is not undone. An answer that comes later is not used: nothing is
+written, and nothing is kept from it.
+
+With `each`, or with several procedures, the limit holds for all of them
+together.
 
 Without `within`, the step waits as long as its work takes. A step that
 triggers does not wait, and a step with no work has nothing to wait for:
@@ -203,14 +209,20 @@ Without `each`, the step asks once.
 
 With `each`, the member read from that place holds one item per call. Every
 item is checked against `passes` before the first call, and the error lists
-every item that is wrong.
+every item that is wrong. A place that does not hold a list is an error of
+type `input`.
 
 What each call gives back is checked against `expects`, one call at a time.
 This holds for an operation and for a called procedure.
 
 When all calls have returned, each place in `writes` receives the list of what
-came back, in the order of the items. The step then goes to its landing
-point. If any call fails, the step takes the error exit.
+came back, in the order of the items. An item for which the member did not
+come back has `null` in the list. For an empty list nothing is asked, and the
+places receive an empty list. The step then goes to its landing point.
+
+If any call fails, the step takes the error exit. No further call is started.
+Calls that are already running are not undone, and what they answer after that
+is not used.
 
 The order of the results does not depend on `concurrency`. A step with `each`
 has one landing point, and it asks for one piece of work: an operation or
@@ -247,8 +259,9 @@ what the step passes. The step waits for all of them.
 What comes back is one object: the members of the `data` of every procedure,
 together. Two procedures that return the same member is an error.
 
-If any of them returns an error, the step takes the error exit. The others
-are not undone.
+If any of them returns an error, the step takes the error exit, as with
+`each`: no other procedure is started, and those already running are not
+undone.
 
 ```yaml
 prepare:
