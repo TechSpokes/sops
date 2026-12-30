@@ -67,7 +67,8 @@ test('the command prints the questions of a kind and of a document, and says wha
     [['examples/v2/refund/sops.yaml', 'nothing'], /^NOT_FOUND /],
     [['examples/v2/refund/sops.yaml', 'start'], /^NOT_ONE /],
     [['nowhere.yaml'], /^UNREADABLE /],
-    [['step', '--as', 'cook'], /^USAGE /]
+    [['step', '--as', 'cook'], /^USAGE /],
+    [['step', 'start'], /^USAGE /]
   ]) {
     const { status, stderr } = run(...words)
     assert.equal(status, 2)

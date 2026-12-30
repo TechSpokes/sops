@@ -42,7 +42,7 @@ export function things(system) {
         const address = `${procedure.id}.${key}`
         const nobody = (relation, asked) => asked.filter(one => units.some(unit => ask(system, unit, relation, one, true).failed))
         const calls = callsOf(step)
-        const triggers = typeof step.triggers === 'string' ? [step.triggers] : list(step.triggers)
+        const triggers = list(step.triggers && [step.triggers])
         found.push({ kind: 'step', address, inside: [...inside, procedure.id], has: {
           calls,
           triggers,
@@ -92,7 +92,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const at = words.indexOf('--as')
   const role = at < 0 ? undefined : words.splice(at, 2)[1]
   const [file, name] = words
-  if (!file || words.length > 2 || (at >= 0 && !roles.includes(role))) {
+  if (!file || words.length > 2 || (name && kinds.includes(file)) || (at >= 0 && !roles.includes(role))) {
     console.error(`USAGE node tools/v2/clarify.mjs <document> [<name>] [--as ${roles.join('|')}]`)
     console.error(`      node tools/v2/clarify.mjs ${kinds.join('|')} [--as ${roles.join('|')}]`)
     process.exit(2)
