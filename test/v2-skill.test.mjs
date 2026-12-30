@@ -41,7 +41,7 @@ test('every place where an agent looks leads to the same skill', () => {
 test('the commands of the skill run on its document', () => inFolder(folder => {
   writeFileSync(join(folder, 'sops.yaml'), start)
   const commands = [...skill.matchAll(/node (tools\/v2\/[^\n`]+)/g)].map(match => match[1])
-  assert.equal(commands.length, 8)
+  assert.equal(commands.length, 6)
   for (const command of commands) {
     const words = command.split(' > ')[0].split(' ').map(word => /^(sops\.yaml|whole\.yaml|parts)/.test(word) ? join(folder, word) : word)
     assert.ok(execFileSync(process.execPath, words, { cwd: root, encoding: 'utf8' }).length, command)
@@ -49,6 +49,15 @@ test('the commands of the skill run on its document', () => inFolder(folder => {
   const parts = spawnSync(process.execPath, ['tools/v2/check.mjs', join(folder, 'parts/sops.yaml')], { cwd: root, encoding: 'utf8' })
   assert.equal(parts.status, 0, parts.stdout)
 }))
+
+test('the reminder of the skill fits into its document', () => {
+  const document = parse(start)
+  const [, block] = skill.match(/```yaml\n([^]*?)```/)
+  Object.assign(document.units[0].procedures[0].steps, parse(block))
+  const { status, stdout } = check(document)
+  assert.equal(status, 0, stdout)
+  assert.match(stdout, /0 invalid, 0 error, 0 to look at/)
+})
 
 test('the document to start from has no finding, and the named mistakes have one', () => {
   const passes = check(parse(start))

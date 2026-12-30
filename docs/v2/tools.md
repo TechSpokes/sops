@@ -11,7 +11,6 @@ the same document.
 
 | You want to | Use |
 | --- | --- |
-| Know what to ask before you write, build or run something | [`clarify.mjs`](#ask-before-the-work-starts) |
 | Find what is wrong or missing | [`check.mjs`](#check-a-document) |
 | Go through the decisions with the owner, or see which settings are needed | [`describe.mjs`](#describe-a-system) |
 | Give one operation to a builder | [`describe.mjs` with a step](#describe-one-operation) |
@@ -24,55 +23,15 @@ what it does not tell.
 
 ## The order of the work
 
-1. Print what to ask about a unit, a procedure, a step and an operation, and ask
-   the owner of the process.
-2. Describe the units and the steps from the answers.
-   [Describe a business](describe.md) shows how. Check the document after each
-   change, and print the questions that are still open.
+1. Describe the units and the steps from what the owner of the process tells.
+   [Describe a business](describe.md) shows how.
+2. Check the document after each change. Take the findings to the owner as
+   questions.
 3. Print the decisions, and compare each rule with what the decision knows.
 4. Draw the pictures, and let the owner say whether it is their process.
 5. Give each operation to whoever builds it. When several build at the same time,
    split the document first.
 6. Check the whole system again. Combine the files if you want one.
-
-## Ask before the work starts
-
-```sh
-node tools/v2/clarify.mjs step --as writer
-node tools/v2/clarify.mjs examples/v2/repair/first-draft.yaml repair-bicycle.start --as writer
-```
-
-The first command prints every question about one kind of thing: `unit`, `procedure`,
-`step` or `operation`. Use it before there is a document.
-
-The second prints the questions about one thing of a document and everything inside it.
-It leaves out what the document answers. Without a name it asks about the whole
-document. The end of a name is enough.
-
-```text
-org.example.repair-bicycle.start
-  open  NOBODY: org.example.estimate-repair
-    Who does this?
-    Answer in: a unit with this procedure, and the way to it in `depends` or `triggers`, and `wiring`
-```
-
-`--as` says whose work it is. Without it, the questions of all three are printed.
-
-| Role | Asks before it |
-| --- | --- |
-| `writer` | describes the system |
-| `builder` | writes an operation |
-| `operator` | sets the system up and runs it |
-
-`open` means that the document has a place for the answer, and nothing is there. `read`
-means that the answer can only be in a sentence. Look for it there first, and ask when
-you do not find it.
-
-An open question is not a finding: a document can pass the check and wait for ever for
-a program that does not answer. The answer can also be that it is right as it is.
-
-It does not know the business, so it cannot ask what is special about it. The questions
-are in `tools/v2/questions.yaml`.
 
 ## Check a document
 

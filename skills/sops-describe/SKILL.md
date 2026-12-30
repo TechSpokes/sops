@@ -1,6 +1,6 @@
 ---
 name: sops-describe
-description: Describe a business process or a software system as a SOPs 2.0 document (sops.yaml) that can be checked before anything is built. Use when asked to describe, model, write down or plan a process, workflow, procedure or system so that people or agents can build it, to write or correct a sops.yaml, to find out what to ask before such work starts, to find what is missing in one, to explain a finding of the check, to go through the decisions of a process with its owner, or to split a system so that several builders can work at once. Not for changing the SOPs format itself, for SOPs workflows of version 1, for running a finished document, or for a single function or short script.
+description: Describe a business process or a software system as a SOPs 2.0 document (sops.yaml) that can be checked before anything is built. Use when asked to describe, model, write down or plan a process, workflow, procedure or system so that people or agents can build it, to write or correct a sops.yaml, to find what is missing in one, to explain a finding of the check, to go through the decisions of a process with its owner, or to split a system so that several builders can work at once. Not for changing the SOPs format itself, for SOPs workflows of version 1, for running a finished document, or for a single function or short script.
 ---
 
 # Describe a system with SOPs
@@ -31,35 +31,30 @@ Copy [`assets/start.yaml`](assets/start.yaml) to begin. It is a small complete d
 
 ## The way of working
 
-1. Let the owner tell the process in plain words. Do not complete silently what is unclear.
-2. Before you write a kind of thing for the first time, print the questions about it. Ask the owner those that the story does not answer, a few at a time.
-3. Write the units: whoever or whatever acts. A person, a team, a program, an AI model and an outside service are all units.
-4. Write what each unit can be asked for, as procedures. Connect them with `provides`, `depends`, `triggers` and `wiring`.
-5. Write the steps of one procedure, then the next. Give each decision a rule that somebody else could apply.
-6. Run the check after each change, and handle the findings as described below.
-7. Print the questions about each procedure, and ask those that are still open.
-8. Print the decisions, and go through each rule with the owner.
-9. Draw the pictures, and let the owner say whether this is their process.
-10. Hand over the operations to whoever builds them.
+1. Let the owner tell the process in plain words. Then ask about the gaps, as described below.
+2. Write the units: whoever or whatever acts. A person, a team, a program, an AI model and an outside service are all units.
+3. Write what each unit can be asked for, as procedures. Connect them with `provides`, `depends`, `triggers` and `wiring`.
+4. Write the steps of one procedure, then the next. Give each decision a rule that somebody else could apply.
+5. Run the check after each change, and handle the findings as described below.
+6. Print the decisions, and go through each rule with the owner.
+7. Draw the pictures, and let the owner say whether this is their process.
+8. Hand over the operations to whoever builds them.
 
 [Describe a business](../../docs/v2/describe.md) shows this way on a bicycle workshop, from the owner's words to the finished document. Read it before your first document.
+
+## Ask before you write
+
+Ask yourself what somebody who builds this from your document would have to guess. Look for the answer in what you were given. When it is not there, ask the owner: a few questions at once, in the words of the business and not of the format.
+
+Do this for each thing before you write it: a unit, a procedure, a step, an operation. What is missing depends on the business, so there is no list to work through. The check does not find a rule that says "too heavy" and no weight.
+
+When your questions reach the owner only at the end of your turn, stop and ask. Write a first draft with what you know, if it helps the owner to answer. When the owner cannot be asked at all, choose the simplest answer, and write it down as an assumption.
+
+Keep the assumptions and the open questions in `open-questions.md` beside the document. Whoever builds the system needs them, and does not see your report.
 
 ## The commands
 
 Run them from the root of this repository. They change nothing in the document.
-
-### Know what to ask
-
-```sh
-node tools/v2/clarify.mjs unit --as writer
-node tools/v2/clarify.mjs sops.yaml request-leave --as writer
-```
-
-The first prints the questions about every `unit`, `procedure`, `step` or `operation`. Use it before you write.
-
-The second leaves out what the document answers already. `open` means that the document does not say it. `read` means that a program cannot tell: look in the sentences first. Ask in the words of the owner, and not in the words of the format.
-
-With `--as builder` it prints what a builder will ask. Answer that in the document before you hand over an operation.
 
 ### Find what is missing
 
@@ -107,9 +102,7 @@ Each builder takes the file of one unit and `parts/schemas.yaml`. Check `parts/s
 
 Correct a mistake of form yourself, such as a wrong key or a misspelled name.
 
-Take everything else to the owner as a question. `CROSS_BOUNDARY` means that nobody does a piece of work, so ask who does it. Do not invent a unit, a rule or a limit to make a finding go away. When the owner cannot be asked, choose the simplest answer, and write it down as an assumption.
-
-Keep the assumptions and the open questions in `open-questions.md` beside the document. Whoever builds the system needs them, and does not see your report.
+Take everything else to the owner as a question. `CROSS_BOUNDARY` means that nobody does a piece of work, so ask who does it. Do not invent a unit, a rule or a limit to make a finding go away.
 
 [Check](../../docs/v2/check.md) explains every code. Search it for the code and do not read it whole.
 
@@ -123,8 +116,30 @@ Keep the assumptions and the open questions in `open-questions.md` beside the do
 - A step that asks another unit names the procedure in `calls`, and its unit names it in `depends`.
 - Use `calls` when the answer or the success matters. With `triggers`, the step that asks never learns of a failure. When somebody must know, let the `error` of a step in the triggered procedure lead to a step that tells them.
 - A limit or a price list that nobody stores is a setting: name it in `retrieves`, and do not write its value into the rule.
-- A wait for a person needs `within`, or the process can wait for ever.
+- A wait for a person needs `within`, or the process can wait for ever. Say with `error` what follows then.
 - "A person decides what happens" is not finished. Ask which answers are possible and what follows each.
+
+## Remind somebody and keep waiting
+
+Give the step that asks a limit, and let its `error` lead to a step that leads back:
+
+```yaml
+ask:
+  definition: The desk asks the manager and waits, three days at most.
+  reads: { days: /parameters/days }
+  writes: { approved: /data/approved }
+  redirects: [ end ]
+  within: P3D
+  error: remind
+  calls: org.example.decide-leave
+remind:
+  definition: Writes down that the manager is late. Then the desk asks again.
+  redirects: [ ask ]
+  operation:
+    definition: Notes the time at which the manager is asked again.
+```
+
+The limit starts again each time. An answer to an earlier question is not used, so the reminder must say that the newest question counts. The `error` also comes when the work fails for another reason. When that needs something else, [let a step decide](../../docs/v2/step.md#the-error-exit-when-the-work-fails).
 
 ## Which page to read when
 
@@ -146,8 +161,6 @@ Do not read all pages before you start. Open one when you need it.
 - The check ends with 0, and each finding it still reports has an answer.
 - The owner has confirmed each decision, or your report names it as not confirmed.
 - Every operation has a definition that somebody who does not know the business can build from.
-
-- Each question that `clarify.mjs` calls open is answered, or it stands in `open-questions.md`.
 - `open-questions.md` holds what you assumed and what only the owner can answer.
 
 Tell the user where the document is, what you assumed, which questions are open and which settings somebody must give. Say also that the check proves that the description holds together, and not that it is the right process.
