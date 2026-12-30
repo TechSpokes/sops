@@ -1,5 +1,5 @@
 // Takes a document of version 2.0.0 apart into one file for each unit, and
-// puts it together again. See "Several files" in docs/v2/document.md.
+// puts it together again. See "A system in several files" in docs/v2/document.md.
 //
 //   node tools/v2/files.mjs split examples/v2/refund/sops.yaml parts
 //   node tools/v2/files.mjs combine parts/sops.yaml refund.yaml

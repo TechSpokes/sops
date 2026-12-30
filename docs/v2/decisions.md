@@ -36,7 +36,7 @@ The rule is written in plain language. Its implementation is code, a table,
 a person or a model. Whatever it is, what comes back must be one of the
 outcomes, or the step takes its error exit.
 
-## The information a decision needs
+## What a decision may know
 
 A decision can use only what its step reads and what its operation retrieves.
 Nothing else reaches the operation. What a decision needs is therefore
@@ -72,7 +72,7 @@ org.example.handle-refund.sort  (Refund desk)
 This reads: the refund desk decides between three outcomes. It decides on a
 proposal that the assistant made, and on a limit that the business sets.
 
-## Why a decision was taken
+## How the reason of a decision is kept
 
 The context is data, and the reason travels in it. A step that proposes or
 approves writes its reason next to its answer:
@@ -87,7 +87,7 @@ proposal:
 The schema of the context says whether a reason is required. The log says
 which step ran, for which unit, and when.
 
-## What this does not do
+## What nobody checks about a decision
 
 It does not check that a rule is right, or that the outcomes cover every
 case. A rule written in a sentence is read by a person. The check proves that

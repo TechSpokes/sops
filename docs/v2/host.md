@@ -19,31 +19,48 @@ does not define the host. It defines what a document needs from it.
 
 ## What the host does
 
-**It starts a run.** It asks the root for a procedure the root `provides`, and
+### The host starts a run
+
+The host starts a run. It asks the root for a procedure the root `provides`, and
 gives the `authority` and the `parameters`. Nothing else starts a run.
 
-**It hooks an implementation on every operation.** One for each step that has
+### The host hooks an implementation on every operation
+
+The host hooks an implementation on every operation: one for each step that has
 an `operation`, by the address of the step.
 
-**It keeps what units keep.** Each thing an operation `stores` is kept for the
-unit that executed it, and given back to the operations that retrieve it.
+### The host keeps what units keep
 
-**It gives the settings.** A thing that an operation retrieves and that no
+The host keeps each thing an operation `stores`, for the unit that executed it,
+and gives it back to the operations that retrieve it.
+
+### The host gives the settings
+
+The host gives the settings. A thing that an operation retrieves and that no
 operation stores must be there before the first run.
 
-**It gives what the root depends on.** A `depends` of the root is unresolved
-in the root. The host answers it. What it is given, and what it must answer,
-is said by the steps that call it, in their `passes` and `expects`. A
-`triggers` of the root is unheard, unless the host listens.
+### The host answers what the root depends on
 
-**It keeps the limits.** When the `within` of a step has passed, the step
+A `depends` of the root is unresolved in the root. The host answers it. What it
+is given, and what it must answer, is said by the steps that call it, in their
+`passes` and `expects`.
+
+A `triggers` of the root is unheard, unless the host listens.
+
+### The host watches the limits
+
+The host watches the limits. When the `within` of a step has passed, the step
 takes its error exit.
 
-**It decides who may act.** `authority` says on whose behalf a run goes. The
-host decides whether that authority may start the run, and who may answer as
-a unit: which person may approve as the team lead.
+### The host decides who may act
 
-**It writes the [log](log.md).**
+`authority` says on whose behalf a run goes. The host decides whether that
+authority may start the run, and who may answer as a unit: which person may
+approve as the team lead.
+
+### The host writes the log
+
+The host writes the [log](log.md).
 
 ## What a document needs
 

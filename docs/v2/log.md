@@ -15,7 +15,17 @@ the system.
 The form is published as a schema,
 [`schemas/log/2.0.0.schema.json`](../../schemas/log/2.0.0.schema.json).
 
-## Entry
+## What it is for
+
+The log answers what happened, after it happened: which way a run went, which
+unit did what and when, and where it did not work. Read it to look into one run,
+or to show that a process was followed.
+
+A step never reads it. What a later step needs is in the context. Why a decision
+was taken is in the context too, when the decision
+[writes its reason](decisions.md#how-the-reason-of-a-decision-is-kept).
+
+## What an entry holds
 
 An entry records one execution: one step of a procedure, or one procedure that
 was entered.
@@ -36,7 +46,7 @@ A run is a trace.
 | `resource` | The entity that produced the span | The unit that executed |
 | `attributes` | Additional information | None is required |
 
-## Nesting
+## How the entries form a tree
 
 A procedure is a workflow. Its steps are executed inside it.
 
@@ -46,7 +56,7 @@ that called it. The whole run is rebuilt from the entries as a tree.
 
 A step that is executed several times has several entries.
 
-## A triggered procedure
+## The entry of a triggered procedure
 
 A triggered procedure belongs to the run of the step that triggered it. Its
 entry has the same `trace_id`, and names the entry of that step in
@@ -58,7 +68,7 @@ procedure. A parent says who asked. It does not say who waited.
 An error in a triggered procedure reaches no step. Its entry has the status
 `error`. The log is the only place that tells it.
 
-## Status
+## What the status of an entry means
 
 `error` means the system did not work. The entry describes what is wrong.
 
@@ -68,14 +78,14 @@ because its limit has passed, the entries of the work it waited for are
 
 An outcome of the business is not an error. The entry has status `ok`.
 
-## Attributes
+## Values in an entry
 
 No attribute is required. What an entry must tell is in its keys.
 
 The values a step passed, received or wrote may be written as attributes. It
 depends on the log level of the engine. A sensitive value is not written.
 
-## Order and parts
+## Ordering and cutting a long log
 
 The steps of one procedure are executed one after the other. Ordering entries
 that were written by different clocks is left to the engine.

@@ -14,6 +14,21 @@ An operation is what is given to whoever develops its implementation: a person
 or an agent. It holds the information needed to develop the proper
 implementation.
 
+Write an operation for one piece of work that the unit does itself: a
+calculation, a look into what the unit keeps, one question to an AI model, one
+decision, one thing a person does. It is the right size when it can be built and
+tried alone, and when it can fail only as a whole.
+
+Write a [procedure](procedure.md) instead when the definition needs "and
+then", or when another unit does the work.
+
+| To say | Write |
+| --- | --- |
+| The work uses something from before this run, such as a price list | `retrieves` |
+| The work leaves something for later runs, such as an order | `stores` |
+| Asking a second time does no harm, such as a look-up | `repeatable: true` |
+| The rule, its reasons and its borders | `definition` and `details` |
+
 ## Operation and implementation
 
 | Word | Meaning | Where |
@@ -55,7 +70,7 @@ written:
 A written key is kept. When both the step and its operation have a schema,
 what goes in or comes back must match both.
 
-## Step and operation
+## What the step says and what the operation says
 
 | | Says | Its scope |
 | --- | --- | --- |
@@ -96,7 +111,7 @@ A name that was never stored holds nothing: the operation receives nothing
 for it. A name in `stores` that does not come back leaves the kept thing as
 it is.
 
-### One at a time
+### Operations that store take turns
 
 Retrieving, working and storing is one piece of work. For one unit, the
 operations that store are executed one at a time. Two runs that record an
@@ -104,7 +119,7 @@ order at the same moment get two numbers.
 
 Each waits until the one before it has answered, or until the limit of its
 step has passed. An operation that stores and may never answer needs a
-[limit](step.md#a-limit-on-waiting) on its own step.
+[limit](step.md#a-limit-on-waiting-within) on its own step.
 
 Nothing is held between two steps. A check and a change that must hold
 together are written as one operation, which retrieves, decides and stores.
@@ -114,7 +129,7 @@ together are written as one operation, which retrieves, decides and stores.
 The specification does not say. The engine keeps it: in a file, in a
 database, wherever whoever runs the system decides.
 
-### What nobody stores
+### A setting is what nobody stores
 
 A thing that an operation retrieves and that no operation in the root stores
 cannot come from the system. Whoever runs the system gives it: it is a
@@ -138,7 +153,7 @@ price:
 No operation stores `prices`. The document says by itself that the price list
 must be given.
 
-## Asking again
+## When an operation may be asked again
 
 Work may give no answer: the line broke, or the limit of the step passed. The
 work may have been done all the same.
@@ -157,7 +172,7 @@ a step that looks up what happened.
 
 What an operation needs is in what it receives: the data its step passes, and
 what its unit keeps under the names in `retrieves`. When it receives the
-[address of a large thing](context.md#a-large-thing), it may open it.
+[address of a large thing](context.md#a-large-thing-is-passed-by-its-address), it may open it.
 
 Work that reaches outside the unit is a procedure, and the step calls it.
 

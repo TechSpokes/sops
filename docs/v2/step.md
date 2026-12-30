@@ -13,7 +13,34 @@ A step is an extension of a [concept](concept.md). It inherits `id`, `name`,
 
 Its `schema` defines the object it is: the step object.
 
-## Terms
+## What it is for
+
+A step keeps the order of the work apart from the work. The order, the data and
+the ways out are in the document, where they can be read and checked. The code
+of an operation holds none of them, so it can be built and replaced alone.
+
+| To say | Write | Defined in |
+| --- | --- | --- |
+| This unit does a piece of work itself | `operation` | [Who does the work](#who-does-the-work) |
+| Another procedure does it, and its answer is needed | `calls` | [Calls](#ask-for-a-procedure-and-wait-calls) |
+| Another procedure does it, and nobody waits | `triggers` | [Triggers](#ask-for-a-procedure-and-do-not-wait-triggers) |
+| Several different things at the same time | `calls` with a list | [Several procedures](#several-procedures-at-the-same-time) |
+| The same thing for every item of a list | `each` | [Each](#once-for-every-item-of-a-list-each) |
+| One of several ways is taken | Several `redirects` | [Transform or route](#transform-data-or-route-to-one-of-several-steps) |
+| Something is repeated until it is good | `redirects` to an earlier step | [Procedure](procedure.md#how-procedure-step-and-operation-differ) |
+| Do not wait for ever | `within` | [A limit on waiting](#a-limit-on-waiting-within) |
+| When it does not work, do something about it | `error` | [The error exit](#the-error-exit-when-the-work-fails) |
+| Only move a value | None of `operation`, `calls` and `triggers` | [Who does the work](#who-does-the-work) |
+
+Two of these are often mixed up:
+
+- Use `calls`, and not `triggers`, when a later step needs the answer or must know
+  that it worked. With `triggers`, a failure reaches nobody: it is in the log only.
+- Use `redirects`, and not `error`, for an outcome of the business. A refused card,
+  an empty result and a "no" are data, and a decision follows. `error` is for the
+  system not working.
+
+## Words used on this page
 
 | Term | Meaning |
 | --- | --- |
@@ -22,7 +49,7 @@ Its `schema` defines the object it is: the step object.
 | Landing point | A step of the same procedure where a step may go next |
 | Error exit | The step where a step goes when the system did not work |
 
-## Address
+## The address of a step
 
 A step is written in `steps` of its procedure, under its key. The key is
 unique within the procedure. It contains no dot, and it is not `context`.
@@ -46,7 +73,7 @@ These keys are taken from the position of the step when they are not written:
 A step is a wrapper of its work. The step says what goes in, what must come
 back and where to go next.
 
-## The contract with the procedure
+## What a step reads, writes and leads to
 
 | Key | Holds |
 | --- | --- |
@@ -63,7 +90,7 @@ when.
 Every step has an error exit. Whatever a step asks for may fail. A step that
 names no error exit takes the `error` step of its procedure.
 
-## The contract with the work
+## What a step passes and expects
 
 | Key | Holds |
 | --- | --- |
@@ -124,7 +151,7 @@ A step with none of them moves values from one place to another without code.
 It cannot make a value. A fixed value, such as the reason of a refusal, is
 what an operation returns.
 
-## Transform or route
+## Transform data or route to one of several steps
 
 | The step has | It | What comes back | The step then |
 | --- | --- | --- | --- |
@@ -143,7 +170,7 @@ The landing point is written there. The context then says where the run went.
 
 A step that routes is a [decision](decisions.md).
 
-## The error exit
+## The error exit: when the work fails
 
 A step takes the error exit when the system did not work:
 
@@ -153,7 +180,7 @@ A step takes the error exit when the system did not work:
 - what comes back to a step that routes is not one of its `redirects`;
 - no answer came within the limit of the step.
 
-The [error](context.md#error) states everything that is wrong: what came back
+The [error](context.md#what-an-error-holds) states everything that is wrong: what came back
 and what was allowed, field by field.
 
 A step has one error exit, for every kind of error. The step it leads to can
@@ -176,7 +203,7 @@ why:
     definition: Returns `late` when no answer came in time, and `broken` otherwise.
 ```
 
-## A limit on waiting
+## A limit on waiting: `within`
 
 | Key | Holds |
 | --- | --- |
@@ -198,7 +225,7 @@ neither has `within`.
 Waiting until a moment is not a limit. It is work: an operation that returns
 when the moment has come.
 
-## Each
+## Once for every item of a list: `each`
 
 A step may ask for its work once per item of a list.
 
@@ -233,7 +260,7 @@ one procedure.
 An item that may fail without stopping the others is not a matter of the
 step. The called procedure handles the failure and returns it as an outcome.
 
-## Calls
+## Ask for a procedure and wait: `calls`
 
 A step can call a procedure. This is how workflows are nested.
 
@@ -246,12 +273,12 @@ authority of the caller. What the step passes becomes its `parameters`. What
 comes back to the step is its `data`.
 
 Who executes the called procedure is decided by the
-[unit](unit.md#resolution) that executes the step.
+[unit](unit.md#how-the-executing-unit-is-found) that executes the step.
 
 A procedure with a step that calls another procedure depends on that
 procedure. The dependencies are derived from the steps.
 
-### Several procedures
+### Several procedures at the same time
 
 With a list, the step asks for every procedure of the list. Each receives
 what the step passes. The step waits for all of them.
@@ -278,7 +305,7 @@ prepare:
     - org.example.write-invoice
 ```
 
-## Triggers
+## Ask for a procedure and do not wait: `triggers`
 
 A step can trigger a procedure and not wait for it.
 
@@ -297,7 +324,7 @@ The step takes the error exit only if the asking did not work. What the
 triggered procedure does later does not come back to the step. An error in it
 reaches nobody. It is in the [log](log.md).
 
-## Where the specification stops
+## What is left to the engine
 
 An [operation](operation.md) is described in the specification. Its
 implementation is not. Hooking an implementation on a step is the concern of
@@ -306,7 +333,7 @@ the engine that runs the procedure.
 A step with an `operation` is an implementation point: the engine hooks an
 implementation on the address of the step.
 
-## Check
+## Findings about a step
 
 Each finding has a code. The codes and their levels are listed in the
 [check](check.md) document.

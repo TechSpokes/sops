@@ -122,7 +122,7 @@ For every decision, ask three more things:
 
 The answers go in `details` of the operation.
 
-## 7. Ask what happens when nothing happens
+## 7. Ask what happens when no answer comes
 
 For every step that waits, ask how long, and what follows. The owner did not
 say what happens when the customer never answers. The check cannot know that
@@ -139,10 +139,10 @@ ask:
 ```
 
 Ask the same for work that fails, and for work that must not be done twice.
-See [the error exit](step.md#the-error-exit) and
-[asking again](operation.md#asking-again).
+See [the error exit](step.md#the-error-exit-when-the-work-fails) and
+[asking again](operation.md#when-an-operation-may-be-asked-again).
 
-## 8. Finish
+## 8. Check the finished document and show it
 
 ```sh
 node tools/v2/check.mjs examples/v2/repair/sops.yaml
@@ -169,5 +169,5 @@ say that it describes the workshop.
 | "Check whether" as a step with one landing point | A step that routes, or an operation that returns what is wrong |
 | A refusal, a "no", an empty result as an error | It is an outcome of the business: data. An error is the system not working |
 | A person as something special | A person is a unit. Their work is an operation, with a limit on waiting |
-| A look in one step and the change in a later one | [One operation](operation.md#one-at-a-time), when the two must hold together |
+| A look in one step and the change in a later one | [One operation](operation.md#operations-that-store-take-turns), when the two must hold together |
 | A correction after a check | The corrected thing goes through the same check again |

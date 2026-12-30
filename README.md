@@ -3,9 +3,9 @@
 SOPs is a format for describing how a business or a system works, in YAML or
 JSON:
 
-- the **parts** of the system, and what each gives and asks for;
-- what **happens**, in what order;
-- each **piece of work** that someone must build.
+- the parts of the system, and what each gives and asks for;
+- what happens, in what order;
+- each piece of work that someone must build.
 
 A program reads the document and says what nobody provides, before anything is
 built. The document is then handed to whoever builds the system, a person or an
@@ -14,9 +14,29 @@ agent.
 This repository holds the specification, JSON Schemas, examples and offline
 reference tools. It contains no production engine.
 
-## Version 2.0
+## When to use it
 
-The current version is **2.0**. Start at [its pages](docs/v2/README.md).
+It helps most when:
+
+- several parties do the work: people, programs, AI models and outside
+  services, and each must know what the others need from it;
+- several people or agents build at the same time, and what they build must
+  fit together;
+- the decisions matter: who decides, by which rule, and on what information;
+- work waits or fails: an approval that takes days, a payment whose answer
+  is lost;
+- somebody must agree first, who knows the business and does not read code.
+
+It is more than you need for one function, a script that one person writes and
+runs, or a schedule. It does not describe screens, and it does not replace the
+design of a database.
+
+It cannot say that a process is the right one. It says that the description
+holds together, and [what the check does not see](docs/v2/check.md#what-the-check-does-not-do).
+
+## Version 2.0 is current and not released yet
+
+The current version is 2.0. Start at [its pages](docs/v2/README.md).
 
 It is complete and not locked: until it is released, building an engine for it
 may still correct it. After that its files stay byte for byte, as those of the
@@ -40,7 +60,7 @@ it with the information the decision uses.
 The tools use synthetic data. They require no API keys, network or running
 service. `npm test` runs every test of the repository.
 
-## A decision, as it is written
+## What a decision looks like in a document
 
 One step of the refund example decides who must confirm a refund. It names
 what it reads, where it can go, and the work that someone must build.
@@ -86,7 +106,7 @@ first run. The check finds such things by reading.
 Each is [described on one page](docs/v2/examples.md), and each folder holds
 what its document must tell.
 
-## Pictures
+## Pictures of a system
 
 A document can be drawn: the system, each procedure, each decision, and one
 run from its log. The pictures are generated and add nothing to the document.
@@ -104,18 +124,21 @@ can hold.
 
 ## Choose your next step
 
-- **Describe a business.** Follow [one small business](docs/v2/describe.md) from
+- Describe a business. Follow [one small business](docs/v2/describe.md) from
   plain words to a document that passes the check. For the details, read the
   [overview](docs/v2/README.md),
   [unit](docs/v2/unit.md), [procedure](docs/v2/procedure.md),
-  [step](docs/v2/step.md) and [operation](docs/v2/operation.md).
-- **Capture a decision.** Read [what a decision is made of](docs/v2/decisions.md).
-- **Understand a finding.** Read [the check](docs/v2/check.md).
-- **Show a system to someone.** Read [pictures](docs/v2/views.md).
-- **Write a program that reads the format.** The [cases](conformance/v2) and
+  [step](docs/v2/step.md) and [operation](docs/v2/operation.md). When you are not
+  sure which one fits, see [which one to write](docs/v2/README.md#which-one-to-write).
+- Capture a decision. Read [what a decision is made of](docs/v2/decisions.md).
+- Understand a finding. Read [the check](docs/v2/check.md).
+- Show a system to someone. Read [pictures](docs/v2/views.md).
+- Build a system that is described. Read [the order of the work](docs/v2/tools.md#the-order-of-the-work)
+  and what each tool is for.
+- Write a program that reads the format. The [cases](conformance/v2) and
   the examples, with what each must produce, are the authority. See
   [which text wins](docs/v2/README.md#which-text-wins).
-- **Write an engine.** Read [where a system runs](docs/v2/host.md), then
+- Write an engine. Read [where a system runs](docs/v2/host.md), then
   reproduce the [fourteen runs](conformance/v2/README.md#runs).
 
 ## Earlier versions

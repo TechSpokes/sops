@@ -12,20 +12,58 @@ Every unit but the root is enclosed in exactly one environment.
 
 Two units of the same kind are two units with two ids and the same schema.
 
-## Terms
+## What it is for
 
-**Environment.** A unit that encloses other units.
+A unit says who does a part of the work, and what may be asked of them. Its
+outside is what the others must know. Its inside is nobody else's concern.
+That is why a unit can be given to one person, team or agent to build, while
+others build the rest.
 
-**Outside.** The environment the unit is in.
+Write a unit for whoever or whatever acts: a person, a team, a device, a
+program, an AI model, an outside service.
 
-**Inside.** The environment the unit is.
+Enclose units in a unit when they answer together as one: a shop, a
+department, a product. The others then ask the shop, and do not know who in it
+does the work.
 
-**Sibling.** Another unit enclosed in the same environment.
+Do not write a unit for a thing that only holds data. Name the data on the
+[operation](operation.md#what-a-unit-keeps) that keeps it. And do not write one
+for a piece of work: that is a [procedure](procedure.md) or an
+[operation](operation.md).
 
-**Root.** The unit that is in no environment. Every `id` and every `name`
+| To say | Write |
+| --- | --- |
+| Others may ask this unit for something | `provides` |
+| This unit needs something from others, and cannot go on without it | `depends` |
+| This unit tells others to do something, and goes on | `triggers` |
+| Who in here does what is asked | `wiring` |
+
+## Words used on this page
+
+### Environment
+
+A unit that encloses other units.
+
+### Outside
+
+The environment the unit is in.
+
+### Inside
+
+The environment the unit is.
+
+### Sibling
+
+Another unit enclosed in the same environment.
+
+### Root
+
+The unit that is in no environment. Every `id` and every `name`
 written in the root is unique in the root.
 
-**Procedure.** What a unit can be asked to execute. A procedure is a concept.
+### Procedure
+
+What a unit can be asked to execute. A procedure is a concept.
 It is defined in the [procedure](procedure.md) document.
 
 ## Keys of a unit
@@ -44,7 +82,7 @@ All keys are optional arrays.
 An item of `units` is one of three:
 
 - the unit, written out;
-- a reference to the [document of its own](document.md#several-files) that
+- a reference to the [document of its own](document.md#a-system-in-several-files) that
   holds the unit: `{ $ref: 'clerk.yaml' }`;
 - the id of a unit, as a string.
 
@@ -67,7 +105,7 @@ an item that is the id as a string.
 How a unit executes a procedure is defined in the
 [procedure](procedure.md) document.
 
-## Interaction
+## Interaction: what a unit gives or asks for
 
 An interaction joins one unit to one procedure.
 
@@ -107,7 +145,7 @@ depends:
     details: Why this unit interacts with procedure B.
 ```
 
-## Wire
+## Wire: who executes a procedure here
 
 A wire maps one procedure to the one unit that executes it in an environment.
 
@@ -140,7 +178,7 @@ wiring:
     definition: How procedure A is executed in this environment.
 ```
 
-## Resolution
+## How the executing unit is found
 
 Nothing chooses who executes a procedure. A [step](step.md) that calls or
 triggers a procedure asks the unit that executes the step. A unit asks its
@@ -148,12 +186,12 @@ environment.
 
 When a unit is asked for procedure P, it takes the first that applies:
 
-1. **It has a wire from P to an enclosed unit.** That unit executes P.
-2. **It has P in its `procedures`.** The unit executes P.
-3. **It was asked from inside, and it declares P on its outside.** It asks
+1. It has a wire from P to an enclosed unit. That unit executes P.
+2. It has P in its `procedures`. The unit executes P.
+3. It was asked from inside, and it declares P on its outside. It asks
    its own environment for P. The relation must match: a call passes through
    `depends`, a trigger passes through `triggers`.
-4. **None of these.** Cross-boundary error. The unit is badly defined.
+4. None of these. Cross-boundary error. The unit is badly defined.
 
 Asked from inside means asked by one of its own steps, or by a unit it
 encloses.
@@ -169,7 +207,7 @@ provides. Only 1, 2 and 4 apply.
 Resolution goes down through wires and up through declarations. It never
 returns to a unit it passed.
 
-### At the root
+### What the root cannot resolve
 
 The root has no environment to ask.
 
@@ -177,7 +215,7 @@ The root has no environment to ask.
 - A `depends` of the root is unresolved in this root. Whoever runs the system
   gives it. See [where a system runs](host.md).
 
-### Responsibility
+### Who corrects a missing way
 
 A cross-boundary error belongs to the unit that could not answer, not to the
 one that asked. It is corrected in one of two ways:
@@ -192,7 +230,7 @@ A unit can keep things from one run to the next. What it keeps is not written
 on the unit. It is named by the [operations](operation.md#what-a-unit-keeps)
 of the procedures it executes, and it is derived from them.
 
-## Check
+## Findings about a unit
 
 A check reads a root and reports findings. It may suggest a wire. A suggested
 wire is not a wire until it is written.

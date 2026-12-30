@@ -7,7 +7,7 @@ back.
 Pictures are not part of the format. This page says what the reference tools
 draw, from what, and in which formats they write it.
 
-## Four pictures
+## Four pictures and what each answers
 
 | Picture | Answers | Drawn from |
 | --- | --- | --- |
@@ -22,9 +22,9 @@ There is no picture of all the data of a procedure. Drawn with every place
 and every step, it cannot be read. The picture of a decision answers the same
 question for one step at a time.
 
-## The system
+## The picture of the system
 
-This is the office of the [small document](README.md#a-small-document), with
+This is the office of the [small document](README.md#a-small-document-and-what-the-check-finds-in-it), with
 an archive that files the letters.
 
 ```mermaid
@@ -44,7 +44,7 @@ A unit is a box. A unit that encloses others is a frame around them.
 
 An arrow comes from a step. The unit that executes the step is at its start.
 The unit that executes the procedure the step asks for is at its end, found
-the way the [unit page](unit.md#resolution) says. The arrow carries the name
+the way the [unit page](unit.md#how-the-executing-unit-is-found) says. The arrow carries the name
 of the procedure.
 
 | Drawn | Means |
@@ -57,7 +57,7 @@ of the procedure.
 | Yellow cylinder | Kept, and no operation stores it: it must be given before the first run |
 | Red box | A procedure that nobody executes, or a thing the check has a finding at |
 
-### What nobody executes
+### How a missing unit is drawn
 
 Take the archive out of the office. The clerk still asks for a letter to be
 filed.
@@ -84,7 +84,7 @@ at: `CROSS_BOUNDARY` on the office, `UNWRITTEN` on the procedure.
 A finding is put on a picture when it is at a unit, a procedure or a step
 that the picture shows. The other findings are listed under the picture.
 
-## A procedure
+## The picture of a procedure
 
 ```mermaid
 flowchart TB
@@ -120,7 +120,7 @@ The `error` step is drawn when such an arrow leads to it. A step that fails
 and has neither `error` nor `within` has no arrow: it ends the procedure with
 an error, as every step can.
 
-## A decision
+## The picture of a decision
 
 A [decision](decisions.md) is drawn from left to right:
 
@@ -134,7 +134,7 @@ A [decision](decisions.md) is drawn from left to right:
 A place that no step writes before the decision is drawn in red, with
 `Nothing writes it`.
 
-## A run
+## The picture of a run
 
 A run is drawn as a sequence, from the top down. Each unit that took part is
 a column. An arrow is one procedure that was asked for, with a closed head
@@ -146,7 +146,7 @@ A procedure that ended with an error is marked `(error)`.
 The picture is read from the [log](log.md) alone, with the document for the
 names. It needs no clock: the order is the order of the entries.
 
-## The description of a picture
+## A picture as data
 
 Each picture is first a plain description, in JSON. The other formats are
 written from it. This is the system above:
@@ -181,7 +181,7 @@ written from it. This is the system above:
 
 The edges of a run are in the order it happened.
 
-## Other formats
+## The formats a picture is written in
 
 ### Mermaid
 

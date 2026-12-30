@@ -2,7 +2,7 @@
 
 One word has one meaning. These are the words of version 2.0.
 
-## Things
+## Words for the things of the format
 
 | Word | Meaning |
 | --- | --- |
@@ -27,7 +27,7 @@ One word has one meaning. These are the words of version 2.0.
 | Schema | What defines the object a thing is. Written as a reference |
 | Finding | One thing a check reports about a document |
 
-## Every extension of a concept
+## What every concept has
 
 | Word | Meaning |
 | --- | --- |
@@ -121,7 +121,7 @@ A step has at most one of `operation`, `calls` and `triggers`.
 | `end` | The step that returns the context |
 | `error` | The step that returns the error |
 
-## Several times
+## Asking several times
 
 | Word | Meaning |
 | --- | --- |

@@ -7,7 +7,21 @@ use nothing unless it is named at its boundary: a unit names the procedures
 it asks for, a step names the places it reads, an operation names what it
 retrieves. What nobody provides can therefore be found by reading.
 
-## Finding
+## When to run it
+
+- After each change of a document. It takes a moment, and names the place that is
+  wrong.
+- Before anything is built. A hole that is found now costs an answer. Found
+  later, it costs a change of code.
+- On the file of one unit, then on the whole system. The first says that the
+  unit holds together. Only the second says that the units fit each other.
+- In every automatic build. The [reference tool](#running-the-reference-tool) ends
+  with 1 when a document does not pass.
+
+[What the check does not do](#what-the-check-does-not-do) is as important: a
+document that passes can still describe the wrong process.
+
+## What a finding holds
 
 | Key | Holds |
 | --- | --- |
@@ -69,7 +83,7 @@ place it elsewhere:
 Every other finding about a step is at the step, and every finding about a
 wire is at the wire.
 
-## Levels
+## The three levels of a finding
 
 | Level | Meaning |
 | --- | --- |
@@ -79,7 +93,7 @@ wire is at the wire.
 
 A document passes when it has no finding of level `invalid` or `error`.
 
-## Findings
+## All findings
 
 ### The form
 
@@ -134,7 +148,7 @@ is a finding of the wire.
 | `WIRE_OUTSIDE` | invalid | A wire names a unit that is neither the environment nor enclosed in it |
 | `WIRE_NOT_PROVIDED` | invalid | A wire names a unit that does not provide the procedure, or the environment itself when it does not execute it |
 | `WIRE_TWICE` | invalid | An environment has two wires for one procedure |
-| `UNKNOWN_UNIT` | error | A reference in `units` leads to no [document](document.md#several-files) of this version, or back to a file that encloses it |
+| `UNKNOWN_UNIT` | error | A reference in `units` leads to no [document](document.md#a-system-in-several-files) of this version, or back to a file that encloses it |
 | `CROSS_BOUNDARY` | error | A unit asks for a procedure, and the unit that is asked has no way to it. Reported for a `depends` or `triggers` of an enclosed unit, and for a step that calls or triggers |
 | `NOT_PROVIDED` | error | A unit provides a procedure, and it neither executes it nor has a wire for it |
 | `ROOT_DEPENDS` | report | The root depends on a procedure. Whoever runs the system gives it |
@@ -194,7 +208,7 @@ During a run, each schema is asked about the data that passes it. What does
 not match is refused, and the step takes its error exit. The check reads the
 same schemas before any run, and reports what is certain to be refused.
 
-### Places
+### Findings about places in the context
 
 `UNNAMED_PLACE` asks the schema: is there such a place at all? A place is
 named when each part of its path is listed under `properties`, followed
@@ -215,7 +229,7 @@ does not know which way a run will go: this is something to look at.
 At `end`, both are at the address of the step `end`:
 `org.example.answer-letter.end`.
 
-### Both sides of a step
+### Findings about both sides of a step
 
 A step passes one member for each name in `reads`. These receive it: the
 schema in `passes`, the `receives` of the operation, and the `parameters` in
@@ -258,7 +272,7 @@ It does not read a sentence. That a rule names an outcome the step does not
 have is for a person to see: [describe](describe.md) prints each decision with
 its rule and its outcomes.
 
-## The cases
+## The cases that every checking program must pass
 
 Each finding has at least one small document that produces it, in
 [`conformance/v2/cases`](../../conformance/v2/cases). What each must produce
@@ -270,7 +284,7 @@ version conforms when it gives these findings for these files. The
 [examples](examples.md) are part of the same set: each has its
 `expected.json`.
 
-## The reference tool
+## Running the reference tool
 
 ```sh
 node tools/v2/check.mjs examples/v2/refund/sops.yaml

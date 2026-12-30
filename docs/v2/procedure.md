@@ -7,6 +7,23 @@ A procedure is an extension of a [concept](concept.md). It inherits `id`, `name`
 
 Its `schema` defines the object it is: the procedure object.
 
+## What it is for
+
+A procedure is work that is asked for by name. Whoever asks knows what to give
+and what comes back, and not how it is done.
+
+Write a procedure when one of these is true:
+
+- another unit asks for the work. A unit can ask another one for a procedure
+  only, even when it has a single step;
+- the work has several steps, a decision or a wait in it;
+- several steps need the same work;
+- the work is done for each item of a list, and one item that fails must not
+  stop the others: the procedure turns the failure into an outcome.
+
+Write an [operation](operation.md) instead when the unit does the work
+itself, in one piece.
+
 ## Keys of a procedure
 
 | Key | Holds |
@@ -16,7 +33,7 @@ Its `schema` defines the object it is: the procedure object.
 
 A procedure has steps. A procedure without steps is not a procedure.
 
-## The outside
+## A procedure from outside
 
 A procedure receives the context and returns the context, or an error.
 
@@ -28,7 +45,7 @@ procedure is a black box. This form is the same for every procedure.
 The schema of its context says it. The shape of `parameters` is what the
 procedure accepts. The shape of `data` is what it gives back.
 
-## Start, end and error
+## The three steps every procedure has
 
 A procedure defines its steps. Every procedure has these three:
 
@@ -45,7 +62,7 @@ The error that `error` returns is the last one in `meta.errors` of the context.
 When a landing point leads to `error` and no error is there, it returns one of
 type `work`, with its own address as `instance`.
 
-## What a procedure tells
+## What is derived from the steps
 
 From outside, a procedure tells these things. None is written on the
 procedure. All are derived from its steps.
@@ -61,7 +78,7 @@ procedure. All are derived from its steps.
 A place is a [JSON Pointer](https://www.rfc-editor.org/rfc/rfc6901) into the
 context. The `schema` of the context defines the shape of what is at a place.
 
-## Error
+## An error is when the system did not work
 
 An error is when the system did not work.
 
@@ -70,7 +87,7 @@ A procedure does not declare its errors. Any procedure can return one.
 An outcome of the business is not an error. It is written in the context, and
 the procedure returns the context.
 
-## Procedure, step and operation
+## How procedure, step and operation differ
 
 A procedure is the workflow. A [step](step.md) is a slot in it. An
 [operation](operation.md) is the work a step asks for.

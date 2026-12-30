@@ -3,11 +3,11 @@
 A document is one file that holds one [unit](unit.md): a whole system, or a
 part of one that has its own file.
 
-## Form
+## The form of a document
 
 A document is written in YAML 1.2 or in JSON. It holds one root unit. What the
 root encloses is written inside it, or in
-[documents of their own](#several-files).
+[documents of their own](#a-system-in-several-files).
 
 | Key | Holds |
 | --- | --- |
@@ -59,7 +59,19 @@ wiring:
 
 This is a whole document: one unit that executes one procedure of one step.
 
-## What is in a document
+## One file or several
+
+Keep one file while one person or agent works on the system, and it can be
+read in one go.
+
+Write each unit in a file of its own when several work at the same time, or
+when the document is too long to read for a change in one unit. See
+[several files](#a-system-in-several-files).
+
+Write the schemas in a file beside it as soon as there are more than a few.
+The tools made for OpenAPI can then read them.
+
+## What is in a document, and where it is defined
 
 | Thing | Written in | Defined in |
 | --- | --- | --- |
@@ -71,7 +83,7 @@ This is a whole document: one unit that executes one procedure of one step.
 Everything written is a [concept](concept.md): it has an `id`, a `name` and a
 `definition` in plain language.
 
-## Schemas
+## Schemas say what data looks like
 
 A schema says what a thing is as data. A document refers to schemas. It does
 not hold their rules in another form: what a schema accepts is accepted, and
@@ -116,7 +128,7 @@ The `schema` of any other thing, such as a unit or a procedure, is for
 whoever reads the document and builds from it. The check asks only that the
 reference leads to a schema.
 
-## Keys that are not in the format
+## Unknown keys are refused
 
 A key that the format does not have is refused. A document is not extended
 with keys of its own: a sentence that matters goes in `details`.
@@ -151,7 +163,7 @@ parts of a version can later stand beside `schemas`.
 The `$id` is a name, not a place to download from. A program that reads
 documents has the published schemas with it, and fetches nothing.
 
-## Several files
+## A system in several files
 
 A small system fits in one file. A large one is cut along its units: a unit
 can be written in a document of its own, and the unit that encloses it
@@ -184,7 +196,7 @@ system, it reports what nobody answers.
 
 Schemas may be in files that several documents share.
 
-### Apart, and together again
+### Split a document and combine it again
 
 Nobody has to cut a document by hand. One command writes a file for each
 unit, and another makes one file of them:
@@ -215,7 +227,7 @@ So several people or agents can each take a unit and work at the same time:
 A change at the boundary of a unit concerns the others. A file that is
 checked alone cannot show that. The check of the whole system does.
 
-## Version
+## The version a document names
 
 `sops: 2.0.0` names this specification. A document names exactly the version
 it is written in. A later version has its own number and its own schema

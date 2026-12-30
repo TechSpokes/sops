@@ -18,6 +18,22 @@ executed is written to the [log](log.md).
 A context lives for one run. What must outlive the run is
 [kept by a unit](operation.md#what-a-unit-keeps).
 
+## What it is for
+
+The context carries the data of a run from one step to the next. Each step names
+what it reads there and what it writes there, so the document tells where every
+value comes from. And because the state of the run is in it, a run can stop and
+go on later.
+
+| The data | Belongs in |
+| --- | --- |
+| Is given when the procedure is asked for | `parameters` |
+| Is found or made on the way, or is what the procedure gives back | `data` |
+| Says on whose behalf it is done | `authority` |
+| Must still be there in the next run | What a [unit keeps](operation.md#what-a-unit-keeps), not the context |
+| Is set by the business and differs from place to place, such as a limit | A [setting](operation.md#a-setting-is-what-nobody-stores), not the context |
+| Is large, such as a photo | Its [address](#a-large-thing-is-passed-by-its-address) in the context |
+
 ## Keys of a context
 
 | Key | Holds | Belongs to |
@@ -41,7 +57,7 @@ The keys every context has are published as a schema,
 The schema of a context extends it, by a reference to its
 [`$id`](document.md#published-schemas).
 
-## A large thing
+## A large thing is passed by its address
 
 A photo, a recording or a long file is not carried in the context. The
 context holds its address, and what is needed to tell it apart, such as a
@@ -57,7 +73,7 @@ An operation that receives the address may open it: the thing is part of what
 it received. Its schema describes the address, and its definition says what is
 found there.
 
-## One context for each procedure
+## Each procedure has its own context
 
 Each [procedure](procedure.md) runs on its own context. The context is written
 in `context` of the procedure.
@@ -69,7 +85,7 @@ These keys are taken from its position when they are not written:
 | `id` | The id of the procedure, a dot, `context` |
 | `name` | `<procedure name> context` |
 
-## Authority
+## Authority: on whose behalf a run goes
 
 `authority` says on whose behalf the system runs: a person, a role, a
 schedule.
@@ -81,7 +97,7 @@ The specification does not say what it holds, and does not interpret it. The
 schema of the context fixes its shape. Who may start a run, and who may act
 as a unit, is decided [where the system runs](host.md).
 
-## Meta
+## Meta: the run, the step and the errors
 
 | Key | Holds |
 | --- | --- |
@@ -93,7 +109,7 @@ as a unit, is decided [where the system runs](host.md).
 A procedure executed twice in one run has two contexts. `execution` tells
 them apart.
 
-## At the start and at the end
+## When a context is checked
 
 When a procedure is entered, `data` is an empty object.
 
@@ -101,7 +117,7 @@ When a procedure is entered, what the caller gives is checked against the
 schema of the context: `authority` and `parameters`. At `end`, the whole
 context is checked. In between, `data` is being built.
 
-## Error
+## What an error holds
 
 An error is when the system did not work.
 
@@ -152,7 +168,7 @@ errors:
   - { pointer: '#/note', detail: must be string }
 ```
 
-## A called procedure
+## What a called procedure receives
 
 A procedure called or triggered by a [step](step.md) runs on its own context.
 
@@ -166,7 +182,7 @@ A procedure called or triggered by a [step](step.md) runs on its own context.
 An error that a called procedure returns is added to `meta.errors` of the
 caller as it is. Its `instance` still names the step where it happened.
 
-## Four ids
+## Four ids and what each identifies
 
 | Id | Identifies | Where |
 | --- | --- | --- |
