@@ -23,27 +23,30 @@ function ordered({ name, unit, status, inside = [] }, procedure) {
   return { name, unit, status, inside: entries }
 }
 
-async function replay(file) {
+// `slow` is the address of the operation that takes its time to answer. With
+// it, triggered work starts at once. Without it, after the run has ended.
+async function replay(file, slow) {
   const run = parse(readFileSync(file, 'utf8'))
   const system = readSystem(resolve(dirname(file), run.document))
   const unexpected = []
   const limits = []
 
   // One answer is given once, to the call that brings what the answer receives.
-  const answering = lists => Object.fromEntries(Object.entries(lists ?? {}).map(([address, answers]) => {
+  const answering = (lists, retrieving) => Object.fromEntries(Object.entries(lists ?? {}).map(([address, answers]) => {
     const left = [...answers]
     const answer = async (receives, retrieves) => {
-      const index = left.findIndex(one => isDeepStrictEqual(one.receives, plain(receives)) && (!one.retrieves || isDeepStrictEqual(one.retrieves, plain(retrieves))))
+      const index = left.findIndex(one => isDeepStrictEqual(one.receives, plain(receives)) && (!retrieving || isDeepStrictEqual(one.retrieves ?? {}, plain(retrieves) ?? {})))
       if (index < 0) { unexpected.push({ address, receives, retrieves }); throw new Error('the file has no answer for this call') }
       const [one] = left.splice(index, 1)
+      if (address === slow) await new Promise(done => setTimeout(done, 30))
       if (one.fails) throw new Error('fails')
       if (one.silent) return new Promise(() => {})
       return 'stores' in one ? { returns: one.returns, stores: one.stores } : one.returns
     }
     return [address, { answer, left }]
   }))
-  const operations = answering(run.answers)
-  const outside = answering(run.outside)
+  const operations = answering(run.answers, true)
+  const outside = answering(run.outside, false)
   const code = lists => Object.fromEntries(Object.entries(lists).map(([address, { answer }]) => [address, answer]))
 
   const engine = createEngine(system, {
@@ -54,11 +57,19 @@ async function replay(file) {
   })
   const { procedure, ...given } = run.start
   const pending = engine.start(procedure, given)
+  let ended = false
+  pending.finally(() => { ended = true })
+  const early = []
+  while (slow && !ended && early.length < 100) {
+    early.push(engine.settle())
+    await new Promise(done => setTimeout(done, 1))
+  }
   if (JSON.stringify(run).includes('"silent":true')) {
-    await new Promise(done => setTimeout(done, 20)) // everything that answers has answered
+    await new Promise(done => setTimeout(done, 100)) // everything that answers has answered
     limits.splice(0).forEach(pass => pass())
   }
   const result = await pending
+  await Promise.all(early)
   await engine.settle()
 
   const problem = (error, expected) => ({
@@ -86,12 +97,18 @@ async function replay(file) {
 }
 
 for (const name of readdirSync(folder)) {
+  // A run must not depend on how fast an operation answers: every engine has
+  // its own order for what happens at the same time. So each operation is the
+  // slow one once.
   test(`run ${name.replace(/\.yaml$/, '')}`, async () => {
-    const { system, unexpected, notAsked, result, keeps, log, expected } = await replay(resolve(folder, name))
-    assert.equal(passes(check(system)), true)
-    assert.deepEqual(unexpected, [])
-    assert.deepEqual(notAsked, [])
-    assert.deepEqual({ result, keeps, log }, expected)
+    const { answers } = parse(readFileSync(resolve(folder, name), 'utf8'))
+    for (const slow of [undefined, ...Object.keys(answers)]) {
+      const { system, unexpected, notAsked, result, keeps, log, expected } = await replay(resolve(folder, name), slow)
+      assert.equal(passes(check(system)), true)
+      assert.deepEqual(unexpected, [])
+      assert.deepEqual(notAsked, [])
+      assert.deepEqual({ result, keeps, log }, expected)
+    }
   })
 }
 

@@ -48,11 +48,11 @@ An answer has these keys:
 | Key | Holds |
 | --- | --- |
 | `receives` | What the step must pass. An answer is given once, to a call that brings exactly this |
-| `retrieves` | What the unit must give to the operation from what it keeps |
+| `retrieves` | What the unit must give to the operation from what it keeps. Absent when it gives nothing |
 | `returns` | What the operation returns. Absent when it returns nothing |
 | `stores` | What the operation gives its unit to keep |
 | `fails: true` | The operation fails |
-| `silent: true` | The operation never answers, and the limit of the step that waits for it passes |
+| `silent: true` | The operation never answers. The limit of the step that waits for it passes after all other work has ended |
 
 An engine reproduces a run when:
 
@@ -70,5 +70,6 @@ The entries inside a procedure are in the order they were executed. The
 entries inside a step have no order, because a step may ask for several
 things at the same time. Ids and times are not compared.
 
-The runs do not cover what depends on the moment: two runs at the same time,
-and how many calls are made at once.
+The result of a run does not depend on how fast an operation answers. The runs
+do not cover what depends on the moment: two runs at the same time, and how
+many calls are made at once.

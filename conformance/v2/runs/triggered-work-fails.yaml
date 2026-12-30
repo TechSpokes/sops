@@ -1,4 +1,4 @@
-# A drink is ordered, paid, made and collected. Steps call, trigger and store.
+# An order is stored and the making of the drink is triggered. The making fails. The run that triggered it has not waited, and ends with its receipt.
 document: ../../../examples/v2/coffee-shop/sops.yaml
 start:
   procedure: coffee.order-drink
@@ -126,72 +126,7 @@ answers:
           drink: latte
           size: medium
           name: Ada
-      returns:
-        drink:
-          number: 1
-          drink: latte
-          size: medium
-          name: Ada
-  coffee.put-drink.start:
-    - receives:
-        drink:
-          number: 1
-          drink: latte
-          size: medium
-          name: Ada
-      returns: {}
-      stores:
-        drinks:
-          - number: 1
-            drink: latte
-            size: medium
-            name: Ada
-  coffee.announce-order.start:
-    - receives:
-        number: 1
-        name: Ada
-      retrieves:
-        receipts:
-          - number: 1
-            drink: latte
-            size: medium
-            name: Ada
-            price: 350
-      returns:
-        receipt:
-          number: 1
-          drink: latte
-          size: medium
-          name: Ada
-          price: 350
-      stores:
-        receipts: []
-  coffee.announce-order.held:
-    - receives:
-        receipt:
-          number: 1
-          drink: latte
-          size: medium
-          name: Ada
-          price: 350
-      returns: collect
-  coffee.take-drink.start:
-    - receives:
-        number: 1
-      retrieves:
-        drinks:
-          - number: 1
-            drink: latte
-            size: medium
-            name: Ada
-      returns:
-        drink:
-          number: 1
-          drink: latte
-          size: medium
-          name: Ada
-      stores:
-        drinks: []
+      fails: true
 result:
   data:
     payment: paid
@@ -221,9 +156,12 @@ keeps:
           name: Ada
         price: 350
   coffee.shop.customer:
-    receipts: []
-  coffee.shop.counter:
-    drinks: []
+    receipts:
+      - number: 1
+        drink: latte
+        size: medium
+        name: Ada
+        price: 350
 log:
   name: coffee.order-drink
   unit: coffee.shop.customer
@@ -290,63 +228,11 @@ log:
                               inside:
                                 - name: coffee.prepare-drink
                                   unit: coffee.shop.barista
-                                  status: ok
+                                  status: error
                                   inside:
                                     - name: coffee.prepare-drink.start
                                       unit: coffee.shop.barista
-                                      status: ok
-                                    - name: coffee.prepare-drink.hand
-                                      unit: coffee.shop.barista
-                                      status: ok
-                                      inside:
-                                        - name: coffee.stage-drink
-                                          unit: coffee.shop.server
-                                          status: ok
-                                          inside:
-                                            - name: coffee.stage-drink.start
-                                              unit: coffee.shop.server
-                                              status: ok
-                                              inside:
-                                                - name: coffee.put-drink
-                                                  unit: coffee.shop.counter
-                                                  status: ok
-                                                  inside:
-                                                    - name: coffee.put-drink.start
-                                                      unit: coffee.shop.counter
-                                                      status: ok
-                                            - name: coffee.stage-drink.call
-                                              unit: coffee.shop.server
-                                              status: ok
-                                              inside:
-                                                - name: coffee.announce-order
-                                                  unit: coffee.shop.customer
-                                                  status: ok
-                                                  inside:
-                                                    - name: coffee.announce-order.start
-                                                      unit: coffee.shop.customer
-                                                      status: ok
-                                                    - name: coffee.announce-order.held
-                                                      unit: coffee.shop.customer
-                                                      status: ok
-                                                    - name: coffee.announce-order.collect
-                                                      unit: coffee.shop.customer
-                                                      status: ok
-                                                      inside:
-                                                        - name: coffee.hand-over-drink
-                                                          unit: coffee.shop.server
-                                                          status: ok
-                                                          inside:
-                                                            - name: coffee.hand-over-drink.start
-                                                              unit: coffee.shop.server
-                                                              status: ok
-                                                              inside:
-                                                                - name: coffee.take-drink
-                                                                  unit: coffee.shop.counter
-                                                                  status: ok
-                                                                  inside:
-                                                                    - name: coffee.take-drink.start
-                                                                      unit: coffee.shop.counter
-                                                                      status: ok
+                                      status: error
                     - name: coffee.record-order.print
                       unit: coffee.shop.register
                       status: ok
