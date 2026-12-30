@@ -19,10 +19,19 @@ const fail = (type, instance, title, errors = []) => new Failure({ type, title, 
 
 const parts = place => place.split('/').slice(1).map(part => part.replace(/~1/g, '/').replace(/~0/g, '~'))
 const get = (object, place) => parts(place).reduce((value, key) => value?.[key], object)
+// Creates the objects that are missing on the way. Returns what is wrong when
+// something that is there can hold no such member.
 const set = (object, place, value) => {
   const keys = parts(place)
   const last = keys.pop()
-  keys.reduce((target, key) => (target[key] ??= {}), object)[last] = value
+  const holds = (target, key) => Array.isArray(target) ? /^\d+$/.test(key) && Number(key) <= target.length : typeof target === 'object'
+  let target = object
+  for (const key of keys) {
+    if (!holds(target, key)) return `what is there holds no member ${key}`
+    target = target[key] ??= {}
+  }
+  if (!holds(target, last)) return `what is there holds no member ${last}`
+  target[last] = value
 }
 
 // Runs one function per item, a given number at a time. The results keep the order of the items.
@@ -105,7 +114,7 @@ export function createEngine(system, host = {}) {
           close(entry)
           return context
         }
-        if (key === 'error') throw new Failure(context.meta.errors.at(-1))
+        if (key === 'error') throw new Failure(context.meta.errors.at(-1) ?? { type: 'work', title: 'The procedure went to error', instance: address, errors: [] })
         const span = open(run, entry.span_id, address, unit)
         try {
           key = await execute(step, address, context, unit, span)
@@ -127,6 +136,15 @@ export function createEngine(system, host = {}) {
     const redirects = list(step.redirects)
     const routes = redirects.length > 1
     const gone = { now: false, then: [] } // the step has taken its error exit: what comes back later is not used
+    // The schemas of the step, and those its operation has of its own.
+    const wrongIn = (value, ...references) => {
+      const all = references.filter((one, index) => one && references.findIndex(other => other?.$ref === one.$ref) === index)
+      return all.flatMap(reference => schemas.problems(reference, file, value))
+    }
+    const write = (place, value) => {
+      const wrong = set(context, place, value)
+      if (wrong) throw fail('output', address, 'What came back cannot be written', [{ pointer: `#${place}`, detail: wrong }])
+    }
     const passed = {}
     for (const [name, place] of Object.entries(step.reads ?? {})) {
       const value = get(context, place)
@@ -139,39 +157,37 @@ export function createEngine(system, host = {}) {
       const items = passed[name]
       if (!Array.isArray(items)) throw fail('input', address, 'The place named by each does not hold a list', [{ pointer: `#/${name}`, detail: 'must be array' }])
       const calls = items.map(item => ({ ...passed, [name]: item }))
-      if (step.passes) {
-        // Every item is checked before the first call, and the error lists every item that is wrong.
-        const wrong = calls.flatMap((one, index) => schemas.problems(step.passes, file, one)
-          .map(problem => ({ pointer: `#/${index}${problem.pointer.slice(1)}`, detail: problem.detail })))
-        if (wrong.length) throw fail('input', address, 'What the step passes does not match passes', wrong)
-      }
+      // Every item is checked before the first call, and the error lists every item that is wrong.
+      const wrong = calls.flatMap((one, index) => wrongIn(one, step.passes, step.operation?.receives)
+        .map(problem => ({ pointer: `#/${index}${problem.pointer.slice(1)}`, detail: problem.detail })))
+      if (wrong.length) throw fail('input', address, 'What the step passes is not accepted', wrong)
       const results = await limited(pool(calls, step.concurrency ?? 1, gone, one => once(one, false)), step, address, gone)
       back = {}
       for (const member of Object.keys(step.writes ?? {})) back[member] = results.map(result => result?.[member] ?? null)
     } else {
-      if (step.passes) {
-        const wrong = schemas.problems(step.passes, file, passed)
-        if (wrong.length) throw fail('input', address, 'What the step passes does not match passes', wrong)
-      }
+      const wrong = wrongIn(passed, step.passes, step.operation?.receives)
+      if (wrong.length) throw fail('input', address, 'What the step passes is not accepted', wrong)
       back = await limited(once(passed, routes), step, address, gone)
     }
 
     if (step.triggers) return redirects[0]
     if (routes) {
-      for (const place of Object.values(step.writes ?? {})) set(context, place, back)
+      for (const place of Object.values(step.writes ?? {})) write(place, back)
       return back
     }
     for (const [name, place] of Object.entries(step.writes ?? {})) {
-      if (back?.[name] !== undefined) set(context, place, back[name]) // a member that did not come back is not written
+      if (back?.[name] !== undefined) write(place, back[name]) // a member that did not come back is not written
     }
     return redirects[0]
 
     // Asks for the work of the step once, and checks what comes back.
     async function once(data, route) {
-      let result = data
       if (step.triggers) return trigger(data)
-      if (step.calls) result = await call(data)
-      else if (step.operation) result = await operate(data)
+      if (step.operation) return operate(data, result => accept(result, route))
+      return accept(step.calls ? await call(data) : data, route)
+    }
+
+    function accept(result, route) {
       if (route) {
         if (!redirects.includes(result)) {
           throw fail('output', address, 'What came back is not one of the landing points',
@@ -179,10 +195,8 @@ export function createEngine(system, host = {}) {
         }
         return result
       }
-      if (step.expects) {
-        const wrong = schemas.problems(step.expects, file, result)
-        if (wrong.length) throw fail('output', address, 'What came back does not match expects', wrong)
-      }
+      const wrong = wrongIn(result, step.expects, step.operation?.returns)
+      if (wrong.length) throw fail('output', address, 'What came back is not accepted', wrong)
       return result
     }
 
@@ -216,7 +230,8 @@ export function createEngine(system, host = {}) {
       return together
     }
 
-    async function operate(data) {
+    // An answer is taken whole or not at all: when anything in it is refused, nothing is kept.
+    async function operate(data, accepted) {
       const operation = step.operation
       const implementation = implementations[address]
       if (!implementation) throw fail('work', address, 'No implementation is hooked on this step')
@@ -239,18 +254,19 @@ export function createEngine(system, host = {}) {
             throw fail('work', address, 'The operation failed', [{ pointer: '#', detail: cause.message }])
           }
         }
-        if (!operation.stores) return answer
+        if (!operation.stores) return accepted(answer)
         if (answer === null || typeof answer !== 'object' || !('returns' in answer)) {
           throw fail('output', address, 'An operation that stores answers with `returns` and `stores`')
         }
         if (gone.now) return answer.returns // nothing is kept from an answer that comes too late
         const wrong = []
-        for (const [name, schema] of Object.entries(operation.stores)) {
-          const value = answer.stores?.[name]
+        for (const [name, value] of Object.entries(answer.stores ?? {})) {
           if (value === undefined) continue // nothing came back for this name: what is kept stays as it is
-          wrong.push(...schemas.problems(schema, file, value).map(problem => ({ pointer: `#/stores/${name}${problem.pointer.slice(1)}`, detail: problem.detail })))
+          if (!(name in operation.stores)) wrong.push({ pointer: `#/stores/${name}`, detail: 'the operation does not name it in stores' })
+          else wrong.push(...schemas.problems(operation.stores[name], file, value).map(problem => ({ pointer: `#/stores/${name}${problem.pointer.slice(1)}`, detail: problem.detail })))
         }
         if (wrong.length) throw fail('output', address, 'What the operation stores does not match its schema', wrong)
+        accepted(answer.returns)
         for (const name of Object.keys(operation.stores)) {
           if (answer.stores?.[name] !== undefined) mine[name] = structuredClone(answer.stores[name])
         }

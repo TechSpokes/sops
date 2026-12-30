@@ -52,7 +52,8 @@ written:
 | `receives` | The `passes` of its step |
 | `returns` | The `expects` of its step. For a step that routes, a schema that allows only its `redirects` |
 
-A written key is kept.
+A written key is kept. When both the step and its operation have a schema,
+what goes in or comes back must match both.
 
 ## Step and operation
 
@@ -85,8 +86,11 @@ A kept thing belongs to the unit that executes the step. Two units that use
 the same name keep two things.
 
 A name has one schema in one unit. What an operation gives to be kept is
-checked against that schema. A value that does not match is an error, and
-nothing is kept.
+checked against that schema. A value that does not match is an error, and so
+is a name that is not in `stores`.
+
+An answer is taken whole or not at all. When anything in it is refused, what
+it returns or what it stores, nothing is kept.
 
 A name that was never stored holds nothing: the operation receives nothing
 for it. A name in `stores` that does not come back leaves the kept thing as

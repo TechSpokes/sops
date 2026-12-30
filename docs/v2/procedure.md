@@ -42,6 +42,8 @@ A procedure defines its steps. Every procedure has these three:
 take a standard definition: "Returns the context." and "Returns the error."
 
 The error that `error` returns is the last one in `meta.errors` of the context.
+When a landing point leads to `error` and no error is there, it returns one of
+type `work`, with its own address as `instance`.
 
 ## What a procedure tells
 

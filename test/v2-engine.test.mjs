@@ -8,6 +8,7 @@ import * as refund from '../examples/v2/refund/implementations.mjs'
 import * as sync from '../examples/v2/sync/implementations.mjs'
 import { readSystem } from '../tools/v2/read.mjs'
 import { createEngine } from '../tools/v2/run.mjs'
+import { createSchemas } from '../tools/v2/schemas.mjs'
 
 const path = relative => fileURLToPath(new URL(`../${relative}`, import.meta.url))
 const office = name => readSystem(path(`conformance/v2/cases/${name}.yaml`))
@@ -158,6 +159,8 @@ const counting = (start, more = {}) => {
   system.root.components = { schemas: { Number: { type: 'integer' } } }
   return system
 }
+// The document was changed in memory, and its schemas are read from the file. So they are given here.
+const schemasOf = system => createSchemas({ [system.file]: system.root })
 const keeps = { number: { $ref: '#/components/schemas/Number' } }
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms))
 const numbers = (...list) => ({ authority: 'sender', parameters: { numbers: list } })
@@ -223,4 +226,49 @@ test('an error of a called procedure is added to the errors of the caller as it 
   Object.assign(steps(system).file, { error: 'end' })
   const { context } = await createEngine(system, { implementations: { ...code, 'org.example.file-letter.start': () => { throw new Error('the archive is closed') } } }).start(answer, letter)
   assert.deepEqual(context.meta.errors.map(error => [error.type, error.instance]), [['work', 'org.example.file-letter.start']])
+})
+
+test('an answer is taken whole or not at all: nothing is kept when what it returns is refused, or when it stores a name the operation does not have', async () => {
+  const run = async (more, answered) => {
+    const system = counting({ redirects: ['end'], ...more, operation: { stores: keeps } })
+    system.root.components.schemas.Answer = { type: 'object', required: ['reference'] }
+    const engine = createEngine(system, { schemas: schemasOf(system), implementations: { [`${answer}.start`]: () => answered } })
+    const { error } = await engine.start(answer, numbers())
+    return { pointers: error?.errors.map(one => one.pointer), kept: engine.kept['org.example.office.clerk'] }
+  }
+  const expects = { $ref: '#/components/schemas/Answer' }
+  assert.deepEqual(await run({ expects }, { returns: { reference: 'R-1' }, stores: { number: 1 } }), { pointers: undefined, kept: { number: 1 } })
+  assert.deepEqual(await run({ expects }, { returns: {}, stores: { number: 1 } }), { pointers: ['#'], kept: {} })
+  assert.deepEqual(await run({ redirects: ['end', 'error'] }, { returns: 'nowhere', stores: { number: 1 } }), { pointers: ['#'], kept: {} })
+  assert.deepEqual(await run({}, { returns: {}, stores: { number: 1, note: 'x' } }), { pointers: ['#/stores/note'], kept: {} })
+})
+
+test('`receives` and `returns` of an operation are checked too, and one thing that is wrong is told once', async () => {
+  const number = { $ref: '#/components/schemas/Given' }
+  const run = async (step, given, answered) => {
+    const system = counting({ reads: { number: '/parameters/number' }, redirects: ['end'], ...step })
+    system.root.components.schemas.Given = { type: 'object', properties: { number: { type: 'integer' } } }
+    const engine = createEngine(system, { schemas: schemasOf(system), implementations: { [`${answer}.start`]: () => answered } })
+    const { error } = await engine.start(answer, { authority: 'sender', parameters: { number: given } })
+    return error && [error.type, error.errors.map(one => one.pointer)]
+  }
+  const operation = { receives: number, returns: number }
+  assert.equal(await run({ operation }, 1, { number: 1 }), undefined)
+  assert.deepEqual(await run({ operation }, 'one', {}), ['input', ['#/number']])
+  assert.deepEqual(await run({ operation }, 1, { number: 'one' }), ['output', ['#/number']])
+  assert.deepEqual(await run({ operation, passes: number }, 'one', {}), ['input', ['#/number']])
+})
+
+test('a place that can hold no such member is an error of the step', async () => {
+  const system = counting(
+    { reads: { one: '/parameters/one' }, writes: { one: '/data/one' }, redirects: ['next'] },
+    { next: { reads: { one: '/parameters/one' }, writes: { one: '/data/one/two' }, redirects: ['end'] } }
+  )
+  const { error } = await createEngine(system).start(answer, { authority: 'sender', parameters: { one: 'text' } })
+  assert.deepEqual([error.type, error.instance, error.errors[0].pointer], ['output', `${answer}.next`, '#/data/one/two'])
+})
+
+test('a procedure that goes to `error` with no error in the context returns one', async () => {
+  const { error } = await createEngine(counting({ redirects: ['error'] })).start(answer, numbers())
+  assert.deepEqual([error.type, error.instance], ['work', `${answer}.error`])
 })

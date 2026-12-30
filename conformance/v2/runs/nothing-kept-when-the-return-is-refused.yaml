@@ -1,0 +1,134 @@
+# What an operation returns does not match its schema. What it gave to be kept is right, and is not kept either.
+document: ../../../examples/v2/coffee-shop/sops.yaml
+start:
+  procedure: coffee.order-drink
+  authority: Gus
+  parameters:
+    order:
+      drink: latte
+      size: medium
+      name: Gus
+    card: valid
+kept:
+  coffee.shop.register:
+    prices:
+      latte:
+        small: 300
+        medium: 350
+        large: 400
+      tea:
+        small: 200
+        medium: 250
+        large: 300
+answers:
+  coffee.price-order.start:
+    - receives:
+        order:
+          drink: latte
+          size: medium
+          name: Gus
+      retrieves:
+        prices:
+          latte:
+            small: 300
+            medium: 350
+            large: 400
+          tea:
+            small: 200
+            medium: 250
+            large: 300
+      returns:
+        price: 350
+  coffee.take-payment.start:
+    - receives:
+        price: 350
+        card: valid
+      returns:
+        outcome: paid
+  coffee.take-order.paid:
+    - receives:
+        payment: paid
+      returns: record
+  coffee.record-order.start:
+    - receives:
+        order:
+          drink: latte
+          size: medium
+          name: Gus
+        price: 350
+      returns:
+        number: one
+      stores:
+        orders:
+          - number: 1
+            order:
+              drink: latte
+              size: medium
+              name: Gus
+            price: 350
+result:
+  error:
+    type: output
+    instance: coffee.record-order.start
+    pointers:
+      - "#/number"
+keeps:
+  coffee.shop.register:
+    prices:
+      latte:
+        small: 300
+        medium: 350
+        large: 400
+      tea:
+        small: 200
+        medium: 250
+        large: 300
+log:
+  name: coffee.order-drink
+  unit: coffee.shop.customer
+  status: error
+  inside:
+    - name: coffee.order-drink.start
+      unit: coffee.shop.customer
+      status: error
+      inside:
+        - name: coffee.take-order
+          unit: coffee.shop.cashier
+          status: error
+          inside:
+            - name: coffee.take-order.start
+              unit: coffee.shop.cashier
+              status: ok
+              inside:
+                - name: coffee.price-order
+                  unit: coffee.shop.register
+                  status: ok
+                  inside:
+                    - name: coffee.price-order.start
+                      unit: coffee.shop.register
+                      status: ok
+            - name: coffee.take-order.pay
+              unit: coffee.shop.cashier
+              status: ok
+              inside:
+                - name: coffee.take-payment
+                  unit: coffee.shop.terminal
+                  status: ok
+                  inside:
+                    - name: coffee.take-payment.start
+                      unit: coffee.shop.terminal
+                      status: ok
+            - name: coffee.take-order.paid
+              unit: coffee.shop.cashier
+              status: ok
+            - name: coffee.take-order.record
+              unit: coffee.shop.cashier
+              status: error
+              inside:
+                - name: coffee.record-order
+                  unit: coffee.shop.register
+                  status: error
+                  inside:
+                    - name: coffee.record-order.start
+                      unit: coffee.shop.register
+                      status: error

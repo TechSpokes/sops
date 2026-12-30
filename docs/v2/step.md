@@ -92,6 +92,8 @@ name is needed.
 What comes back is an object. Each member named in `writes` is written at its
 place. For a member that does not come back, nothing is written: what is at
 the place stays. An object that is missing on the way to a place is created.
+When something else is on the way, such as a text, the step takes its error
+exit.
 
 `null` is a value. It is passed and written like any other.
 
@@ -147,7 +149,7 @@ A step takes the error exit when the system did not work:
 
 - what it passes does not match `passes`;
 - its work fails, or a procedure it called returns an error;
-- what comes back does not match `expects`;
+- what comes back does not match `expects`, or cannot be written at its place;
 - what comes back to a step that routes is not one of its `redirects`;
 - no answer came within the limit of the step.
 
